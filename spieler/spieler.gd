@@ -18,6 +18,8 @@ var getragen := 0.0         # > 0: die Arme tragen mich in diesem Tempo
 var decke := INF            # Hoehe der Decke ueber mir (Bruecke), sonst INF
 var hoch := 0.0             # so hoch heben sie mich
 var tempo_vor := 0.0        # Tempo vor einem Aufprall
+var _frei_ort := Vector3.INF   # hier war zuletzt sicher Platz
+var _drin := 0                 # so viele Schritte stecke ich schon in etwas Festem
 var _seite := 1.0           # an welcher Seite an Masten vorbei
 
 
@@ -35,6 +37,22 @@ func _ready() -> void:
 	add_child(_form)
 	figur = Ich.baue()
 	add_child(figur)
+
+
+## Sicherheitsnetz: steckt die Mitte der Figur kurz in einem Haus, geht es zurueck an die letzte freie Stelle.
+func befreien() -> void:
+	var frage := PhysicsPointQueryParameters3D.new()
+	frage.position = global_position + Vector3.UP * 0.9
+	frage.collision_mask = 1
+	if get_world_3d().direct_space_state.intersect_point(frage, 1).is_empty():
+		_drin = 0
+		_frei_ort = global_position
+		return
+	_drin += 1
+	if _drin >= 9 and _frei_ort.is_finite() and _frei_ort.distance_to(global_position) < 12.0:
+		_drin = 0
+		global_position = _frei_ort
+		arme.loslassen()
 
 
 ## richtung: gewuenschte Bewegung in Weltkoordinaten, Laenge 0..1 = wie weit der Stick ausgelenkt ist

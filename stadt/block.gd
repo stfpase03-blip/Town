@@ -9,6 +9,7 @@ const Wohnblock := preload("res://stadt/wohnblock.gd")
 const Moebel := preload("res://stadt/moebel.gd")
 const Bahn := preload("res://stadt/hochbahn.gd")
 const Fluss := preload("res://stadt/fluss.gd")
+const Altstadt := preload("res://stadt/altstadt.gd")
 
 const ASPHALT := Color(0.34, 0.35, 0.37)
 const GASSE := Color(0.29, 0.28, 0.28)
@@ -28,6 +29,14 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 	var oben := m.z - h - Plan.STRASSE
 	var rechts_offen := not Plan.gibt(z + Vector2i(1, 0))
 	var unten_offen := not Plan.gibt(z + Vector2i(0, 1))
+
+	# die Altstadt hat ihre eigenen Gassen, nur der Gehweg an der Strasse im Osten gehoert dazu
+	if Plan.viertel(z) == "altstadt":
+		if Plan.viertel(z + Vector2i(1, 0)) != "altstadt":
+			_gehweg(n, m.x + h, m.z - h, m.x + h + Plan.GEHWEG, m.z + h, [true, true, false, false])
+			_gehwege_moeblieren(n, z, m, false, rng, [1])
+		Altstadt.baue(n, z, m, rng)
+		return
 
 	# Kreuzung oben links, Strasse links (laengs Z), Strasse oben (laengs X)
 	_kreuzung(n, links, oben)

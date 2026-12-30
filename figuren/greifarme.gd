@@ -4,6 +4,7 @@ extends Node3D
 ## mich an Haeuser heranziehen, Dinge packen und werfen.
 ## Beim Rennen und Klettern greift jede Hand einen festen Punkt und laesst ihn erst los, wenn sie umgreift.
 
+const Plan := preload("res://stadt/plan.gd")
 const Netz := preload("res://bau/netz.gd")
 const Stoffe := preload("res://bau/material.gd")
 
@@ -163,6 +164,27 @@ func _strahl(a: Vector3, b: Vector3, maske := HAUS) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(frage)
 
 
+## Strahl nach unten auf ein Dach. Steile Daecher sind innen hohl: trifft er dort drinnen
+## den Dachboden, wird stattdessen die Dachflaeche darueber genommen.
+func _dachstrahl(a: Vector3, b: Vector3, maske := HAUS) -> Dictionary:
+	var k := _strahl(a, b, maske)
+	if k.is_empty() or _platz(k.position):
+		return k
+	k = _strahl(k.position + Vector3.UP * 14.0, k.position, maske)
+	return k if not k.is_empty() and _platz(k.position) else {}
+
+
+## Kann ich hier stehen, ohne in etwas Festem zu stecken?
+func _platz(p: Vector3) -> bool:
+	var frage := PhysicsPointQueryParameters3D.new()
+	frage.collision_mask = HAUS
+	for hoch in [0.6, 1.3]:
+		frage.position = p + Vector3.UP * float(hoch)
+		if not get_world_3d().direct_space_state.intersect_point(frage, 1).is_empty():
+			return false
+	return true
+
+
 func boden_abstand() -> float:
 	return _abstand
 
@@ -284,7 +306,7 @@ func _suche_punkt() -> Dictionary:
 		n.y = 0.0
 		n = n.normalized()
 		# gleich darueber eine Dachkante? Dann ganz hinauf.
-		var k := _strahl(q - n * 1.3 + Vector3.UP * 12.0, q - n * 1.3 - Vector3.UP * 0.5)
+		var k := _dachstrahl(q - n * 1.3 + Vector3.UP * 12.0, q - n * 1.3 - Vector3.UP * 0.5)
 		if not k.is_empty() and k.normal.y > 0.6:
 			return {"ziel": Vector3(q.x, k.position.y + 0.3, q.z) + n * WANDWEIT, "dach": k.position + Vector3.UP * 0.05, "marke": Vector3(q.x, k.position.y + 1.0, q.z)}
 		if q.y < 3.0:
@@ -353,6 +375,8 @@ func _ziehe(delta: float, springen: bool) -> void:
 	if _zieh_t < 0.13:
 		sp.velocity *= 0.86
 		sp.move_and_slide()
+		# dicht an etwas Festem drueckt die Physik sonst kurz in den Boden
+		sp.global_position.y = maxf(sp.global_position.y, Plan.boden(sp.global_position.x))
 		return
 	if vorher_t < 0.13:
 		welt.klang.kurz("greif", -7.0, 0.9)
@@ -403,6 +427,11 @@ func _lass_wand(v: Vector3) -> void:
 	sp.velocity = v
 	if Vector2(v.x, v.z).length() > 0.5:
 		sp.blick = atan2(v.x, v.z)
+
+
+## Alles loslassen und fallen (wenn ich irgendwo feststecke)
+func loslassen() -> void:
+	_lass_wand(Vector3.ZERO)
 
 
 func _beginne_klettern(n: Vector3, v: Vector3) -> void:
@@ -460,7 +489,7 @@ func _klettere(delta: float, stick: Vector2, springen: bool) -> void:
 		if v.y > 0.5:
 			for tief in [1.4, 2.2, 3.4]:
 				var von := p - n * float(tief) + Vector3.UP * 3.0
-				var k := _strahl(von, von - Vector3.UP * 5.5)
+				var k := _dachstrahl(von, von - Vector3.UP * 5.5)
 				if not k.is_empty() and k.normal.y > 0.55:
 					_schwinge(k.position + Vector3.UP * 0.05, 5.0)
 					return
@@ -542,7 +571,7 @@ func _drueber(p: Vector3, d: Vector3) -> void:
 			if not _strahl(von, von + d * (float(weit) + 0.3), 1 | 8 | 16 | 64).is_empty():
 				continue
 			var ziel := p + d * float(weit)
-			var k := _strahl(ziel + Vector3.UP * float(hoch), ziel - Vector3.UP * 2.5, 1 | 16)
+			var k := _dachstrahl(ziel + Vector3.UP * float(hoch), ziel - Vector3.UP * 2.5, 1 | 16)
 			if k.is_empty():
 				_ueber_kante(p, ziel)
 			else:

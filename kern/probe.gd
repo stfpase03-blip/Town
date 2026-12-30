@@ -223,7 +223,7 @@ func _setze_mensch(e: Dictionary, nah: float) -> void:
 	var beste := INF
 	for versuch in 60:
 		var z := Vector2i(roundi(p.x / Plan.RASTER) + _rng.randi_range(-1, 1), roundi(p.z / Plan.RASTER) + _rng.randi_range(-1, 1))
-		if not Plan.gibt(z) or Plan.viertel(z) == "fluss":
+		if not Plan.gibt(z) or Plan.viertel(z) in ["fluss", "altstadt"]:
 			continue
 		var a := Plan.BLOCK * 0.5 + _rng.randf_range(0.9, 2.6)
 		var s := _rng.randf() * a * 8.0
@@ -314,6 +314,8 @@ func _setze_auto(e: Dictionary, nah: float) -> void:
 		var spalte := roundi((p.x + Plan.RASTER * 0.5) / Plan.RASTER) + _rng.randi_range(-1, 1)
 		var x := spalte * Plan.RASTER - Plan.RASTER * 0.5
 		var z := p.z + _rng.randf_range(nah, AUTO_WEIT - 10.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
+		if Plan.viertel(Vector2i(spalte, 0)) == "altstadt":      # dort fahren keine Autos
+			continue
 		if x < g.position.x or x > g.end.x or z < g.position.y + 4.0 or z > g.end.y - 4.0:
 			continue
 		e.r = 1.0 if _rng.randf() < 0.5 else -1.0

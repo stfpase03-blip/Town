@@ -16,6 +16,7 @@ const VIERTEL := {
 	"innenstadt": Rect2i(-1, -1, 3, 3),
 	"wohnrand": Rect2i(-2, -2, 5, 5),
 	"fluss": Rect2i(3, -2, 1, 5),
+	"altstadt": Rect2i(-4, -2, 2, 5),
 }
 
 # Der Fluss laeuft in Z-Richtung durch diese Spalte (stadt/fluss.gd). x-Werte ab Mitte der Zelle:

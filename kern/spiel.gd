@@ -135,6 +135,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		spieler.schritt(delta, richtung, sprung)
 		arme.pruefe_wand(richtung)
+	spieler.befreien()
 	arme.takt(delta, r.length())
 	steuerung.zeige(arme.draussen(), arme.knopf_text(), arme.kann_ziehen())
 	klang.schritt(delta, Vector2(spieler.velocity.x, spieler.velocity.z).length(), spieler.am_boden and not arme.traegt_mich())

@@ -23,6 +23,8 @@ var dinge: Array = []    # Greifbares: [Art, Lage (Transform3D, Mitte), Farbe] -
 var huelle: Array = []   # Vorspruenge (Balkone, Feuerleitern): nur die kletternden Arme weichen ihnen aus
 var daecher: Array = []  # schraege Daecher zum Draufstehen: je eine Liste von Eckpunkten
 var baeume: Array = []   # Kronen: [Ort, Groesse, Drehung, Sorte]
+var schnitte: Array = [] # hier beginnt je ein neues Stueck: [Ecke, Index]
+var teile: Array = []    # Kleinteile in Stuecken (je ein Netz), jedes verschwindet fuer sich in der Ferne
 var _nr := 0          # zaehlt die Kisten (siehe kiste)
 
 
@@ -48,6 +50,30 @@ func _p(pos: Vector3, nor: Vector3, farbe: Color, schicht: int, art: int) -> int
 	uv.append(Vector2(schicht, art))
 	uv2.append(Vector2.ZERO)
 	return v.size() - 1
+
+
+## Ab hier beginnt ein neues Stueck (siehe teilen).
+func schnitt() -> void:
+	schnitte.append([v.size(), idx.size()])
+
+
+## Zerlegt das Netz an den Schnitten in "teile".
+func teilen() -> void:
+	schnitt()
+	var a := [0, 0]
+	for b: Array in schnitte:
+		if b[1] > a[1]:
+			var t: RefCounted = get_script().new()
+			t.v = v.slice(a[0], b[0])
+			t.n = n.slice(a[0], b[0])
+			t.c = c.slice(a[0], b[0])
+			t.uv = uv.slice(a[0], b[0])
+			t.uv2 = uv2.slice(a[0], b[0])
+			t.idx = idx.slice(a[1], b[1])
+			for i in t.idx.size():
+				t.idx[i] -= a[0]
+			teile.append(t)
+		a = b
 
 
 func fuer_klein() -> RefCounted:

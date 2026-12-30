@@ -16,6 +16,7 @@ const WEG := 520.0      # ab hier wieder entfernt
 const SCHRITTE := 4
 const BAUM_WEIT := 230.0
 const KLEIN_WEIT := 115.0   # Kleinteile bis zu diesem Abstand (Mitte der Zelle)
+const TEIL_WEIT := 48.0     # Kleinteile in Stuecken (Altstadt): so weit ueber den Rand des Stuecks hinaus
 
 var _zellen := {}       # Vector2i -> Node3D
 var _dinge := {}        # Vector2i -> Liste der greifbaren Dinge (stadt/dinge.gd)
@@ -88,11 +89,15 @@ func _teil(nr: int, z: Vector2i, n: RefCounted, knoten: Node3D) -> void:
 			mi.mesh = n.netz(Material_.welt)
 			knoten.add_child(mi)
 		1:
-			var fein := MeshInstance3D.new()
-			fein.mesh = n.klein.netz(Material_.welt)
-			fein.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			fein.visibility_range_end = KLEIN_WEIT
-			knoten.add_child(fein)
+			var geteilt: bool = not n.klein.teile.is_empty()
+			for t in (n.klein.teile if geteilt else [n.klein]):
+				var fein := MeshInstance3D.new()
+				fein.mesh = t.netz(Material_.welt)
+				fein.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				fein.visibility_range_end = KLEIN_WEIT
+				if geteilt:
+					fein.visibility_range_end = TEIL_WEIT + fein.mesh.get_aabb().size.length() * 0.5
+				knoten.add_child(fein)
 		2:
 			knoten.add_child(_festkoerper(n.kisten, 1))
 			# Ebenen: 1 = Haeuser und Boden, 8 = Schmales (Masten), 16 = Niedriges (die Arme tragen mich
