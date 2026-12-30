@@ -20,6 +20,7 @@ var menschen: Node3D
 var verkehr: Node3D
 var wracks: Node3D
 var regler: Node
+var blut: Node3D
 
 
 func _ready() -> void:
@@ -74,6 +75,10 @@ func _ready() -> void:
 	wracks = preload("res://kern/wracks.gd").new()
 	wracks.welt = self
 	add_child(wracks)
+
+	blut = preload("res://kern/blut.gd").new()
+	blut.welt = self
+	add_child(blut)
 
 	probe = preload("res://kern/probe.gd").new()
 	probe.welt = self

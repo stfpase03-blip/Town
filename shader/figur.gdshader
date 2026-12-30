@@ -9,6 +9,7 @@ uniform vec3 hemd : source_color = vec3(0.3, 0.5, 0.7);
 uniform vec3 hose : source_color = vec3(0.2, 0.25, 0.4);
 uniform vec3 schuhe : source_color = vec3(0.2, 0.15, 0.1);
 uniform float kurz = 1.0;
+uniform float blut = 0.0;       // 0 sauber .. 1 schwer verletzt
 
 varying vec4 teil;
 varying vec3 ort;
@@ -32,4 +33,12 @@ void fragment() {
 	ROUGHNESS = mix(0.6, mix(0.92, 0.45, teil.b), stoff);
 	SPECULAR = 0.25;
 	RIM = 0.25 * (1.0 - stoff);
+	if (blut > 0.01) {
+		// Flecken nach der Hauttextur, damit sie beim Bewegen am Koerper bleiben
+		float f = texture(rauschen, UV * 0.45).r * 0.7 + texture(rauschen, UV * 1.6 + 0.3).r * 0.3;
+		float ab = mix(0.78, 0.5, blut) + teil.g * 0.12 + teil.b * 0.3;
+		float b = smoothstep(ab, ab + 0.035, f);
+		ALBEDO = mix(ALBEDO, vec3(0.2, 0.006, 0.008), b * 0.92);
+		ROUGHNESS = mix(ROUGHNESS, 0.4, b);
+	}
 }

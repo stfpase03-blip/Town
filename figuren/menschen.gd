@@ -210,7 +210,7 @@ func treffe(wer: Node3D, p: Vector3, weite: float, v: Vector3) -> void:
 		if m == wer or m.gehalten or m.was in ["fliegt", "schwimmt"]:
 			continue
 		if m.mitte().distance_squared_to(p) < weite * weite:
-			m.schlag(Vector3(v.x, 0, v.z).limit_length(14.0) * 0.55 + Vector3.UP * 3.5, true)
+			m.schlag(Vector3(v.x, 0, v.z).limit_length(14.0) * 0.55 + Vector3.UP * 3.5, true, clampf(v.length() / 20.0, 0.3, 1.0))
 			ton("hieb", p, -9.0)
 
 

@@ -39,6 +39,8 @@ var _fest_t := 0.0
 var _knall_t := 0.0
 var _neugier := 0.0
 var _platz_t := 0.0
+var blut := 0.0                  # so schwer verletzt (0..1)
+var _tropf := 0.0                # Weg bis zum naechsten Tropfen
 var _schattig: Array = []          # MeshInstance3D fuer Schatten nah/fern
 var _schatten := true
 
@@ -123,6 +125,7 @@ func _frisch() -> void:
 	angst = 0.0
 	v = Vector3.ZERO
 	_treffer = 0
+	_blute(-1.0)
 	_seit = 0.0
 	_warte = 0.0
 	_zebra = Vector3.INF
@@ -287,6 +290,11 @@ func _gehe(dt: float) -> void:
 	if _richt.dot(r) < 0.3:          # umdrehen: auf der Stelle, nicht im grossen Kreis
 		weg *= 0.25
 	position += _richt * weg
+	if blut > 0.3 and was == "flieht" and weit < 40.0:
+		_tropf -= weg
+		if _tropf < 0.0:             # hinterlaesst eine Spur
+			_tropf = randf_range(0.7, 2.2) / blut
+			welt.blut.fleck(position, Vector3.UP, randf_range(0.07, 0.16), "tropfen")
 	position.y += clampf(hoehe * weg / maxf(l, 0.3), -0.3, 0.3)
 	rotation.y = lerp_angle(rotation.y, atan2(_richt.x, _richt.z), minf(1.0, dt * 10.0))
 	# an einer Ecke haengen geblieben? Nach langer Zeit neu suchen
@@ -405,9 +413,14 @@ func ducken() -> void:
 
 
 ## Ein Schlag oder Stoss: stolpern, beim dritten Mal (oder wenn es stark ist) umfallen.
-func schlag(stoss: Vector3, stark := false) -> void:
+## wunde 0..1: so stark blutet es.
+func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 	if was == "gehalten":
 		return
+	if wunde > 0.0:
+		_blute(wunde)
+		var kopf := Vector3.UP * (0.25 if was == "liegt" else 1.5 if wunde < 0.4 else 1.15)
+		welt.blut.treffer(global_position + kopf, stoss, wunde)
 	angst = maxf(angst, randf_range(9.0, 15.0))
 	verlasse_platz()
 	_treffer = _treffer + 1 if _treffer_t > 0.0 else 1
@@ -423,12 +436,22 @@ func schlag(stoss: Vector3, stark := false) -> void:
 	figur.einmal("getroffen", 0.8)
 
 
+## Verletzt: Flecken auf Haut und Kleidung. Unter 0 = wieder sauber.
+func _blute(w: float) -> void:
+	var neu := clampf(blut + w * 0.6, 0.0, 1.0) if w >= 0.0 else 0.0
+	if neu != blut:
+		blut = neu
+		figur.koerper.set_shader_parameter("blut", blut)
+
+
 ## Einfach zu Boden (jemand springt auf ihn).
 func umwerfen() -> void:
 	if was in ["gehalten", "fliegt", "schwimmt"]:
 		return
 	verlasse_platz()
 	angst = randf_range(9.0, 15.0)
+	_blute(0.4)
+	welt.blut.treffer(global_position + Vector3.UP * 0.5, Vector3.ZERO, 0.4)
 	_achse.rotation.x = 0.1 if randf() < 0.5 else -0.1
 	_lege(position)
 
@@ -475,6 +498,11 @@ func _fliege(dt: float) -> void:
 		h = leute.strahl(q + Vector3.UP * 0.2, q - Vector3.UP * halb, FEST)
 	if not h.is_empty():
 		_knall(tempo)
+		if tempo > 9.0:
+			var s := clampf((tempo - 6.0) / 22.0, 0.15, 1.0)
+			_blute(s)
+			if not h.collider.is_in_group("auto"):
+				welt.blut.aufprall(h.position, h.normal, s)
 		if h.collider.is_in_group("auto"):
 			# auf Autos bleibt niemand liegen: seitlich herunter
 			if tempo > 9.0:
@@ -531,10 +559,12 @@ func _lege(ort: Vector3) -> void:
 		ort = h.position
 	was = "liegt"
 	_t = 0.0
+	_bauch = wrapf(_achse.rotation.x, -PI, PI) > 0.0
 	_warte = randf_range(1.4, 3.0)
+	if blut > 0.25 and not h.is_empty() and (h.collider as CollisionObject3D).collision_layer & 1 and weit < 60.0:
+		welt.blut.fleck(ort + Vector3(sin(rotation.y), 0, cos(rotation.y)) * (0.6 if _bauch else -0.6), h.normal, 0.5 + blut * 0.9, "lache", 2.0 + blut * 3.0)
 	v = Vector3.ZERO
 	var pitch := wrapf(_achse.rotation.x, -PI, PI)
-	_bauch = pitch > 0.0
 	_achse.rotation.x = pitch
 	var tw := create_tween().set_parallel()
 	tw.tween_property(self, "position", ort, 0.2)

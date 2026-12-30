@@ -570,7 +570,7 @@ func um_mich() -> void:
 		if e.v > 3.0 and (_nr + nr) % 3 == 0:
 			for m in welt.menschen.liste:
 				if m.position.y < 1.0 and m.steht() and absf(m.position.x - e.ort.x) + absf(m.position.z - e.ort.z) < 4.5 and _beruehrt(e, m.position, 0.3):
-					m.schlag(e.h * e.v * 0.8 + Vector3.UP * 3.0, true)
+					m.schlag(e.h * e.v * 0.8 + Vector3.UP * 3.0, true, clampf(e.v / 12.0, 0.2, 1.0))
 					e.v *= 0.4
 					welt.menschen.ton("blech_mittel", e.ort, -12.0)
 

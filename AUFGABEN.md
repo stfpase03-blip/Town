@@ -48,7 +48,8 @@ Fertig und im Spiel.
 - [x] Autos packen, werfen, kaputt machen: mit den Greifarmen packen (auch fahrende), tragen, damit klettern, werfen; Greifarm-Schlag schiebt sie weg, Faust macht eine Beule, Sprung aufs Dach drückt es ein, geworfene Müllcontainer auch. Dellen, Glasbruch, Haube und Türen springen auf, Stoßstangen und Räder fallen ab, Rauch. Verkehr wechselt vor Wracks die Spur. Wartet auf Test. Stand davor: `a86cba5`.
 - [x] Starkes Hängen (Video 30.12., 18–40 Bilder/s beim Rennen): Es wurde beim Spielen dauernd nachgeladen. Jetzt Ladebalken am Anfang, danach nichts mehr. Rauch dicht vor der Kamera durchsichtig. Wartet auf Test. Stand davor: `65278db`. Falls es weiter hängt: im Video auf Rechnen/Zeichnen/Grafik schauen.
 - Für den Feinschliff: Masten und Baumstämme dicht vor der Kamera verdecken die Sicht; selten streifen sich Autos beim Abbiegen oder jemand wird am Zebrastreifen angefahren (`tools/verkehr.gd` TEIL=b, SAAT=3).
-- [ ] Als Nächstes: Blut. Danach Feinschliff des Vorhandenen (Vorschläge machen), keine neuen Viertel.
+- [x] Blut: Tropfen beim Treffer, Flecken an Boden und Wand, Lache unter Liegenden, Flecken auf Haut und Kleidung, Tropfspur beim Fliehen; trocknet und verschwindet nach 90 s. Wartet auf Test. Stand davor: `5fb9317`.
+- [ ] Als Nächstes: Feinschliff des Vorhandenen (Vorschläge machen), keine neuen Viertel.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 
 - [ ] Seine Wünsche dazu: in Läden hineingehen; Autos bekommen Schaden (Würfe, Draufspringen); Boden bricht auf bei Sprung aus großer Höhe; andere Outfits; Menschen und Verkehr müssen Sinn ergeben, nicht nur dastehen.

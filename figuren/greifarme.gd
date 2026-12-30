@@ -369,7 +369,7 @@ func _schlag_takt(vorher: float) -> void:
 			var vor := Vector3(sin(sp.blick), 0, cos(sp.blick))
 			var wen: Node3D = welt.menschen.ziel(sp.global_position + Vector3.UP * 0.9, vor, 1.75, 1.0)
 			if wen:
-				wen.schlag(vor * (7.5 if nr == 3 else 4.0) + Vector3.UP * (3.0 if nr == 3 else 0.0), nr == 3)
+				wen.schlag(vor * (7.5 if nr == 3 else 4.0) + Vector3.UP * (3.0 if nr == 3 else 0.0), nr == 3, 0.5 if nr == 3 else 0.3)
 				welt.klang.kurz("hieb", -8.0, randf_range(0.95, 1.15))
 				welt.kamera.stoss(0.06 if nr == 3 else 0.03)
 				welt.menschen.schreck(wen.global_position, 9.0)
@@ -384,7 +384,7 @@ func _schlag_takt(vorher: float) -> void:
 		var w: Vector3 = _schlag_ort - p
 		w.y = 0.0
 		w = w.normalized() if w.length() > 0.05 else Vector3(sin(sp.blick), 0, cos(sp.blick))
-		_schlag_wen.schlag(w * 13.0 + Vector3.UP * 5.0, true)
+		_schlag_wen.schlag(w * 13.0 + Vector3.UP * 5.0, true, 0.8)
 		welt.klang.kurz("hieb", -5.0, randf_range(0.8, 0.95))
 		welt.kamera.stoss(0.12)
 		welt.menschen.schreck(_schlag_ort, 13.0)
