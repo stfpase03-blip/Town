@@ -14,11 +14,11 @@ Regeln stehen in `CLAUDE.md`. Immer nur eine Aufgabe, nach „weiter“ die näc
 ## 4 Meine Figur
 Bilder sind gezeigt, wartet auf sein Urteil. Die Figur ist noch nicht im Spiel.
 - [ ] Körper etwa 1,70 m, schlank, normale Proportionen.
-- Haare braun, etwas länger, leicht lockig/wellig, ungepflegt, bewegen sich beim Laufen und Springen mit (Bewegung kommt beim Einbau).
+- Grafik wie im Spiel (glatt, gemalt). Haare braun, etwas länger, dicht, als glatte runde Form mit weichen Wellen, keine einzelnen Strähnen; bewegen sich mit (kommt beim Einbau).
 - Gesicht: Clown-Schminke mit Aura, ernst, ruhig, unheimlich; matt, verwischt, abgerieben. Schwarze verwaschene Ringe um die Augen wie Augenringe, rote Schminke am Mund. Kein Stern, keine Träne, keine Nase.
-- Graue Trainingsjacke (hoher Kragen, Reißverschluss, Seitentaschen, Bündchen), graue etwas weitere Jogginghose mit Taschen und Bund, schwarze schlichte Turnschuhe. Ohne Logo, Streifen, Schrift. Stoff mit Nähten und Falten.
+- Graue Trainingsjacke (hoher Kragen, Reißverschluss, Seitentaschen, Bündchen), graue etwas weitere Jogginghose mit Taschen und Bund, schwarze schlichte Turnschuhe. Ohne Logo, Streifen, Schrift. Stoff mit Nähten und Falten. Kragen aus einem Stück mit der Jacke, Hose locker, Hüften glatt.
 - Rücken: kleines rundes Gerät aus dunklem Metall, eingebaut, saubere Öffnung in der Jacke.
-- Bauen: `tools/figur/bauen.py` (MakeHuman-Körper, CC0, aus Fighting-Underground) → `modelle/figuren/ich.glb`; Bilder: `tools/figur_bilder.gd`.
+- Bauen: `tools/figur/bauen.py` (Körper aus `mann.glb`) → `modelle/figuren/held.glb`; Bilder im Spiel: `tools/figur_spiel.gd`.
 
 ## 5 Greifarme
 - [ ] Die Roboterarme kommen aus dem runden Gerät und fahren wieder ein. Schnell laufen, Hochhäuser hochklettern, weit springen, Dinge packen und werfen. Muss sich richtig gut anfühlen.

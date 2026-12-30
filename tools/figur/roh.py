@@ -1,46 +1,12 @@
-"""Rohdaten: MakeHuman-Koerper (CC0, aus Fighting-Underground) auf das Spiel-Skelett bringen."""
-import json, base64, struct, os
+"""Das Skelett der Spielfigur (modelle/figuren/mann.glb): Knochen, Gelenkorte, Netze lesen."""
+import json, struct, os
 import numpy as np
 
-FU = os.environ.get('FU', '/home/user/stfpase03-blip/fighting-underground') + '/a/'
 HIER = os.path.dirname(os.path.abspath(__file__))
 SPIEL = os.path.dirname(os.path.dirname(HIER))
 
-def pack(n):
-    j = json.load(open(FU + n + '.daten.json'))
-    b = base64.b64decode(j['daten']); I = j['info']
-    def A(k):
-        o, l, t = I['a'][k]
-        return np.frombuffer(b, t, l, o).copy()
-    return I, A
-
-I, A = pack('mensch')
-BN = I['bones']; PAR = I['par']; NB = len(BN)
-
-def punkte(muskel=.36, gewicht=.36, groesse=.5, gesicht=(('face.m3', .55), ('mo.blink', .3))):
-    v = A('v0').astype(np.float64)
-    def add(n, w):
-        if abs(w) < 1e-4 or n not in I['tg']:
-            return
-        t = I['tg'][n]; s = t['s'] * w
-        if t['sp']:
-            ix = A(f'tg.{n}.i').astype(int); d = A(f'tg.{n}.d').reshape(-1, 3)
-            v.reshape(-1, 3)[ix] += d * s
-        else:
-            d = A('tg.' + n); v[:len(d)] += d * s
-    two = lambda x: [1 - 2 * x, 2 * x, 0] if x < .5 else [0, 2 - 2 * x, 2 * x - 1]
-    for i, a in enumerate(two(muskel)):
-        for k, b in enumerate(two(gewicht)):
-            add(f'm.g{i}{k}', a * b)
-    add('m.caucasian', 1)
-    add('m.hi' if groesse > .5 else 'm.lo', abs(groesse - .5) * 2)
-    for n, w in gesicht:
-        add(n, w)
-    return v.reshape(-1, 3)
-
-def gelenke(v):
-    ri = A('rig.i').astype(int); R = I['rig']
-    return np.array([v[ri[R[b * 2]:R[b * 2 + 1]]].mean(0) for b in range(NB)])
+BN = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_r', 'calf_r', 'foot_r', 'ball_r', 'thumb_01_l', 'thumb_02_l', 'thumb_03_l', 'index_01_l', 'index_02_l', 'index_03_l', 'middle_01_l', 'middle_02_l', 'middle_03_l', 'ring_01_l', 'ring_02_l', 'ring_03_l', 'pinky_01_l', 'pinky_02_l', 'pinky_03_l', 'thumb_01_r', 'thumb_02_r', 'thumb_03_r', 'index_01_r', 'index_02_r', 'index_03_r', 'middle_01_r', 'middle_02_r', 'middle_03_r', 'ring_01_r', 'ring_02_r', 'ring_03_r', 'pinky_01_r', 'pinky_02_r', 'pinky_03_r']
+NB = len(BN)
 
 # ---------------- Skelett aus dem Spiel ----------------
 def lies_glb(p):
@@ -80,41 +46,6 @@ def welt(i):
         M[:3, 3] = n.get('translation', [0, 0, 0])
         _g[i] = welt(ELTERN[i]) @ M if i in ELTERN else M
     return _g[i]
-
-def drehung(a, b):
-    """kuerzeste Drehung von Richtung a nach b"""
-    a = a / np.linalg.norm(a); b = b / np.linalg.norm(b)
-    v = np.cross(a, b); c = a @ b
-    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-    return np.eye(3) + K + K @ K / (1 + c)
-
-def umstellen(v, J):
-    """MakeHuman (A-Haltung) in die Ruhehaltung des Spiel-Skeletts drehen.
-    Gibt neue Punkte-Funktion und neue Gelenke zurueck."""
-    Q = np.array([welt(KNOTEN[b])[:3, 3] for b in BN])
-    R = [np.eye(3)] * NB
-    ziel = {'upperarm': 'lowerarm', 'lowerarm': 'hand', 'hand': 'middle_01', 'thigh': 'calf', 'calf': 'foot'}
-    for i, b in enumerate(BN):
-        s = b[-2:]
-        stamm = b[:-2]
-        if stamm in ziel:
-            k = BN.index(ziel[stamm] + s)
-            R[i] = drehung(J[k] - J[i], Q[k] - Q[i])
-        elif stamm.startswith(('thumb', 'index', 'middle', 'ring', 'pinky')):
-            R[i] = R[BN.index('hand' + s)]
-    Jn = J.copy()
-    for i, p in enumerate(PAR):
-        if p >= 0:
-            Jn[i] = Jn[p] + R[p] @ (J[i] - J[p])
-    def stell(P, W):
-        aus = np.zeros_like(P)
-        for i in range(NB):
-            w = W[:, i]
-            m = w > 0
-            if m.any():
-                aus[m] += w[m, None] * ((P[m] - J[i]) @ R[i].T + Jn[i])
-        return aus / W.sum(1)[:, None]
-    return stell, Jn
 
 def dicht(ji, jw):
     W = np.zeros((len(ji), NB))

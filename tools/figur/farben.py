@@ -1,6 +1,7 @@
 """Texturen (Haut mit Schminke, Stoff, Haare) und Zusammenbau der GLB."""
 import numpy as np, cv2
 import roh, glb
+from scipy.spatial import cKDTree
 from netz import *
 
 def jpg(a, q=92):
@@ -10,11 +11,6 @@ def png(a):
     a = np.clip(a * 255, 0, 255).astype(np.uint8)
     a = cv2.cvtColor(a, cv2.COLOR_RGBA2BGRA if a.shape[2] == 4 else cv2.COLOR_RGB2BGR)
     return cv2.imencode('.png', a, [cv2.IMWRITE_PNG_COMPRESSION, 9])[1].tobytes()
-
-def lies(n):
-    a = cv2.imread(roh.FU + n, cv2.IMREAD_UNCHANGED)
-    a = cv2.cvtColor(a, cv2.COLOR_BGRA2RGBA if a.ndim == 3 and a.shape[2] == 4 else cv2.COLOR_BGR2RGB)
-    return a.astype(np.float32) / 255
 
 def normal_aus(h, staerke):
     """Hoehe (in Metern) -> Normalenbild; staerke = Pixel je Meter"""
@@ -33,17 +29,17 @@ def strecke(x, y, a, b):
 def linie(d, breite):
     return 1 - stufe(breite * .5, breite, d)
 
-GRAU = np.array([112, 114, 117]) / 255
+GRAU = np.array([104, 101, 97]) / 255
 
 def stoff(g, t, S, jacke):
     karte, da = abbild(t, S, np.column_stack([t.P, normalen(t.P, t.F), t.falte]))
     P = karte[..., :3].astype(np.float64); N = karte[..., 3:6]; fal = karte[..., 6]
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
     G = g['G']; ax = np.abs(x)
-    meliert = (rauschen(P, 520, 1) - .5) * .22 + (rauschen(P, 1100, 2) - .5) * .16 + (rauschen(P, 28, 3) - .5) * .07 + (rauschen(P, 6, 4) - .5) * .06
+    meliert = (rauschen(P, 420, 1) - .5) * .07 + (rauschen(P, 28, 3) - .5) * .05 + (rauschen(P, 6, 4) - .5) * .05
     hell = np.ones((S, S)) + meliert
     # Koernung des Gewebes: feine Maschen
-    h = (rauschen(P, 650, 7) - .5) * .00045 + (rauschen(P, 90, 8) - .5) * .0005
+    h = (rauschen(P, 90, 8) - .5) * .0004
     dunkel = np.zeros((S, S)); steg = np.zeros((S, S))
     def naht(d, wo, steppen=True):
         nonlocal h, dunkel
@@ -130,12 +126,16 @@ def meliert_kachel(n=256):
     a = (a - a.mean()) / a.std()
     b = cv2.GaussianBlur(r.random((n, n)).astype(np.float32), (0, 0), 3)
     b = (b - b.mean()) / b.std()
-    return np.clip(GRAU * (1 + a * .06 + b * .03)[..., None], 0, 1)
+    return np.clip(GRAU * (1 + a * .02 + b * .015)[..., None], 0, 1)
+
+def spielbild(n):
+    a = cv2.imread(roh.SPIEL + '/modelle/figuren/' + n)
+    return cv2.cvtColor(a, cv2.COLOR_BGR2RGB).astype(np.float32) / 255
 
 # ============ Haut mit Schminke ============
 def haut(g):
     S = 2048
-    haut0 = lies('mann0_d.jpg'); haut0 = cv2.resize(haut0, (S, S))
+    haut0 = cv2.resize(spielbild('mann_2.jpg'), (S, S), interpolation=cv2.INTER_CUBIC)
     k = g['koerper']; W = k.W
     oben = W[:, roh.BN.index('head')] + W[:, roh.BN.index('neck_01')]
     fk = np.where((oben[k.F] > .3).all(1))[0]
@@ -161,11 +161,11 @@ def haut(g):
 
     def male(maske, farbe, deck, abrieb=.5):
         nonlocal c, matt
-        korn = np.clip(1 - abrieb * (stufe(.45, .8, n1) * .75 + stufe(.55, .85, n2) * .5 + stufe(.6, .9, wisch) * .5), 0, 1)
-        a = np.clip(maske * deck * korn * (.86 + .28 * n3) + poren * 1.6 * maske, 0, .96) * vorn
+        korn = np.clip(1 - .3 * abrieb * (stufe(.45, .8, n1) * .75 + stufe(.55, .85, n2) * .5 + stufe(.6, .9, wisch) * .5), 0, 1)
+        a = np.clip(maske * deck * korn * (.95 + .1 * n3) + poren * .4 * maske, 0, .96) * vorn
         f = np.array(farbe) / 255
         # Farbe liegt auf der Haut: deren Poren bleiben sichtbar
-        c = c * (1 - a[..., None]) + np.clip(f + poren[..., None] * .9, 0, 1) * a[..., None]
+        c = c * (1 - a[..., None]) + np.clip(f + poren[..., None] * .35, 0, 1) * a[..., None]
         matt = np.maximum(matt, a)
     matt = np.zeros((S, S))
 
@@ -209,31 +209,19 @@ def haut(g):
     haar *= 1 - (np.abs(x) > .07) * (np.abs(y + .015) < .033) * (np.abs(P[..., 2] - g['zc']) < .03)
     c = c * (1 - haar[..., None] * .9) + np.array([70, 48, 33]) / 255 * (.8 + .4 * n3[..., None]) * haar[..., None] * .9
 
-    rau = lies('mann0_r.jpg')
-    rau = cv2.resize(rau, (S, S)); rau = rau[..., 0] if rau.ndim == 3 else rau
-    rau = np.clip(.74 + (rau - rau.mean()) * .4, .6, .86)
-    rau = rau * (1 - matt) + (.82 + (n3 - .5) * .2) * matt
-    rau = np.maximum(rau, haar * .8)
-    orm = np.stack([np.ones_like(rau), rau, np.zeros_like(rau)], -1)
-    nm = cv2.resize(lies('mann0_n.jpg'), (S, S))
-    return c, nm, cv2.resize(orm.astype(np.float32), (1024, 1024))
+    return c
 
 # ============ Haar-Bild ============
 def haarbild():
-    """vier Straehnen-Muster nebeneinander, deckend: feine Laengsstreifen in Brauntoenen"""
-    W, H = 256, 256
-    r = np.random.default_rng(11)
-    f = np.zeros((H, W, 3), np.float32) + np.array([.155, .102, .067], np.float32)
-    y = np.arange(H)
-    for x0 in range(W):
-        for _ in range(2):
-            ton = np.array([.20, .132, .086]) * r.uniform(.55, 1.45)
-            if r.random() < .06:
-                ton = np.array([.32, .23, .15])
-            a = np.clip(.5 + .7 * np.sin(y / H * r.uniform(2, 9) + r.random() * 6.3), 0, 1)[:, None]
-            f[:, x0] = f[:, x0] * (1 - a) + ton * a
-    glanz = 1 + .22 * np.exp(-((y / H - .34) / .17) ** 2) - .25 * np.exp(-(y / H / .12) ** 2)
-    return np.clip(f * glanz[:, None, None], 0, 1)
+    """gemalt wie in der Spielgrafik: braun mit grossen weichen Locken-Verlaeufen (u rundherum, v von oben nach unten)"""
+    W, H = 1024, 512
+    u, v = np.meshgrid(np.arange(W) / W * 2 * np.pi, np.arange(H) / H)
+    w1 = np.sin(u * 8 + v * 9 + .9 * np.sin(v * 9 + u * 3))
+    w2 = np.sin(u * 23 - v * 5 + 1.2 * np.sin(v * 13 + u * 5))
+    fein = np.sin(u * 71 + 2.5 * np.sin(v * 8 + u * 7))
+    hell = 1 + .22 * w1 + .12 * w2 + .06 * fein
+    hell *= 1 + .28 * np.exp(-((v - .27 - .03 * w1) / .09) ** 2) - .22 * stufe(.75, 1.0, v)
+    return np.clip(np.array([.255, .160, .095]) * hell[..., None], 0, 1)
 
 def alles(g):
     o = glb.Glb(); o.vorbereiten()
@@ -255,22 +243,17 @@ def alles(g):
         return einfach(P, F, W)
 
     print('Haut ...')
-    c, nm, orm = haut(g)
-    m_haut = o.material('haut', rau=1.0, metall=1.0, bild=o.bild(jpg(c), 'image/jpeg'), normal=o.bild(jpg(nm, 94), 'image/jpeg'), orm=o.bild(jpg(orm), 'image/jpeg'))
-    o.mats[m_haut]['pbrMetallicRoughness']['metallicFactor'] = 0.0
+    c = haut(g)
+    m_haut = o.material('haut', rau=.7, bild=o.bild(jpg(c), 'image/jpeg'))
     o.netz('Haut', [mit_uv(k.P, k.W, g['haut_F'], g['haut_UV']) + (m_haut,)])
 
     def augteil(name, tup, mat):
         P, W, uv, F = tup
         uv = uv.copy(); uv[:, 1] = 1 - uv[:, 1]
         o.netz(name, [(P, normalen(P, F), uv, W, F, mat)])
-    auge = lies('eye2.png')
-    augteil('Augen', g['augen'], o.material('auge', farbe=(.6, .66, .66), rau=.22, bild=o.bild(png(auge[..., :3]), 'image/png')))
-    for n, datei, ton in (('Brauen', 'brow4.png', (.17, .11, .07)), ('Wimpern', 'lash.png', (.05, .035, .03))):
-        b = lies(datei)
-        al = b[..., 3] if b.shape[2] == 4 else b.mean(-1)
-        t = np.dstack([np.ones(al.shape + (3,)) * ton, np.clip(al * (.8 if n == 'Brauen' else 1.3), 0, 1)])
-        augteil(n, g['teil_px']('brow4' if n == 'Brauen' else 'lash'), o.material(n.lower(), rau=.8, bild=o.bild(png(t), 'image/png'), maske=True, doppelt=True))
+    auge = spielbild('mann_1.jpg')
+    augteil('Augen', g['augen'], o.material('auge', farbe=(.6, .6, .62), rau=.5, bild=o.bild(png(auge), 'image/png')))
+    augteil('Brauen', g['brauen'](), o.material('brauen', farbe=(.05, .028, .016), rau=.8, doppelt=True))
 
     print('Stoff ...')
     for name, t, S, ist_jacke in (('Jacke', g['jacke'], 2048, True), ('Hose', g['hose'], 1536, False)):
@@ -278,13 +261,13 @@ def alles(g):
         mat = o.material(name.lower(), rau=.93, bild=o.bild(jpg(farbe, 90), 'image/jpeg'), normal=o.bild(jpg(n, 92), 'image/jpeg'), doppelt=True)
         o.netz(name, [mit_uv(t.P, t.W, t.F, t.UV) + (mat,)])
     kachel = o.bild(jpg(meliert_kachel()), 'image/jpeg')
-    m_kr = o.material('kragen', rau=.93, bild=kachel, doppelt=True)
     m_rand = o.material('einfassung', farbe=(.62, .62, .63), rau=.9, bild=kachel, doppelt=True)
     m_naht = o.material('steppnaht', farbe=(.07, .072, .075), rau=.8, doppelt=True)
     m_zip = o.material('zipper', farbe=(.09, .092, .1), rau=.35, metall=.85)
     # Reissverschluss: Schieber oben am Kragen
-    oben = g['kragen_P'].reshape(7, -1, 3)[2, 0]          # Schieber vorne oben am Kragen
-    zf = oben[2] + .0045; zy = oben[1] - .004
+    J_ = g['jacke'].P
+    spitze = (np.abs(J_[:, 0]) < .012) & (J_[:, 2] > g['NECK'][2]) & (np.abs(J_[:, 1] - g['Y_KRAGEN'] + .085) < .015)
+    zf = J_[spitze, 2].max() + .004; zy = g['Y_KRAGEN'] - .085
     def quader(c_, gr):
         ecken = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) * np.array(gr) / 2 + c_
         P = []; F = []
@@ -293,16 +276,22 @@ def alles(g):
         return np.array(P), np.array(F)
     zp1 = quader((0, zy, zf), (.011, .012, .006)); zp2 = quader((0, zy - .016, zf + .001), (.006, .020, .003))
     wo = g['nur_oben'](zp1[0])
-    uvk = g['kragen_UV']
-    o.netz('Kragen', [einfach(g['kragen_P'], g['kragen_F'], g['nur_oben'](g['kragen_P']), uvk) + (m_kr,)])
-    kP = g['kragen_P'].reshape(7, -1, 3)          # Reissverschluss laeuft den Kragen hinauf
-    mitte_ = [kP[i, 0] for i in range(4)]
+    # Kragen: gleicher Stoff, Normalen zusammen mit der Jacke (keine sichtbare Kante)
+    kP, kF = g['kr_P'], g['kr_F']; J2 = g['jacke'].P
+    N_ = normalen(kP, kF)
+    nw_ = g['nw']
+    baum = cKDTree(J2); JN = normalen(J2, g['jacke'].F)
+    nah = baum.query(kP[:nw_])[1]
+    N_[:nw_] = JN[nah]; N_[nw_:2 * nw_] = N_[nw_:2 * nw_] * .5 + N_[:nw_] * .5
+    N_ /= np.linalg.norm(N_, axis=1, keepdims=True)
+    KW = g['nur_oben'](kP); KW[:nw_] = g['jacke'].W[nah]; KW[nw_:2 * nw_] = (KW[nw_:2 * nw_] + KW[:nw_]) / 2
+    m_kr = o.material('kragen', rau=.93, bild=kachel, doppelt=True)
     zier = []
-    for p, q in zip(mitte_[:-1], mitte_[1:]):
-        a_, b_ = p + [0, 0, .0022], q + [0, 0, .0022]
-        P_ = np.array([a_ + [-.0024, 0, 0], a_ + [.0024, 0, 0], b_ + [.0024, 0, 0], b_ + [-.0024, 0, 0]])
-        F_ = np.array([[0, 1, 2], [0, 2, 3]])
-        zier.append(einfach(P_, F_, g['nur_oben'](P_)) + (m_naht,))
+    mitte_ = kP.reshape(-1, nw_, 3)[:4, np.argmin(np.abs(np.angle(np.exp(1j * g['win']))))]
+    for p, q in zip(mitte_[:-1], mitte_[1:]):          # Reissverschluss laeuft den Kragen hinauf
+        P_ = np.array([p + [-.0035, 0, .0025], p + [.0035, 0, .0025], q + [.0035, 0, .0025], q + [-.0035, 0, .0025]])
+        zier.append(einfach(P_, np.array([[0, 1, 2], [0, 2, 3]]), g['nur_oben'](P_)) + (m_zip,))
+    o.netz('Kragen', [(kP, N_, g['kr_UV'], KW, kF, m_kr)])
     o.netz('Zip', [einfach(*zp1, W=wo) + (m_zip,), einfach(*zp2, W=wo) + (m_zip,)] + zier)
 
     m_met = o.material('dunkelmetall', farbe=(.085, .09, .098), rau=.36, metall=.9)
@@ -328,9 +317,12 @@ def alles(g):
         o.mats[mm]['extensions'] = {'KHR_materials_specular': {'specularFactor': .25}}
     o.netz('Schuhe', flaechen)
 
-    m_haar = o.material('haar', rau=.72, metall=.45, bild=o.bild(jpg(haarbild()), 'image/jpeg'))
-    o.netz('Haare', [(g['haar_P'], g['haar_N'], g['haar_UV'], g['haar_W'], g['haar_F'], m_haar)])
-    ziel = roh.SPIEL + '/modelle/figuren/ich.glb'
+    m_haar = o.material('haar', rau=.8, bild=o.bild(jpg(haarbild(), 94), 'image/jpeg'), doppelt=True)
+    flaechen = [(g['haar_P'], g['haar_N'], g['haar_UV'], g['haar_W'], g['haar_F'], m_haar)]
+    for P_, W_, F_, UV3 in g['haar_netze']:
+        flaechen.append(mit_uv(P_, W_, F_, UV3) + (m_haar,))
+    o.netz('Haare', flaechen)
+    ziel = roh.SPIEL + '/modelle/figuren/held.glb'
     o.schreibe(ziel, g['Jn'])
     import os
     tri = sum(o.acc[p['indices']]['count'] // 3 for m in o.meshes for p in m['primitives'])

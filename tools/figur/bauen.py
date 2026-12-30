@@ -1,56 +1,105 @@
-"""Baut die eigene Figur -> modelle/figuren/ich.glb
-python3 -I tools/figur/bauen.py   (braucht numpy, scipy, opencv; FU = Ordner von Fighting-Underground)"""
+"""Baut die eigene Figur -> modelle/figuren/held.glb
+python3 -I tools/figur/bauen.py   (braucht numpy, scipy, opencv)
+Koerper = die Spielfigur mann.glb, schlanker; Kleidung, Haare, Schminke und Geraet entstehen hier."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, cv2
-from scipy.spatial import cKDTree
+from scipy.spatial import cKDTree, ConvexHull
 import roh, glb
 from netz import *
 
 HOCH = 1.69          # Scheitel ueber dem Boden (ohne Haare)
 SOHLE = .014
 
-# ============ Koerper ============
-v = roh.punkte(); J = roh.gelenke(v)
-vi = roh.A('body.vi').astype(int)
-bt = roh.A('body.t').astype(int).reshape(-1, 3)
-buv = roh.A('body.uv').reshape(-1, 2).astype(float)
-bw = roh.dicht(roh.A('body.ji').reshape(-1, 4).astype(int), roh.A('body.jw').reshape(-1, 4).astype(float))
-WV = np.zeros((len(v), roh.NB)); WV[vi] = bw
-ids = np.unique(vi)
-stell, Jn = roh.umstellen(v, J)
-Pm = stell(v[ids], WV[ids])
-boden = v[ids, 1].min()
-mass = HOCH / (Pm[:, 1].max() - boden)
-pz = roh.welt(roh.KNOTEN['pelvis'])[2, 3]
-schub = np.array([0, -boden, -Jn[0, 2]])
+# ============ Koerper: die Spielfigur (gleiche Grafik wie das Spiel), schlanker ============
+GJ, GB = roh.GJ, roh.GB
+GELENKE = GJ['skins'][0]['joints']
+def _bn(k):
+    n = GJ['nodes'][GELENKE[k]]['name']
+    if 'leaf' in n:
+        n = GJ['nodes'][roh.ELTERN[GELENKE[k]]]['name']
+    return roh.BN.index({'Head': 'head', 'root': 'pelvis'}.get(n, n))
+NACH_BN = np.array([_bn(k) for k in range(len(GELENKE))])
+ALT = np.array([roh.welt(roh.KNOTEN[b])[:3, 3] for b in roh.BN])     # Gelenke der Spielfigur
+
+def netz_aus(name):
+    m = [m for m in GJ['meshes'] if m['name'] == name][0]['primitives'][0]
+    a = m['attributes']
+    P = roh.acc(GJ, GB, a['POSITION']).astype(float)
+    uv = roh.acc(GJ, GB, a['TEXCOORD_0']).astype(float); uv[:, 1] = 1 - uv[:, 1]
+    ji = NACH_BN[roh.acc(GJ, GB, a['JOINTS_0']).astype(int)]
+    jw = roh.acc(GJ, GB, a['WEIGHTS_0']).astype(float)
+    if jw.max() > 1.5:
+        jw = jw / (65535.0 if jw.max() > 255 else 255.0)
+    F = roh.acc(GJ, GB, m['indices']).astype(int).reshape(-1, 3)
+    return P, roh.dicht(ji, jw), uv, F
+
+mass = HOCH / netz_aus('Sphere.005_Retopology.004')[0][:, 1].max()
 def fertig(P):
-    return (P + schub) * mass + np.array([0, SOHLE, pz])
-Pm = fertig(Pm); Jn = fertig(Jn)
+    return P * mass + np.array([0, SOHLE, 0])
+
+P, W, uv, F = netz_aus('Sphere.005_Retopology.004')
+_, erst, inv = np.unique(np.round(P, 4), axis=0, return_index=True, return_inverse=True)   # an den Nahtstellen verschweissen
+UVF = uv[F]; F = inv.reshape(-1)[F]; P = P[erst]; W = W[erst]
+F_ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F = F[F_ok]; UVF = UVF[F_ok]
+
+def schlank(P, W):
+    """Glieder und Rumpf zur Knochenachse ziehen."""
+    P = P.copy()
+    def anteil(*n):
+        return sum(W[:, roh.BN.index(x)] for x in n)
+    for s_ in ('_l', '_r'):
+        for a_, b_, k in (('upperarm', 'lowerarm', .80), ('lowerarm', 'hand', .86), ('thigh', 'calf', .88), ('calf', 'foot', .90)):
+            A_ = ALT[roh.BN.index(a_ + s_)]; B_ = ALT[roh.BN.index(b_ + s_)]
+            d = B_ - A_; t = np.clip((P - A_) @ d / (d @ d), 0, 1)
+            q = A_ + t[:, None] * d
+            P += (q - P) * (1 - k) * anteil(a_ + s_)[:, None]
+    rumpf = anteil('spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r')
+    P[:, 0] *= 1 - .09 * rumpf
+    P[:, 2] += (-.02 - P[:, 2]) * .08 * rumpf
+    P[:, 0] *= 1 - .12 * anteil('neck_01')
+    return P
+
+Pm = fertig(schlank(P, W)); Jn = fertig(ALT)
+_a = netz_aus('Face.001')[0]
+for seite in (1, -1):
+    mitte = fertig(_a[_a[:, 0] * seite > 0].mean(0))
+    d_ = Pm - mitte
+    w_ = np.exp(-((d_[:, 0] / .019) ** 2) - ((d_[:, 1] - .010) / .008) ** 2) * (d_[:, 2] > -.005) * (d_[:, 1] > .001)
+    Pm[:, 1] -= .0042 * w_
 G = {b: Jn[i] for i, b in enumerate(roh.BN)}
-nr = np.full(len(v), -1); nr[ids] = np.arange(len(ids))
-F = nr[vi[bt]]
-koerper = Teil(Pm, WV[ids], F, buv[bt])
+koerper = Teil(Pm, W, F, UVF)
+pz = G['pelvis'][2]
 KN = normalen(Pm, F)
 kbaum = cKDTree(Pm)
 def gewicht_von(P):
     return koerper.W[kbaum.query(P)[1]]
 
-BI, BA = roh.pack('brauen')
 def teil_px(name):
-    A = roh.A if f'px.{name}.i' in roh.I['a'] else BA
-    i3 = A(f'px.{name}.i').astype(int).reshape(-1, 3); w = A(f'px.{name}.w').reshape(-1, 3); o = A(f'px.{name}.o').reshape(-1, 3)
-    P = (v[i3] * w[..., None]).sum(1) + o
-    W = roh.dicht(A(f'px.{name}.ji').reshape(-1, 4).astype(int), A(f'px.{name}.jw').reshape(-1, 4).astype(float))
-    return fertig(stell(P, W)), W, A(f'px.{name}.uv').reshape(-1, 2).astype(float), A(f'px.{name}.t').astype(int).reshape(-1, 3)
+    P, W, uv, F = netz_aus(name)
+    return fertig(P), W, uv, F
 
-augen = teil_px('eyes')
+def brauen():
+    P, W, uv, F = teil_px('Brauen')
+    for seite in (1, -1):
+        m = P[:, 0] * seite > 0
+        x = P[m, 0]; y = P[m, 1]
+        k = np.polyfit(x, y, 2)
+        P[m, 1] = np.polyval(k, x) + (y - np.polyval(k, x)) * .48 - .001
+    return P, W, uv, F
+
+augen = teil_px('Face.001')
 AL = augen[0][augen[0][:, 0] > 0].mean(0)      # linkes Auge der Figur
 AR = augen[0][augen[0][:, 0] < 0].mean(0)
 AY = (AL[1] + AR[1]) / 2; AZ = (AL[2] + AR[2]) / 2
-NECK = G['neck_01']; SCH = G['upperarm_l']
+NECK = G['neck_01']; SCH = G['upperarm_l']; KOPF = G['head']
 X_HAND = G['hand_l'][0]
-print('Augen', AL.round(3), 'Hals', NECK.round(3), 'Schulter', SCH.round(3), 'Hand', X_HAND.round(3), 'Huefte', G['pelvis'].round(3))
+print('Augen', AL.round(3), 'Hals', NECK.round(3), 'Kopf', KOPF.round(3), 'Schulter', SCH.round(3), 'Hand', X_HAND.round(3), 'Huefte', G['pelvis'].round(3))
+mitte_ = Pm[(np.abs(Pm[:, 0]) < .006) & (Pm[:, 2] > 0) & (Pm[:, 1] < AY) & (Pm[:, 1] > AY - .13)]
+print('Profil', [(round(float(p[1] - AY), 3), round(float(p[2] - AZ), 3)) for p in mitte_[np.argsort(-mitte_[:, 1])]])
+
+def hals_z(y):
+    return np.interp(y, [NECK[1], KOPF[1]], [NECK[2], KOPF[2]])
 
 def arm_achse(x):
     """Mitte des Arms bei x (beide Seiten)."""
@@ -72,31 +121,63 @@ def falte(P, mitte, breit, welle, amp):
 # ============ Jacke ============
 Y_SAUM = G['pelvis'][1] - .035
 X_BUND = X_HAND - .012
+Y_KRAGEN = NECK[1] + .052
 def feld_jacke(P):
     x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    r = np.hypot(x, z - NECK[2])
-    ync = NECK[1] - .012 - .022 * stufe(.0, .05, z - NECK[2])
-    hals = np.maximum(r - .068, ync - y)
-    vorn_ = stufe(-.005, .045, z - NECK[2])
-    hals = np.minimum(hals, NECK[1] + .045 - .062 * vorn_ - y)
-    hals = np.where(P[:, 1] > NECK[1] + .05, -1, hals)
-    return np.minimum(np.minimum(y - Y_SAUM, X_BUND - np.abs(x)), hals)
+    vorn_ = stufe(-.01, .045, z - hals_z(y))
+    oben = Y_KRAGEN - .038 * vorn_ - y
+    return np.minimum(np.minimum(y - Y_SAUM, X_BUND - np.abs(x)), oben)
+
+def rund(t, unten, oben, achse_z, luft):
+    """Rumpf / Huefte als glatte Form: je Winkel eine Linie ohne Dellen (keine Muskeln, keine Hueftdellen)."""
+    P = t.P
+    nw_, nh = 72, int((oben - unten) / .012) + 2
+    Q = P[(P[:, 1] > unten - .03) & (P[:, 1] < oben + .03) & (np.abs(P[:, 0]) < .23)]
+    R = np.zeros((nh, nw_))
+    hy = np.linspace(unten, oben, nh); wx = np.linspace(-np.pi, np.pi, nw_ + 1)[:-1]
+    for i, y in enumerate(hy):
+        m = np.abs(Q[:, 1] - y) < .022
+        if m.sum() < 3:
+            continue
+        E = ConvexHull(np.column_stack([Q[m, 0], Q[m, 2] - achse_z])).equations     # gespannter Stoff
+        for k, w in enumerate(wx):
+            d = np.array([np.sin(w), np.cos(w)])
+            n = E[:, :2] @ d
+            R[i, k] = np.min(-E[n > 1e-6, 2] / n[n > 1e-6])
+    for i in range(nh):
+        if R[i].max() == 0:
+            R[i] = R[i - 1]
+    for k in range(nw_):                                # je Winkel nach aussen fuellen statt einsinken
+        hull = []
+        for i in range(nh):
+            while len(hull) > 1 and (R[hull[-1], k] - R[hull[-2], k]) * (i - hull[-2]) <= (R[i, k] - R[hull[-2], k]) * (hull[-1] - hull[-2]):
+                hull.pop()
+            hull.append(i)
+        R[:, k] = np.interp(np.arange(nh), hull, R[hull, k])
+    for _ in range(4):
+        R = (np.roll(R, 1, 1) + 2 * R + np.roll(R, -1, 1)) / 4
+    a = np.arctan2(P[:, 0], P[:, 2] - achse_z)
+    fi = np.clip((P[:, 1] - unten) / (oben - unten) * (nh - 1), 0, nh - 1.001)
+    fk = ((a + np.pi) / (2 * np.pi) * nw_) % nw_
+    i0 = fi.astype(int); k0 = fk.astype(int) % nw_; u = fi - i0; v_ = fk - np.floor(fk); k1 = (k0 + 1) % nw_
+    Rv = R[i0, k0] * (1 - u) * (1 - v_) + R[i0 + 1, k0] * u * (1 - v_) + R[i0, k1] * (1 - u) * v_ + R[i0 + 1, k1] * u * v_
+    return a, Rv + luft
 
 jacke = schneide(koerper, feld_jacke(koerper.P))
 jacke = teile(jacke)
 P0 = jacke.P.copy(); N0 = normalen(P0, jacke.F)
 x, y = P0[:, 0], P0[:, 1]
 arm = stufe(.165, .235, np.abs(x)) * stufe(SCH[1] - .2, SCH[1] - .09, y)
-glaette(jacke, 60, .6)
-luft = .020 - .008 * arm
+glaette(jacke, 30, .6)
+luft = .016 - .004 * arm
 tief = np.einsum('ij,ij->i', jacke.P - P0, N0)
 jacke.P += N0 * np.maximum(luft - tief, 0)[:, None]
 glaette(jacke, 6)
 P = jacke.P
-# gerader Schnitt: Taille nicht einziehen
-rumpf = (1 - arm) * np.exp(-((P[:, 1] - G['spine_01'][1] - .04) / .11) ** 2)
-q_ = P[:, [0, 2]] - np.array([0, G['spine_01'][2]]); q_ /= np.linalg.norm(q_, axis=1, keepdims=True) + 1e-9
-P[:, 0] += q_[:, 0] * .016 * rumpf; P[:, 2] += q_[:, 1] * .006 * rumpf
+# Rumpf glatt
+a_, Rv = rund(jacke, Y_SAUM, SCH[1] - .06, G['spine_02'][2], .006)
+m_ = (1 - stufe(.15, .2, np.abs(P[:, 0]))) * (1 - stufe(SCH[1] - .14, SCH[1] - .07, P[:, 1])) * stufe(Y_SAUM + .02, Y_SAUM + .07, P[:, 1])
+P[:, 0] += (np.sin(a_) * Rv - P[:, 0]) * m_; P[:, 2] += (G['spine_02'][2] + np.cos(a_) * Rv - P[:, 2]) * m_
 # Aermel als Roehren
 ay, az = arm_achse(P[:, 0])
 ry, rz = P[:, 1] - ay, P[:, 2] - az
@@ -111,13 +192,28 @@ rn = r * (1 - arm) + ziel * arm
 P[:, 1] = ay + ry / r * rn; P[:, 2] = az + rz / r * rn
 # Saum: Bund liegt an, darueber faellt der Stoff etwas ueber
 ub = 1 - stufe(Y_SAUM + .045, Y_SAUM + .06, P[:, 1])
-eng = P0 + N0 * .012
+eng = P0 + N0 * .022
 P += (eng - P) * (ub * (1 - arm))[:, None]
 bausch = np.exp(-((P[:, 1] - Y_SAUM - .09) / .03) ** 2) * (1 - arm)
 quer = P[:, [0, 2]] - np.array([0, G['spine_01'][2]])
 quer /= np.linalg.norm(quer, axis=1, keepdims=True) + 1e-9
 P[:, 0] += quer[:, 0] * .011 * bausch; P[:, 2] += quer[:, 1] * .011 * bausch
 glaette(jacke, 2)
+# Kragen: Teil der Jacke, ein Stueck
+def kragen_form(P):
+    za = hals_z(P[:, 1]); x, z = P[:, 0].copy(), P[:, 2] - za
+    a = np.arctan2(x, z); r = np.hypot(x, z) + 1e-9
+    k = stufe(NECK[1] - .055, NECK[1] - .005, P[:, 1]) * (r < .15) * (np.abs(x) < .12)
+    ziel = .064 + .004 * np.cos(a) + .006 * stufe(NECK[1], Y_KRAGEN, P[:, 1])
+    nr_ = r * (1 - k) + ziel * k
+    P[:, 0] = x / r * nr_; P[:, 2] = za + z / r * nr_
+    return k
+kragen_form(jacke.P)
+glaette(jacke, 3)
+kk = kragen_form(jacke.P)
+o_ = stufe(NECK[1] - .03, NECK[1] + .04, jacke.P[:, 1]) * (kk > .2)
+neu_ = np.zeros_like(jacke.W); neu_[:, roh.BN.index('neck_01')] = .55; neu_[:, roh.BN.index('spine_03')] = .45
+jacke.W = jacke.W + (neu_ - jacke.W) * o_[:, None]
 # Falten
 P = jacke.P; N = normalen(P, jacke.F)
 ay, az = arm_achse(P[:, 0]); ang = np.arctan2(P[:, 2] - az, P[:, 1] - ay); ax = np.abs(P[:, 0])
@@ -132,6 +228,8 @@ d += (1 - arm) * np.exp(-((P[:, 1] - Y_SAUM - .11) / .05) ** 2) * np.sin(P[:, 1]
 achsel = np.exp(-(((ax - .15) / .06) ** 2) - ((P[:, 1] - SCH[1] + .1) / .08) ** 2)
 d += achsel * np.sin((P[:, 1] + ax * .9) * 170 + kn * 2) * .0045
 d += (rauschen(P, 14, 9) - .5) * .006 * (1 - ub)
+d *= 1 - stufe(NECK[1] - .06, NECK[1] - .02, P[:, 1])
+d *= .65
 jacke.P = P + N * d[:, None]
 jacke.falte = d
 
@@ -143,17 +241,20 @@ def feld_hose(P):
     return np.where(np.abs(P[:, 0]) < .34, f, -1)
 hose = teile(schneide(koerper, feld_hose(koerper.P)))
 P0 = hose.P.copy(); N0 = normalen(P0, hose.F)
-glaette(hose, 14)
+glaette(hose, 24, .6)
 tief = np.einsum('ij,ij->i', hose.P - P0, N0)
-hose.P += N0 * np.maximum(.0085 - tief, 0)[:, None]
+hose.P += N0 * np.maximum(.014 - tief, 0)[:, None]
 P = hose.P
 SCHRITT = G['thigh_l'][1] - .085
+a_, Rv = rund(hose, SCHRITT - .05, Y_OBEN, G['pelvis'][2], .012)
+m_ = stufe(SCHRITT - .05, SCHRITT + .06, P[:, 1]) * (1 - .7 * stufe(Y_OBEN - .05, Y_OBEN, P[:, 1]))
+P[:, 0] += (np.sin(a_) * Rv - P[:, 0]) * m_; P[:, 2] += (G['pelvis'][2] + np.cos(a_) * Rv - P[:, 2]) * m_
 seite = np.sign(P0[:, 0] + 1e-9)
 bx, bz = bein_achse(P[:, 1]); rx, rz = P[:, 0] - seite * bx, P[:, 2] - bz
 r = np.hypot(rx, rz) + 1e-9
 b0x, b0z = bein_achse(P0[:, 1]); r0 = np.hypot(P0[:, 0] - seite * b0x, P0[:, 2] - b0z)
-rohr = np.interp(P[:, 1], [.13, .17, .3, G['calf_l'][1], SCHRITT], [.070, .074, .071, .077, .095])
-ziel = np.maximum(rohr, r0 + .012)
+rohr = np.interp(P[:, 1], [.13, .17, .3, G['calf_l'][1], SCHRITT], [.074, .086, .086, .092, .108])
+ziel = np.maximum(rohr, r0 + .016)
 bund = 1 - stufe(Y_BUND + .03, Y_BUND + .042, P[:, 1])
 ziel = ziel * (1 - bund) + (r0 + .008) * bund
 m = 1 - stufe(SCHRITT - .09, SCHRITT + .03, P[:, 1])
@@ -172,8 +273,58 @@ stau = np.exp(-((P[:, 1] - Y_BUND - .085) / .05) ** 2)
 d += stau * np.sin(P[:, 1] * 230 + ang * 1.6 + kn * 2.5) * .0065
 d += np.exp(-((P[:, 1] - SCHRITT) / .06) ** 2) * np.sin((P[:, 1] - np.abs(P[:, 0]) * .8) * 190 + kn * 2) * .004 * (P[:, 2] > 0)
 d += (rauschen(P, 13, 3) - .5) * .007 * (1 - bund) * m
+d *= .65
 hose.P = P + N * d[:, None]
 hose.falte = d
+
+# Kragen: aus dem Halsrand der Jacke hochgezogen
+def rand_schleifen(t):
+    nb = {}
+    for a, b in raender(t.F):
+        nb.setdefault(a, []).append(b); nb.setdefault(b, []).append(a)
+    gesehen = set(); aus = []
+    for start in nb:
+        if start in gesehen:
+            continue
+        weg = [start]; gesehen.add(start)
+        while True:
+            n = [k for k in nb[weg[-1]] if k not in gesehen]
+            if not n:
+                break
+            weg.append(n[0]); gesehen.add(n[0])
+        aus.append(np.array(weg))
+    return aus
+
+hals_rand = max((l for l in rand_schleifen(jacke) if np.abs(jacke.P[l, 0]).max() < .17 and jacke.P[l, 1].mean() > NECK[1] - .12), key=len)
+L_ = jacke.P[hals_rand].copy()
+a0 = np.arctan2(L_[:, 0], L_[:, 2] - hals_z(L_[:, 1]))
+if np.angle(np.exp(1j * np.diff(a0))).sum() < 0:
+    hals_rand = hals_rand[::-1]; L_ = L_[::-1]
+# Halsrand glatt ziehen; die unterste Kragenreihe sind genau diese Punkte (keine Luecke)
+al = np.unwrap(np.arctan2(jacke.P[hals_rand, 0], jacke.P[hals_rand, 2] - hals_z(jacke.P[hals_rand, 1])))
+yl = jacke.P[hals_rand, 1].copy(); rl = np.hypot(jacke.P[hals_rand, 0], jacke.P[hals_rand, 2] - hals_z(yl))
+for _ in range(10):
+    yl = (np.roll(yl, 1) + 2 * yl + np.roll(yl, -1)) / 4
+    rl = (np.roll(rl, 1) + 2 * rl + np.roll(rl, -1)) / 4
+jacke.P[hals_rand] = np.column_stack([np.sin(al) * rl, yl, hals_z(yl) + np.cos(al) * rl])
+win = al; nw = len(win); unten_y = yl; unten_r = rl
+vorn_ = stufe(.2, 1.0, np.cos(win))
+oben_y = np.maximum(NECK[1] + .088 - .036 * vorn_, unten_y + .036)
+halsr = .062 + .004 * np.cos(win)
+ringe = []
+for t_, dr in [(0, None), (.3, .008), (.65, .004), (1.0, .006), (1.05, .002), (.96, -.002), (.5, -.001)]:
+    y = unten_y + (oben_y - unten_y) * t_
+    r = unten_r if dr is None else halsr + dr + (unten_r - halsr) * max(0, 1 - t_ / .65) * (1 if t_ < .65 else 0)
+    ringe.append(np.column_stack([np.sin(win) * r, y, hals_z(y) + np.cos(win) * r]))
+ringe = np.array(ringe)
+kr_P = ringe.reshape(-1, 3)
+kr_F = []
+for i in range(len(ringe) - 1):
+    for k in range(nw):
+        p, q = i * nw + k, i * nw + (k + 1) % nw
+        kr_F += [[p, q, q + nw], [p, q + nw, p + nw]]
+kr_F = np.array(kr_F)
+kr_UV = np.array([[w * .075 / .12, p * .6] for p in np.linspace(0, 1, len(ringe)) for w in win])
 
 # Geraet: Loch in der Jacke
 GY = G['spine_03'][1] + .015
@@ -189,23 +340,13 @@ jacke.falte = jacke.X[:, 2]
 
 # ============ Koerper, nur was man sieht ============
 deck = np.maximum(feld_jacke(koerper.P), feld_hose(koerper.P))
-weg = (deck[koerper.F] > .012).all(1) | (koerper.P[koerper.F][..., 1] < .075).all(1)
+_r = np.hypot(koerper.P[:, 0], koerper.P[:, 2] - hals_z(koerper.P[:, 1]))
+unter_ = ((koerper.P[:, 1] < NECK[1] - .004) | ((koerper.P[:, 1] < NECK[1] + .032) & (_r > .058))) & (np.abs(koerper.P[:, 0]) < X_BUND - .02)
+weg = unter_[koerper.F].all(1) | (deck[koerper.F] > .012).all(1) | (koerper.P[koerper.F][..., 1] < .075).all(1)
+_m = koerper.P[koerper.F].mean(1)                     # alles unterhalb der Kragenmitte ist bedeckt
+weg = weg | ((_m[:, 1] < NECK[1] + .022) & (np.abs(_m[:, 0]) < X_BUND - .03))
 # unter dem Geraet bleibt nichts sichtbar
 haut_F = koerper.F[~weg]; haut_UV = koerper.UV[~weg]
-
-# ============ Kragen ============
-def ringradius(winkel, y):
-    nah = (np.abs(koerper.P[:, 1] - y) < .02) & (np.hypot(koerper.P[:, 0], koerper.P[:, 2] - NECK[2]) < .11)
-    Q = koerper.P[nah] - [0, 0, NECK[2]]
-    a = np.arctan2(Q[:, 0], Q[:, 2]); r = np.hypot(Q[:, 0], Q[:, 2])
-    out = []
-    for w in winkel:
-        d = np.abs(np.angle(np.exp(1j * (a - w))))
-        out.append(r[d < .3].max() if (d < .3).any() else np.median(r))
-    o = np.array(out)
-    for _ in range(6):
-        o = np.maximum(o, (np.roll(o, 1) + np.roll(o, -1)) / 2)
-    return o
 
 def gitter(P, zu=False):
     """P[reihen, spalten, 3] -> Punkte, Dreiecke"""
@@ -217,34 +358,9 @@ def gitter(P, zu=False):
             F += [[p, q, q + b], [p, q + b, p + b]]
     return P.reshape(-1, 3), np.array(F)
 
-nw = 64
-win = np.linspace(0, 2 * np.pi, nw)
-yb = NECK[1] - .028 - .022 * np.clip(np.cos(win), 0, 1)
-rb = np.maximum(ringradius(win, NECK[1] - .005), .056)
-ob = NECK[1] + .030 - .016 * np.clip(np.cos(win), 0, 1)
-ringe = []
-for t_, dr in [(0, .026), (.3, .017), (.65, .012), (1, .011), (1.04, .007), (.96, .003), (.5, .004)]:
-    yy = yb + (ob - yb) * t_
-    rr = rb + dr + (rauschen(np.column_stack([win, yy, win]), 3, 2) - .5) * .003
-    ringe.append(np.column_stack([np.sin(win) * rr, yy, NECK[2] + np.cos(win) * rr]))
-# unten vorne dicht an die Jacke legen
-ringe = np.array(ringe)
-jb = cKDTree(jacke.P)
-ziel_ = jacke.P[jb.query(ringe[0])[1]]
-aus_ = np.column_stack([np.sin(win), np.zeros(nw), np.cos(win)])
-an_ = stufe(.0, .8, np.cos(win))[:, None]
-ringe[0] += (ziel_ + aus_ * .003 - ringe[0]) * an_
-for _ in range(12):
-    ringe[0] = (np.roll(ringe[0], 1, 0) + 2 * ringe[0] + np.roll(ringe[0], -1, 0)) / 4
-ringe[1] += ((ringe[0] + ringe[2]) / 2 - ringe[1]) * an_
-kragen_P, kragen_F = gitter(ringe)
-kragen_F = kragen_F[:, ::-1]
-kragen_UV = np.array([[w * .075 / .12, p] for p in np.linspace(0, 1, 7) for w in win])
-
 def nur_oben(P):
     W = np.zeros((len(P), roh.NB))
-    t_ = stufe(NECK[1] - .03, NECK[1] + .03, P[:, 1])
-    W[:, roh.BN.index('neck_01')] = .25 + .5 * t_; W[:, roh.BN.index('spine_03')] = .75 - .5 * t_
+    W[:, roh.BN.index('neck_01')] = .55; W[:, roh.BN.index('spine_03')] = .45
     return W
 
 # ============ Schuhe ============
@@ -393,75 +509,73 @@ def raus(p, ab):
         p = p + n * min(ab - t_, .012)
     return p, n
 
-N_LOCKEN = 1300
-m_ = koerper.P[kf].mean(1)
-dicht_ = flaeche * (1 + 3.5 * ((np.abs(m_[:, 0] + .018) < .022) & (m_[:, 1] > AY + .06)))     # Scheitel dichter
-wahl = rng.choice(len(kf), N_LOCKEN, p=dicht_ / dicht_.sum())
-haar_P = []; haar_UV = []; haar_F = []; haar_N = []
-kopf_mitte = np.array([0, AY + .02, zc])
-for l_, f_ in enumerate(wahl):
-    u1, u2 = rng.random(2)
-    if u1 + u2 > 1:
-        u1, u2 = 1 - u1, 1 - u2
-    a, b, c = koerper.P[kf[f_]]
-    w0 = a + (b - a) * u1 + (c - a) * u2
-    az = np.arctan2(w0[0], w0[2] - zc); aa = abs(az)
-    vorn = aa < .95 and w0[1] > AY + .04
-    oben = w0[1] > AY + .085
-    sx = 1.0 if w0[0] > -.018 else -1.0          # Scheitel etwas rechts
-    lage = rng.random()
-    if vorn:
-        d_ = np.array([sx * rng.uniform(.65, 1.0), rng.uniform(-.1, .35), rng.uniform(.1, .5)]); L = rng.uniform(.085, .135)
-    elif oben:
-        d_ = np.array([np.sin(az) + sx * .5, .15, np.cos(az) * .7 - .2]); L = rng.uniform(.10, .155)
-    elif aa < 2.1:
-        d_ = np.array([np.sin(az) * .25, -1, -.45]); L = rng.uniform(.085, .14)
-    else:
-        d_ = np.array([np.sin(az) * .25, -1, -.1]); L = rng.uniform(.085, .145)
-    d_ += rng.normal(0, .16, 3); d_ /= np.linalg.norm(d_)
-    n_seg = 11; seg = L / n_seg
-    ab = .004 + .022 * lage * (1.15 if oben else .8)
-    p, n = raus(w0, .0015)
-    pts = [p]; ns = [n]
-    phase = rng.random() * 6.3; frq = rng.uniform(85, 130); amp = rng.uniform(.0035, .0075); dreh = rng.uniform(-1, 1)
-    basis_p = p.copy()
-    for s_ in range(1, n_seg + 1):
-        t_ = s_ / n_seg
-        d_ = d_ + np.array([0, -.19 if not vorn else -.15, 0]); d_ /= np.linalg.norm(d_)
-        basis_p = basis_p + d_ * seg
-        basis_p, n = raus(basis_p, ab * min(1, t_ * 2.2))
-        seite_ = np.cross(d_, n); seite_ /= np.linalg.norm(seite_) + 1e-9
-        s_m = t_ * L
-        well = seite_ * np.sin(s_m * frq + phase) + n * np.cos(s_m * frq + phase) * .55 * dreh
-        q = basis_p + well * amp * min(1, t_ * 1.8)
-        q = q + rng.normal(0, .0006, 3)
-        q, n = raus(q, .0025 + ab * .5 * min(1, t_ * 2))
-        if vorn and q[2] > zc + .03 and q[1] < AY + .022 and abs(q[0]) < .066:   # nicht in die Augen
-            q = q + np.array([sx * .008 * t_, AY + .022 - q[1], 0])
-        pts.append(q); ns.append(n)
-    # jede Locke: zwei schmale, spitz auslaufende Straehnen (deckend, ohne Durchsicht)
-    for teil_ in (0, 1):
-        breit = rng.uniform(.0044, .0072)
-        spalte = rng.integers(4)
-        vers = rng.normal(0, 1, 3); vers *= rng.uniform(.002, .0048) / np.linalg.norm(vers)
-        start = len(haar_P)
-        for s_, (p, n) in enumerate(zip(pts, ns)):
-            t_ = s_ / n_seg
-            dd = pts[min(s_ + 1, n_seg)] - pts[max(s_ - 1, 0)]
-            q = np.cross(dd, n); q /= np.linalg.norm(q) + 1e-9
-            br = breit * (1 - t_ ** 2.2) * (.5 + .5 * stufe(0, .2, t_)) + .00025
-            pp = p + vers * (.25 + .75 * np.sin(t_ * 2.6 + teil_)) * (t_ > 0)
-            nn = n * .55 + (p - kopf_mitte) / (np.linalg.norm(p - kopf_mitte) + 1e-9) * .45
-            for k, e in enumerate((-1, 1)):
-                haar_P.append(pp + q * e * br / 2); haar_N.append(nn / np.linalg.norm(nn))
-                haar_UV.append([(spalte + .05 + .9 * k) / 4, t_])
-        for s_ in range(n_seg):
-            i = start + s_ * 2
-            haar_F += [[i, i + 1, i + 3], [i, i + 3, i + 2]]
-haar_P = np.array(haar_P); haar_N = np.array(haar_N); haar_UV = np.array(haar_UV); haar_F = np.array(haar_F)
-# beide Seiten als eigene Dreiecke mit derselben Normale (bei "doppelseitig" dreht Godot sie um: schwarz)
-haar_F = np.concatenate([haar_F, haar_F[:, ::-1]])
+# Eine glatte, runde Form (wie die Haare der Spielfigur), weiche grosse Wellen, keine einzelnen Straehnen
+kopf_ = koerper.P[(koerper.W[:, roh.BN.index('head')] > .6) & (koerper.P[:, 1] > AY - .01)]
+kopf_ = kopf_[np.abs(kopf_[:, 0]) < .1]
+TOP = kopf_[:, 1].max(); CY = AY + .012
+ring_ = kopf_[np.abs(kopf_[:, 1] - AY - .03) < .025]
+RX = np.percentile(np.abs(ring_[:, 0]), 97)
+ZV = ring_[:, 2].max(); ZH = ring_[:, 2].min(); ZM = (ZV + ZH) / 2; RZ = (ZV - ZH) / 2
+na, nt = 128, 40
+A = np.linspace(-np.pi, np.pi, na, endpoint=False)
+def kurve(a, p):
+    return np.interp(np.abs(a), [p_[0] for p_ in p], [p_[1] for p_ in p])
+unten = AY + kurve(A, [(0, .080), (.45, .074), (.8, .055), (1.05, .020), (1.35, -.085), (1.8, -.130), (np.pi, -.138)])
+unten += np.where(np.abs(A) < .9, -.020 * np.exp(-((A - .42) / .28) ** 2) + .006 * np.exp(-((A + .1) / .2) ** 2), 0)     # Schwung zur Seite
+unten += .019 * np.sin(A * 8 + .6) * stufe(.9, 1.4, np.abs(A))                                               # runde Spitzen
+for _ in range(2):
+    unten = (np.roll(unten, 1) + 2 * unten + np.roll(unten, -1)) / 4
+G_ = np.zeros((nt, na, 3))
+for k, a in enumerate(A):
+    s_, c_ = np.sin(a), np.cos(a)
+    tief = unten[k] < CY
+    for j in range(nt):
+        t_ = j / (nt - 1)
+        ry = TOP - CY
+        if not tief:
+            phi = t_ * np.arccos(np.clip((unten[k] - CY) / ry, -1, 1)); y = CY + ry * np.cos(phi); q = np.sin(phi); ab = 0.0
+        elif t_ < .5:
+            phi = t_ / .5 * np.pi / 2; y = CY + ry * np.cos(phi); q = np.sin(phi); ab = 0.0
+        else:
+            u = (t_ - .5) / .5; y = CY + (unten[k] - CY) * u; q = 1.0; ab = u
+        dick = .019 + .012 * np.exp(-((y - TOP) / .06) ** 2) * (.6 + .4 * c_) + .006 * np.exp(-((a - .5) / .7) ** 2) * (y > AY + .03) + .004 * np.sin(np.pi * min(ab * 1.2, 1))
+        welle = (.0115 * np.sin(a * 8 + y * 30) + .0065 * np.sin(abs(a) * 5 - y * 55 + 1.7 + a)) * (.3 + .7 * stufe(0, .55, t_))
+        flare = .030 * np.sin(np.pi * .62 * ab) * stufe(.9, 1.8, abs(a))
+        rx = RX + dick + welle + flare
+        rz = RZ + dick + welle + flare + (.020 * stufe(.0, .8, -c_) if c_ < 0 else 0)
+        ende = stufe(.86, 1.0, t_)                                  # Rand rundet sich nach innen
+        rx -= ende * (dick * .75); rz -= ende * (dick * .75)
+        p = np.array([s_ * rx * q, y + (dick * np.cos(t_ * np.pi / 2) if t_ < .5 else 0), ZM + c_ * rz * q])
+        if y > CY - .06 and j > 0:
+            p, _n = raus(p, dick * (1 - .7 * ende) * .8)
+        G_[j, k] = p
+for _ in range(3):
+    G_[1:-1] = (G_[:-2] + 2 * G_[1:-1] + G_[2:]) / 4
+    G_[1:] = (np.roll(G_, 1, 1)[1:] + 2 * G_[1:] + np.roll(G_, -1, 1)[1:]) / 4
+G_[0] = G_[0].mean(0)
+# Innenseite am Rand, damit man nicht durchsieht
+innen = []
+for d_, hoch in ((.010, .002), (.018, .016), (.022, .040)):
+    R_ = G_[-1].copy()
+    q_ = R_[:, [0, 2]] - np.array([0, ZM]); q_ /= np.linalg.norm(q_, axis=1, keepdims=True)
+    R_[:, 0] -= q_[:, 0] * d_; R_[:, 2] -= q_[:, 1] * d_; R_[:, 1] += hoch
+    innen.append(R_)
+G_ = np.concatenate([G_, np.array(innen)])
+haar_P = G_.reshape(-1, 3)
+haar_F = []
+for j in range(len(G_) - 1):
+    for k in range(na):
+        p, q = j * na + k, j * na + (k + 1) % na
+        haar_F += [[p, q + na, q], [p, p + na, q + na]]
+haar_F = np.array(haar_F)
+haar_N = normalen(haar_P, haar_F)
+haar_N[:na] = [0, 1, 0]
+haar_UV = np.array([[k / na, min(j / (nt - 1), 1)] for j in range(len(G_)) for k in range(na)])
 haar_W = np.zeros((len(haar_P), roh.NB)); haar_W[:, roh.BN.index('head')] = 1
+# unten darf es mit Hals und Schultern gehen
+lose = stufe(AY - .02, AY - .11, haar_P[:, 1])[:, None]
+haar_W = haar_W * (1 - .6 * lose); haar_W[:, roh.BN.index('neck_01')] += .6 * lose[:, 0]
+haar_netze = []
 
 import farben
 farben.alles(globals())
