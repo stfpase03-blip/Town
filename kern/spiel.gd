@@ -13,6 +13,7 @@ var klang: Node
 var arme: Node3D
 var kamera: Camera3D
 var steuerung: Control
+var wasser: Node3D
 var anzeige: Label
 
 
@@ -83,13 +84,27 @@ func _rand() -> void:
 		form.position = k[0]
 		fest.add_child(form)
 	add_child(fest)
-	# der Boden selbst: eine Ebene bei y = 0
+	# der Boden selbst: links und rechts vom Fluss eine grosse Platte (oben y = 0), darunter das Flussbett
 	fest = StaticBody3D.new()
 	fest.collision_mask = 0
 	var ebene := CollisionShape3D.new()
-	ebene.shape = WorldBoundaryShape3D.new()
+	var bett := WorldBoundaryShape3D.new()
+	bett.plane = Plane(Vector3.UP, Plan.GRUND)
+	ebene.shape = bett
 	fest.add_child(ebene)
+	var f0 := Plan.fluss_x() + Plan.MAUER_W
+	var f1 := Plan.fluss_x() + Plan.WASSER_O
+	for t in [[f0 - 4000.0, f0], [f1, f1 + 4000.0]]:
+		var form := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = Vector3(t[1] - t[0], 10.0, 8000.0)
+		form.shape = b
+		form.position = Vector3((t[0] + t[1]) * 0.5, -5.0, 0.0)
+		fest.add_child(form)
 	add_child(fest)
+	wasser = preload("res://stadt/wasser.gd").new()
+	wasser.welt = self
+	add_child(wasser)
 
 
 func _fenster() -> void:

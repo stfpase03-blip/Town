@@ -83,6 +83,13 @@ for i in range(3):
             x += st * np.sin(2 * np.pi * grund * k * z.uniform(0.94, 1.06) * t) * np.exp(-t * ab * 1.6)
         toene["%s_%d" % (name, i + 1)] = norm(x, 0.7)
 
+# Wasser: weiches Rauschen, das aufgeht und verrieselt
+for i in range(2):
+    t = zeit(0.75)
+    x = hoch(tief(rausch(len(t)), 1500), 250) * (1 - np.exp(-t * 60)) * np.exp(-t * (7 + i))
+    x += 0.25 * x.std() * np.sin(2 * np.pi * np.cumsum(230 + 160 * np.exp(-t * 18)) / R) * np.exp(-t * 16) * 4
+    toene["platsch_%d" % (i + 1)] = norm(x, 0.6)
+
 for name, x in toene.items():
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
         w = wave.open(f, "wb")

@@ -25,6 +25,7 @@ Neues Spiel in **Godot 4 (4.7) für Xogot**, gespielt auf dem iPhone 16, Querfor
 - Häuser (`stadt/hochhaus.gd`): 8 Stile; Fensternischen und Räume rechnet `shader/welt.gdshader` (Maße stehen an beiden Stellen). In einer Zelle jeder Stil nur einmal, Nachbarzellen andere Farbe.
 - Vorhandene `.import`-Dateien nicht in Commits ändern (Xogot schreibt sie um, sonst hängt „Holen“).
 - Straßenleben: `stadt/moebel.gd` (Gehwege, Gassen), `baum.gd` (Kronen als MultiMesh), `wohnblock.gd` (Viertel „wohnrand“), `hochbahn.gd` (Reihe und Bahnhof in `plan.gd`), `bau/schrift.gd`, `kern/klang.gd` (Töne der Arme: `tools/ton/bauen.py`, dumpf und leise, nie hell klingelnd).
+- Fluss: Spalte 3, Maße und Brücken-Reihen in `plan.gd`; Bau in `stadt/fluss.gd`, `bruecke.gd`, `wasser.gd` (eine Fläche, Platschen). Boden ist dort tiefer: immer `Plan.boden(x)` fragen, nie y = 0 annehmen. Die Stadt muss ein Rechteck bleiben (`rand.gd`).
 - Schmales (Masten, Zäune) mit `n.fest_duenn` (Ebene 8: hält die Figur, nicht die Kamera).
 - Seine anderen Projekte darf man lesen und Passendes übernehmen (Liste in `AUFGABEN.md`); dort nichts ändern, private Unterlagen nicht öffnen.
 - Figur: `figuren/ich.gd` (Kopf, Schuhe, Gerät aus `tools/figur/bauen.py`), Haare wippen über `figuren/haar.gd` + `shader/haar.gdshader`. Haltungen an den Armen: `posen.gd` `_getragen`, umschalten mit `figur.zustand()`.

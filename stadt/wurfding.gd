@@ -2,6 +2,7 @@ extends Node3D
 ## Ein gepackter oder geworfener Gegenstand: fliegt, prallt ab, reisst anderes mit, bleibt liegen.
 
 const Dinge := preload("res://stadt/dinge.gd")
+const Plan := preload("res://stadt/plan.gd")
 const SCHWERE := 20.0
 const HOECHSTENS := 24          # mehr liegen nie herum, das aelteste verschwindet
 
@@ -88,8 +89,12 @@ func _physics_process(delta: float) -> void:
 				global_position = q
 				_ruhe()
 				return
-	if q.y < halb:                   # nie unter die Strasse
-		q.y = halb
+	if p.y >= Plan.WASSER_Y and welt.wasser.im_wasser(q):
+		welt.wasser.platsch(q, tempo)
+		_v *= 0.25              # im Fluss versinkt es
+	var boden := Plan.boden(q.x) + halb
+	if q.y < boden:                  # nie unter die Strasse
+		q.y = boden
 		_v.y = absf(_v.y) * 0.3
 	global_position = q
 	rotation += _dreh * delta

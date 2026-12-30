@@ -8,6 +8,7 @@ const Hochhaus := preload("res://stadt/hochhaus.gd")
 const Wohnblock := preload("res://stadt/wohnblock.gd")
 const Moebel := preload("res://stadt/moebel.gd")
 const Bahn := preload("res://stadt/hochbahn.gd")
+const Fluss := preload("res://stadt/fluss.gd")
 
 const ASPHALT := Color(0.34, 0.35, 0.37)
 const GASSE := Color(0.29, 0.28, 0.28)
@@ -31,18 +32,29 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 	# Kreuzung oben links, Strasse links (laengs Z), Strasse oben (laengs X)
 	_kreuzung(n, links, oben)
 	_strasse(n, links, m.z - h, true, not Plan.gibt(z + Vector2i(-1, 0)), false)
-	_strasse(n, m.x - h, oben, false, not Plan.gibt(z + Vector2i(0, -1)), false)
+	var fluss := Plan.viertel(z) == "fluss"
+	if not fluss:
+		_strasse(n, m.x - h, oben, false, not Plan.gibt(z + Vector2i(0, -1)), false)
+	elif Plan.BRUECKEN.has(z.y):
+		_strasse(n, m.x - h, oben, false, true, true)
 	# am Rand der Stadt die abschliessenden Strassen
 	if rechts_offen:
 		_kreuzung(n, m.x + h, oben)
 		_strasse(n, m.x + h, m.z - h, true, false, true)
 	if unten_offen:
 		_kreuzung(n, links, m.z + h)
-		_strasse(n, m.x - h, m.z + h, false, false, true)
+		if not fluss:
+			_strasse(n, m.x - h, m.z + h, false, false, true)
 	if rechts_offen and unten_offen:
 		_kreuzung(n, m.x + h, m.z + h)
 
-	_grundstueck(n, z, m, rng)
+	if fluss:
+		_gehweg(n, m.x - h - Plan.GEHWEG, m.z - h, m.x - h, m.z + h, [true, false, false, false])
+		_gehweg(n, m.x + h, m.z - h, m.x + h + Plan.GEHWEG, m.z + h, [false, true, false, false])
+		_gehwege_moeblieren(n, z, m, false, rng, [1, 3])
+		Fluss.baue(n, z, m, oben, unten_offen, rng)
+	else:
+		_grundstueck(n, z, m, rng)
 	if z.y == Plan.BAHN_REIHE:
 		_hochbahn(n, z, m, links, rechts_offen)
 
@@ -194,9 +206,9 @@ static func _grundstueck(n: RefCounted, zelle: Vector2i, m: Vector3, rng: Random
 
 
 ## Laternen, Baeume, Baenke, Schilder rings um den Block.
-static func _gehwege_moeblieren(n: RefCounted, zelle: Vector2i, m: Vector3, stadt: bool, rng: RandomNumberGenerator) -> void:
+static func _gehwege_moeblieren(n: RefCounted, zelle: Vector2i, m: Vector3, stadt: bool, rng: RandomNumberGenerator, seiten := [0, 1, 2, 3]) -> void:
 	var a := Plan.BLOCK * 0.5 + Plan.GEHWEG
-	for i in 4:
+	for i: int in seiten:
 		# Seite 0 = +z, 1 = +x, 2 = -z, 3 = -x (wie bei den Hauswaenden)
 		var L := Hochhaus._wand_setzen(n, m.x - a, m.z - a, m.x + a, m.z + a, i)
 		var quer_x := i == 0 or i == 2

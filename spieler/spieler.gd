@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Die eigene Figur: laufen, rennen, springen, von den Greifarmen getragen werden (figuren/greifarme.gd).
 
 const Ich := preload("res://figuren/ich.gd")
+const Plan := preload("res://stadt/plan.gd")
 
 var figur: Node3D
 var blick := 0.0
@@ -44,6 +45,8 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		tempo = lerpf(0.7, 1.6, m / 0.4) if m < 0.4 else (lerpf(1.6, 3.6, (m - 0.4) / 0.38) if m < 0.78 else lerpf(3.6, 6.6, clampf((m - 0.78) / 0.2, 0.0, 1.0)))
 	if getragen > 0.0 and m > 0.0:
 		tempo = getragen
+	if position.y + hoch < Plan.WASSER_Y - 0.4 and Plan.im_fluss(position.x):
+		tempo *= 0.45       # durchs Wasser waten
 	# Das Tempo wirkt immer dorthin, wohin die Figur schaut - so gleitet sie nie seitwaerts.
 	var v_alt := Vector2(velocity.x, velocity.z).length()
 	var neu := v_alt
@@ -137,8 +140,9 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	am_boden = is_on_floor()
 	if am_boden and war_oben and fall < -5.0 and arme != null:
 		arme.gelandet(-fall)
-	if position.y <= 0.0 and velocity.y <= 0.0:
-		position.y = 0.0
+	var tief := Plan.boden(position.x)
+	if position.y <= tief and velocity.y <= 0.0:
+		position.y = tief
 		velocity.y = 0.0
 		am_boden = true
 	var v := Vector2(velocity.x, velocity.z).length()

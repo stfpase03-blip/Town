@@ -15,7 +15,20 @@ const KANTE := 0.15         # Gehweg liegt so viel hoeher als die Strasse
 const VIERTEL := {
 	"innenstadt": Rect2i(-1, -1, 3, 3),
 	"wohnrand": Rect2i(-2, -2, 5, 5),
+	"fluss": Rect2i(3, -2, 1, 5),
 }
+
+# Der Fluss laeuft in Z-Richtung durch diese Spalte (stadt/fluss.gd). x-Werte ab Mitte der Zelle:
+# oberes Ufer | Ufermauer MAUER_W | unterer Kai | KAI_W | Wasser | Ufermauer WASSER_O | Speicher
+const FLUSS_SPALTE := 3
+const MAUER_W := -42.0
+const KAI_W := -34.0
+const WASSER_O := 18.0
+const KAI_Y := -3.4         # unterer Kai
+const WASSER_Y := -4.6      # Wasserspiegel
+const GRUND := -5.9         # Flussbett (man kann hindurchwaten)
+# Bruecken: Zellenreihe, deren obere Strasse ueber den Fluss geht -> Bauart (stadt/bruecke.gd)
+const BRUECKEN := {-1: "haenge", 0: "bogen", 2: "stein"}
 
 # Hochbahn: ueber der oberen Strasse dieser Zellenreihe; in dieser Zelle ist der Bahnhof
 const BAHN_REIHE := 0
@@ -43,6 +56,20 @@ static func alle() -> Array[Vector2i]:
 				if not z in aus:
 					aus.append(z)
 	return aus
+
+
+static func fluss_x() -> float:
+	return FLUSS_SPALTE * RASTER
+
+
+## Liegt x im tiefen Teil (zwischen den Ufermauern)? rand = so viel darueber hinaus
+static func im_fluss(x: float, rand := 0.0) -> bool:
+	return x > fluss_x() + MAUER_W - rand and x < fluss_x() + WASSER_O + rand
+
+
+## Tiefster Boden an dieser Stelle (darunter geht nichts)
+static func boden(x: float) -> float:
+	return GRUND if im_fluss(x) else 0.0
 
 
 ## Mitte des Grundstuecks einer Zelle

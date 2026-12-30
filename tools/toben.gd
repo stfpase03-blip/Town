@@ -39,6 +39,9 @@ func _process(_d: float) -> bool:
 	if bild == 9 + 1 and OS.get_environment("WOHNEN") != "":
 		s.position = Vector3(-186.0 + 62.0 - 124.0, 0.3, 40.0)
 		spiel.stadt.sofort(s.position)
+	if bild == 10 and OS.get_environment("FLUSS") != "":
+		s.position = Vector3(372.0 - 46.0, 0.3, 40.0)
+		spiel.stadt.sofort(s.position)
 	if bild == 10:
 		st.gedrueckt["arme"] = true
 		vorher = s.position
@@ -65,7 +68,7 @@ func _process(_d: float) -> bool:
 	drin = drin + 1 if not spiel.get_world_3d().direct_space_state.intersect_point(f, 1).is_empty() else 0
 	if drin == 20:
 		_melde("steckt im Haus")
-	if p.y < -0.2 or not p.is_finite():
+	if p.y < load("res://stadt/plan.gd").boden(p.x) - 0.2 or not p.is_finite():
 		_melde("unter dem Boden")
 	# kommt er noch weg?
 	if p.distance_to(letzter) > 1.5:

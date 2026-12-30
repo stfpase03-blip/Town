@@ -22,10 +22,11 @@ Fertig und im Spiel.
 
 ## 5 Greifarme
 - [x] Die Roboterarme kommen aus dem runden Gerät und fahren wieder ein. Schnell laufen, Hochhäuser hochklettern, weit springen, Dinge packen und werfen. Muss sich richtig gut anfühlen.
-- Eingebaut, wartet auf seinen Test. Knöpfe: Arme, Ziehen, Greifen/Werfen, Sprung (halten = weiter).
+- Fertig („An sich perfekt“). Knöpfe: Arme, Ziehen, Greifen/Werfen, Sprung (halten = weiter).
 
 ## 6 Stadt vergrößern
 - [ ] Immer nur ein neues Viertel, dann melden. Jedes mit eigenem Charakter (z. B. Fluss mit Brücken, Hafen, Altstadt, reiche Gegend, arme Gegend). So oft wiederholen, bis er sagt, dass die Stadt groß genug ist.
+- [x] Flussviertel (Osten): Fluss mit Ufermauern, 3 Brücken (Stein, Hängebrücke, Stahlbogen mit Hochbahn), Promenade, unterer Kai, Boote, Kran, Backstein-Speicher. Wartet auf seinen Test.
 
 ## ERST SPÄTER, nur wenn er es sagt
 - [ ] 7 Unterschlupf: geheime Höhle unter der Stadt, selbst gestaltbar
@@ -37,6 +38,7 @@ Fertig und im Spiel.
 - `eadb161`: Aufgabe 1 („soweit ganz gut“)
 - `8e52528`: Aufgabe 3 („Das ist top“)
 - `3301b42`: Aufgabe 4, Aussehen der Figur („Diese Figur einbauen“)
+- `5e69ad6`: Aufgabe 5 („An sich perfekt“, danach „weiter“), Stand vor dem Fluss
 
 ## Teile aus meinen anderen Projekten
 Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:
