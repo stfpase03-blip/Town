@@ -18,6 +18,7 @@ var anzeige: Label
 var probe: Node3D
 var menschen: Node3D
 var verkehr: Node3D
+var wracks: Node3D
 var regler: Node
 
 
@@ -67,6 +68,9 @@ func _ready() -> void:
 	verkehr = preload("res://kern/verkehr.gd").new()
 	verkehr.welt = self
 	add_child(verkehr)
+	wracks = preload("res://kern/wracks.gd").new()
+	wracks.welt = self
+	add_child(wracks)
 
 	probe = preload("res://kern/probe.gd").new()
 	probe.welt = self

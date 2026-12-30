@@ -91,6 +91,8 @@ func ruhe(ja: bool) -> void:
 	set_physics_process(not ja)
 	for a in autos:
 		a.k.collision_layer = 0 if ja else 16
+	if ja:
+		welt.wracks.leere()
 	for m in _motoren:
 		m.stop()
 
@@ -155,7 +157,7 @@ func soll() -> int:
 	if feste_zahl >= 0:
 		return feste_zahl
 	# wird es zaeh, nehmen sie genauso ab wie die Menschen
-	return roundi(HOECHSTENS * float(welt.menschen.soll) / welt.menschen.HOECHSTENS)
+	return roundi(HOECHSTENS * float(welt.menschen.soll) / welt.menschen.HOECHSTENS) - (welt.wracks.lose.size() if welt.wracks else 0)
 
 
 func _neues(am_anfang := false) -> void:
@@ -167,7 +169,8 @@ func _neues(am_anfang := false) -> void:
 	k.sync_to_physics = false
 	k.add_to_group("auto")
 	var mi := MeshInstance3D.new()
-	mi.mesh = Auto.modell(art, randi())
+	var farbe := randi()
+	mi.mesh = Auto.modell(art, farbe)
 	mi.visibility_range_end = 230.0
 	k.add_child(mi)
 	var masse: Dictionary = Auto.ARTEN[art]
@@ -185,11 +188,23 @@ func _neues(am_anfang := false) -> void:
 	var e := {"k": k, "mi": mi, "art": art, "lang": masse.lang, "hoch": masse.hoch, "licht": masse.licht,
 		"kn": Vector2i.ZERO, "r": 0, "l": 0, "s": 50.0, "v": 0.0, "will": 10.0, "nr": randi() % 6,
 		"kurve": false, "p0": Vector3.ZERO, "p1": Vector3.ZERO, "p2": Vector3.ZERO, "u": 0.0, "nach": 0, "frei": false,
-		"ort": Vector3.ZERO, "h": Vector3.FORWARD, "ziel_v": 0.0, "bremst": false, "dreh": 0.0, "halt_t": 0.0, "steht": 0.0, "geist": 0.0, "ungeduld": 0.0, "sperrt": false, "hinter": null}
+		"ort": Vector3.ZERO, "h": Vector3.FORWARD, "ziel_v": 0.0, "bremst": false, "dreh": 0.0, "halt_t": 0.0, "steht": 0.0, "geist": 0.0, "ungeduld": 0.0, "sperrt": false, "hinter": null,
+		"bild": null, "farbe": Color.html(Auto.farbe(art, farbe)), "seit": 0.0, "wrack": false}
 	autos.append(e)
 	if not _stelle(e, am_anfang):
 		autos.pop_back()
 		k.queue_free()
+
+
+## Dieses Auto ist kein Verkehr mehr (kern/wracks.gd uebernimmt es).
+func raus(e: Dictionary) -> void:
+	_vergiss(e)
+	for i in autos.size():
+		if is_same(autos[i], e):
+			autos.remove_at(i)
+			break
+	e.k.queue_free()
+	_neu_t = 6.0            # Ersatz kommt erst spaeter
 
 
 ## Niemand soll mehr hinter e warten (Kreise aus Verweisen loesen).
@@ -219,6 +234,14 @@ func _stelle(e: Dictionary, am_anfang: bool) -> bool:
 			continue
 		if autos.any(func(a): return not is_same(a, e) and a.ort.distance_squared_to(o) < 130.0):
 			continue
+		if welt.wracks and (welt.wracks.im_weg(o, RICHTUNG[r]) < 14.0 or welt.wracks.im_weg(o, -RICHTUNG[r]) < 3.0):
+			continue
+		if e.bild != null:           # woanders faehrt es wieder heil
+			e.bild.queue_free()
+			e.bild = null
+			e.mi.visible = true
+		e.seit = 0.0
+		e.wrack = false
 		e.kn = kn
 		e.r = r
 		e.l = l
@@ -283,7 +306,7 @@ func _physics_process(delta: float) -> void:
 			_denke(e, delta * takt)
 		_fahre(e, delta)
 		if (_nr + i) % 20 == 0:
-			var weg: bool = d > WEG or e.steht > 45.0 and not welt.kamera.is_position_in_frustum(e.ort) and d > 30.0
+			var weg: bool = d > WEG or e.steht > (10.0 if e.wrack else 45.0) and not welt.kamera.is_position_in_frustum(e.ort) and d > 30.0
 			if weg:
 				_vergiss(e)
 				if autos.size() > soll() or not _stelle(e, false) and d > WEG + 60.0:
@@ -341,6 +364,12 @@ func _denke(e: Dictionary, dt: float) -> void:
 				wartet_auf = platz
 				hinter = a
 		v = minf(v, _bremsweg(wartet_auf))
+	# --- Wracks: anhalten oder auf die andere Spur
+	var wrack: float = welt.wracks.im_weg(o, RICHTUNG[e.r] if not e.kurve else h) - halb - 5.0 if absf(e.seit) < 0.4 else 60.0
+	if wrack < 20.0 and not e.kurve and not e.frei and absf(e.seit) < 0.01 and _andere_spur(e):
+		wrack = 60.0
+	e.wrack = wrack < 3.0 or hinter != null and hinter.wrack
+	v = minf(v, _bremsweg(wrack))
 	# --- Menschen und ich
 	var mensch := 60.0
 	for m in welt.menschen.liste:
@@ -367,6 +396,28 @@ func _denke(e: Dictionary, dt: float) -> void:
 	if e.steht > 14.0 and e.hinter != null and not e.sperrt and (e.kurve or e.frei) and _im_kreis(e):
 		e.geist = 2.5
 		e.steht = 0.0
+
+
+## Ist die andere Spur neben mir und voraus frei? Dann dorthin wechseln.
+func _andere_spur(e: Dictionary) -> bool:
+	if e.s < INNEN + 1.0 or e.s > Plan.RASTER - LINIE - e.lang - 9.0:
+		return false
+	var h: Vector3 = RICHTUNG[e.r]
+	var l: int = 1 - e.l
+	var o := _ort(e.kn, e.r, l, e.s)
+	if welt.wracks.im_weg(o - h * 3.0, h) < 24.0:
+		return false
+	for a in autos:
+		if is_same(a, e) or a.h.dot(h) < 0.3:
+			continue
+		var w: Vector3 = a.ort - o
+		var vor := w.dot(h)
+		if absf(w.dot(rechts(h))) < 2.0 and vor > -9.0 - a.v * 0.8 and vor < 10.0:
+			return false
+	e.seit = float(SPUREN[e.l]) - float(SPUREN[l])
+	e.l = l
+	e.nach = _waehle(e)
+	return true
 
 
 ## Warten hier Autos im Kreis aufeinander? (Nicht: vorn steht jemand oder ist Rot.)
@@ -451,8 +502,12 @@ func _fahre(e: Dictionary, dt: float) -> void:
 	if not e.kurve:
 		e.s += weg
 		if e.s < Plan.RASTER - INNEN:
-			_setze(e, _ort(e.kn, e.r, e.l, e.s), RICHTUNG[e.r])
+			var h0: Vector3 = RICHTUNG[e.r]
+			var seitlich: float = signf(e.seit) * minf(absf(e.seit), 1.0)
+			e.seit = move_toward(e.seit, 0.0, weg * 0.7 * minf(1.0, absf(e.seit) + 0.15))
+			_setze(e, _ort(e.kn, e.r, e.l, e.s) + rechts(h0) * float(e.seit), (h0 - rechts(h0) * seitlich * 0.6).normalized())
 			return
+		e.seit = 0.0
 		# hinein in den Bogen
 		var k: Vector2i = e.kn + SCHRITT[e.r]
 		e.kurve = true
@@ -496,6 +551,7 @@ func um_mich() -> void:
 	var p := sp.position
 	var tempo := Vector2(sp.velocity.x, sp.velocity.z).length()
 	var vor := Vector3(sp.velocity.x, 0, sp.velocity.z).normalized() if tempo > 0.5 else Vector3.ZERO
+	_ueber_wracks(sp, p, vor, tempo)
 	var nr := 0
 	for e in autos:
 		nr += 1
@@ -517,6 +573,17 @@ func um_mich() -> void:
 					m.schlag(e.h * e.v * 0.8 + Vector3.UP * 3.0, true)
 					e.v *= 0.4
 					welt.menschen.ton("blech_mittel", e.ort, -12.0)
+
+
+## Wracks: auf den Armen auch darueber.
+func _ueber_wracks(sp: CharacterBody3D, p: Vector3, vor: Vector3, tempo: float) -> void:
+	if (sp.getragen > 0.0 or sp.hoch > 0.5) and tempo > 3.0:
+		for w in welt.wracks.lose:
+			var d: Vector3 = w.global_position - p
+			if not w.gehalten and absf(d.x) + absf(d.z) < 16.0 and absf(d.y) < 2.0:
+				var laengs := d.dot(vor)
+				if laengs > -3.0 and laengs < 3.0 + tempo * 0.4 and absf(d.dot(rechts(vor))) < 3.0:
+					sp.ueber = true
 
 
 func _beruehrt(e: Dictionary, p: Vector3, rand: float) -> bool:

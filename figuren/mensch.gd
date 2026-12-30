@@ -477,6 +477,8 @@ func _fliege(dt: float) -> void:
 		_knall(tempo)
 		if h.collider.is_in_group("auto"):
 			# auf Autos bleibt niemand liegen: seitlich herunter
+			if tempo > 9.0:
+				welt.wracks.getroffen(h.collider, h.position, -h.normal, clampf(tempo / 60.0, 0.0, 0.4))
 			var weg: Vector3 = position - h.collider.position
 			weg.y = 0.0
 			q = h.position + h.normal * 0.34

@@ -8,6 +8,7 @@ const Plan := preload("res://stadt/plan.gd")
 const Netz := preload("res://bau/netz.gd")
 const Stoffe := preload("res://bau/material.gd")
 const Mensch := preload("res://figuren/mensch.gd")
+const Wagen := preload("res://stadt/wagen.gd")
 
 const LANGSAM := 8.0            # Tempo auf den Armen bei halbem Stick (m/s) ...
 const SCHNELL := 17.0           # ... und bei vollem (zu Fuss: 6,6)
@@ -206,6 +207,12 @@ func abgesprungen() -> void:
 func gelandet(v: float) -> void:
 	if v > 5.0:
 		welt.klang.kurz("aufsetzen", clampf(-16.0 + v * 0.7, -16.0, -5.0), 0.8 if draussen() else 1.1)
+	if v > 7.0:
+		# auf ein Auto gesprungen: das Dach gibt nach
+		var p: Vector3 = welt.spieler.global_position
+		var h := _strahl(p + Vector3.UP * 0.4, p - Vector3.UP * 0.5, 16)
+		if not h.is_empty() and h.collider.is_in_group("auto"):
+			welt.wracks.getroffen(h.collider, h.position, Vector3.DOWN, clampf((v - 5.0) / 17.0, 0.1, 0.9))
 	if v > 11.0:
 		welt.kamera.stoss(0.008 * v)
 
@@ -226,10 +233,18 @@ func greif_knopf() -> void:
 	elif not _ziel.is_empty() and modus == "frei":
 		if _ziel.has("w") and not is_instance_valid(_ziel.w):
 			return
-		traegt = _ziel.w if _ziel.has("w") else welt.stadt.nimm(_ziel, welt)
+		if _ziel.has("auto"):
+			if not welt.verkehr.autos.any(func(e): return is_same(e, _ziel.auto)):
+				return
+			traegt = welt.wracks.loese(_ziel.auto)
+		else:
+			traegt = _ziel.w if _ziel.has("w") else welt.stadt.nimm(_ziel, welt)
 		traegt.gepackt()
 		if traegt is Mensch:
 			welt.menschen.schreck(traegt.global_position, 9.0)
+		elif traegt is Wagen:
+			welt.menschen.schreck(traegt.global_position, 14.0)
+			welt.klang.kurz("blech_mittel", -10.0, 0.8)
 		_ziel = {}
 		_pack_t = 0.0
 		welt.klang.kurz("greif", -8.0, randf_range(0.95, 1.12))
@@ -248,11 +263,14 @@ func _suche() -> Dictionary:
 	for m in welt.menschen.liste:
 		if m.visible and not m.gehalten and m.mitte().distance_to(p) < GREIF_WEIT:
 			liste.append({"w": m, "ort": m.mitte(), "hoch": 1.15 if m.was == "liegt" else 2.15, "vorrang": 1.5})
+	for a in welt.wracks.suche(p, GREIF_WEIT):
+		a.vorrang = -0.8              # Kleines und Menschen daneben gehen vor
+		liste.append(a)
 	var vor: Vector3 = welt.kamera.vorwaerts()
 	var best := {}
 	var wert := 1e9
 	for d in liste:
-		var w: Vector3 = d.ort - p
+		var w: Vector3 = (d.punkt if d.has("punkt") else d.ort) - p
 		var winkel := vor.angle_to(Vector3(w.x, 0.0, w.z)) if absf(w.x) + absf(w.z) > 0.01 else 0.0
 		if winkel > 1.4 and w.length() > 2.2:
 			continue
@@ -274,16 +292,33 @@ func _wirf() -> void:
 	vor = vor.normalized()
 	if modus == "klettern" and vor.dot(normale) < 0.35:
 		vor = (vor - normale * vor.dot(normale) + normale * 0.9).normalized()     # von der Wand weg, nicht hinein
-	var schwer: float = 1.45 if d is Mensch else d.Dinge.ARTEN[d.art].schwer
+	var schwer: float = 1.45 if d is Mensch else (Wagen.SCHWER if d is Wagen else d.Dinge.ARTEN[d.art].schwer)
 	var sp: CharacterBody3D = welt.spieler
+	if d is Wagen:
+		_freimachen(d, vor)
 	d.geworfen(vor * WURF / schwer + Vector3(sp.velocity.x, 0, sp.velocity.z) * 0.5)
-	if d is Mensch:
+	if d is Mensch or d is Wagen:
 		welt.menschen.schreck(sp.global_position, 11.0)
 	_wurf_vor = vor
 	_wurf_t = 0.0
 	if modus == "frei" and sp.tempo_jetzt < 2.0:
 		sp.blick = atan2(vor.x, vor.z)
 	welt.klang.kurz("arm", -8.0, 0.85)
+
+
+## Das Auto darf beim Loslassen nicht in einer Wand stecken: sonst schleudert es irgendwohin.
+func _freimachen(d: Node3D, vor: Vector3) -> void:
+	var frage := PhysicsShapeQueryParameters3D.new()
+	frage.shape = BoxShape3D.new()
+	frage.shape.size = d.gr()
+	frage.collision_mask = HAUS | 8
+	var p: Vector3 = d.global_position
+	var flach := Vector3(vor.x, 0, vor.z).normalized()
+	for w: Vector3 in [Vector3.ZERO, -flach, -flach * 2.0, Vector3.UP * 1.5, flach.cross(Vector3.UP) * 1.5, -flach.cross(Vector3.UP) * 1.5, normale * 2.5, Vector3.UP * 3.0]:
+		frage.transform = Transform3D(d.global_basis.orthonormalized(), p + w)
+		if get_world_3d().direct_space_state.intersect_shape(frage, 1).is_empty():
+			d.global_position = p + w
+			return
 
 
 # ---------------------------------------------------------------- Schlagen
@@ -300,6 +335,10 @@ func schlag() -> void:
 		_schlag_arm = 1 if traegt == null or traegt is Mensch else 3
 		_schlag_wen = welt.menschen.ziel(p, vor, SCHLAG_WEIT, 1.1)
 		_schlag_ort = _schlag_wen.mitte() if _schlag_wen else p + vor * 3.6
+		if _schlag_wen == null:
+			var a := _auto_vor(p, vor, SCHLAG_WEIT)
+			if not a.is_empty():
+				_schlag_ort = a.punkt
 		if modus == "frei" and sp.tempo_jetzt < 2.0:
 			var w: Vector3 = _schlag_ort - p
 			sp.blick = atan2(w.x, w.z)
@@ -334,6 +373,8 @@ func _schlag_takt(vorher: float) -> void:
 				welt.klang.kurz("hieb", -8.0, randf_range(0.95, 1.15))
 				welt.kamera.stoss(0.06 if nr == 3 else 0.03)
 				welt.menschen.schreck(wen.global_position, 9.0)
+			else:
+				_treffe_auto(vor, 1.6, 0.2 if nr == 3 else 0.12, false)
 		return
 	if not draussen() or vorher >= 0.1 or _schlag_t < 0.1:
 		return
@@ -347,11 +388,43 @@ func _schlag_takt(vorher: float) -> void:
 		welt.klang.kurz("hieb", -5.0, randf_range(0.8, 0.95))
 		welt.kamera.stoss(0.12)
 		welt.menschen.schreck(_schlag_ort, 13.0)
+	else:
+		var vor: Vector3 = _schlag_ort - p
+		_treffe_auto(Vector3(vor.x, 0, vor.z).normalized(), SCHLAG_WEIT, 0.6, true)
+
+
+func _auto_vor(p: Vector3, vor: Vector3, weit: float) -> Dictionary:
+	var best := {}
+	var wert := 1e9
+	for a in welt.wracks.suche(p, weit):
+		var w: Vector3 = a.punkt - p
+		var winkel := vor.angle_to(Vector3(w.x, 0, w.z)) if absf(w.x) + absf(w.z) > 0.2 else 0.0
+		if winkel < 1.0 and w.length() + winkel * 2.0 < wert:
+			wert = w.length() + winkel * 2.0
+			best = a
+	return best
+
+
+## Schlag auf ein Auto: die Faust macht eine Beule, die Greifarme schieben es weg.
+func _treffe_auto(vor: Vector3, weit: float, wucht: float, schiebt: bool) -> void:
+	var p: Vector3 = welt.spieler.global_position + Vector3.UP * (0.9 + welt.spieler.hoch)
+	var a := _auto_vor(p, vor, weit)
+	if a.is_empty():
+		return
+	var r := (vor + Vector3(a.ort.x - p.x, 0, a.ort.z - p.z).normalized()).normalized()
+	welt.wracks.getroffen(a.auto.k if a.has("auto") else a.w, a.punkt, r * 9.0 + Vector3.UP * 3.5 if schiebt else r, wucht, schiebt)
+	welt.klang.kurz("hieb", -8.0, 0.8)
+	welt.kamera.stoss(0.12 if schiebt else 0.03)
 
 
 func lass_los() -> void:
 	if traegt != null and is_instance_valid(traegt):
-		traegt.geworfen(Vector3.ZERO)
+		if traegt is Wagen:              # nicht auf den eigenen Kopf
+			var vor := Vector3(sin(welt.spieler.blick), 0, cos(welt.spieler.blick)) if modus != "klettern" else normale
+			_freimachen(traegt, vor)
+			traegt.geworfen(vor * 6.0 + Vector3.UP * 2.0)
+		else:
+			traegt.geworfen(Vector3.ZERO)
 	traegt = null
 
 
@@ -702,7 +775,7 @@ func takt(delta: float, stick: float) -> void:
 	var schiebt := draussen() and modus == "frei" and stick > GEHEN_BIS
 	_laufzeit = _laufzeit + delta if schiebt else 0.0
 	var tempo := lerpf(LANGSAM, SCHNELL, clampf((stick - GEHEN_BIS) / 0.42, 0.0, 1.0))
-	sp.getragen = tempo * (0.85 if traegt != null else 1.0) if _laufzeit > 0.08 else 0.0
+	sp.getragen = tempo * (0.72 if traegt is Wagen else (0.85 if traegt != null else 1.0)) if _laufzeit > 0.08 else 0.0
 	_abstand = 99.0
 	if draussen() and not sp.am_boden and sp.velocity.y < 0.0:
 		var h := _strahl(sp.global_position + Vector3.UP * 0.5, sp.global_position - Vector3.UP * 9.0)
@@ -747,7 +820,7 @@ func _zeige_marke() -> void:
 	var p := Vector3.ZERO
 	var gr := 0.0
 	if not _ziel.is_empty() and traegt == null and modus == "frei" and (not _ziel.has("w") or is_instance_valid(_ziel.w)):
-		p = _ziel.w.global_position if _ziel.has("w") else _ziel.ort
+		p = _ziel.w.global_position if _ziel.has("w") else (_ziel.auto.ort if _ziel.has("auto") else _ziel.ort)
 		p.y += _ziel.get("hoch", 0.75)
 		gr = 0.8
 	elif modus == "ziehen":
@@ -765,13 +838,18 @@ func _trage(delta: float, k: Transform3D) -> void:
 	if traegt is Mensch:
 		_trage_mensch(delta, k)
 		return
-	var gr: Vector3 = traegt.Dinge.ARTEN[traegt.art].gr
+	var gr := _gr(traegt)
 	var ziel := k * Vector3(0, 2.35 + gr.y * 0.5 + sin(_t * 2.6) * 0.05, 0.35)
+	var lage := k.basis
+	if traegt is Wagen and modus == "klettern":
+		# beim Klettern hochkant neben mir, die Raeder weg von der Wand
+		ziel = k * Vector3(-2.3, 1.5 + sin(_t * 2.6) * 0.05, -1.3)
+		lage = k.basis * Basis(Vector3.RIGHT, -PI * 0.5)
 	if _pack_t < 0.12:
 		return              # erst zupacken, dann heben
 	var u := minf(1.0, delta * lerpf(5.0, 22.0, clampf((_pack_t - 0.12) / 0.35, 0.0, 1.0)))
 	traegt.global_position = traegt.global_position.lerp(ziel, u)
-	traegt.global_basis = Basis(traegt.global_basis.get_rotation_quaternion().slerp(k.basis.get_rotation_quaternion(), u * 0.6))
+	traegt.global_basis = Basis(traegt.global_basis.get_rotation_quaternion().slerp(lage.get_rotation_quaternion(), u * 0.6))
 
 
 ## Ein Arm haelt den Menschen neben mir in der Luft; an der Wand aussen, weg vom Haus.
@@ -789,6 +867,10 @@ func _trage_mensch(delta: float, k: Transform3D) -> void:
 	var mitte: Vector3 = traegt.global_position + Vector3.UP * Mensch.MITTE
 	traegt.global_position = mitte.lerp(ziel, u) - Vector3.UP * Mensch.MITTE
 	traegt.rotation.y = lerp_angle(traegt.rotation.y, k.basis.get_euler().y + 0.5, u * 0.5)
+
+
+static func _gr(d: Node3D) -> Vector3:
+	return d.gr() if d is Wagen else d.Dinge.ARTEN[d.art].gr
 
 
 ## Haelt dieser Arm gerade etwas?
@@ -859,7 +941,7 @@ func _ziele(delta: float, k: Transform3D) -> Array:
 			rasch = 40.0
 			griff = 0.2 if _pack_t < 0.1 else 0.62
 		elif _haelt(i) and modus != "ziehen":
-			var gr: Vector3 = traegt.Dinge.ARTEN[traegt.art].gr
+			var gr := _gr(traegt)
 			var g: Transform3D = traegt.global_transform
 			var x := g.basis.x.normalized() * signf(g.basis.x.dot(k.basis.x) + 0.001)
 			soll = g.origin + x * links * (gr.x * 0.5 + 0.12)

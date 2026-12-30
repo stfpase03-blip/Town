@@ -268,7 +268,7 @@ func _process(_d: float) -> bool:
 	if bild < 0:
 		return false
 	if nr >= schritte.size():
-		print("Verkehr: ", gut, " gut, ", schlecht, " schlecht")
+		print("Verkehr/Autos: ", gut, " gut, ", schlecht, " schlecht")
 		return true
 	(schritte[nr][0] as Callable).call(seit)
 	seit += 1

@@ -27,8 +27,12 @@ static func karosse(nr: int) -> ArrayMesh:
 	return modell("limousine", nr)
 
 
+static func farbe(art: String, nr: int) -> String:
+	return "#e8b21c" if art == "taxi" else LACK[nr % LACK.size()]
+
+
 static func modell(art: String, nr: int) -> ArrayMesh:
-	var f: String = "#e8b21c" if art == "taxi" else LACK[nr % LACK.size()]
+	var f := farbe(art, nr)
 	if not _karossen.has(art + f):
 		_karossen[art + f] = _baue(Color.html(f), art)
 	return _karossen[art + f]
@@ -66,6 +70,12 @@ static func _k(n: RefCounted, ort: Vector3, gr: Vector3, farbe: Color, art := Ne
 static func _baue(farbe: Color, art: String) -> ArrayMesh:
 	var n := Netz.new()
 	n.klein = n
+	_forme(n, n, n, farbe, art)
+	return n.netz(Material_.welt)
+
+
+## n = Karosserie, sv/sh = Stossfaenger vorn und hinten (koennen abfallen)
+static func _forme(n: RefCounted, sv: RefCounted, sh: RefCounted, farbe: Color, art: String) -> void:
 	var radlauf: Array = []
 	for achse in [RADSTAND, -RADSTAND]:
 		for i in 7:
@@ -118,17 +128,122 @@ static func _baue(farbe: Color, art: String) -> ArrayMesh:
 		_k(n, Vector3(s * (0.96 + breit), 1.2 if art == "lieferwagen" else 1.0, 1.25 if art == "lieferwagen" else 0.72), Vector3(0.16, 0.16, 0.1), farbe, Netz.LACK)
 		_k(n, Vector3(s * 0.64, 0.68 if art != "lieferwagen" else 0.78, vorn - 0.06), Vector3(0.34, 0.15, 0.12), Color(1.0, 0.96, 0.85), Netz.LEUCHT)
 		_k(n, Vector3(s * 0.68, y, hinten + 0.02), Vector3(0.28, 0.14, 0.1), Color(0.5, 0.04, 0.04), Netz.LACK)
-	_k(n, Vector3(0, 0.44, vorn - 0.04), Vector3(1.5, 0.14, 0.14), DUNKEL)
-	_k(n, Vector3(0, 0.46, hinten + 0.02), Vector3(1.5, 0.16, 0.12), DUNKEL)
-	_k(n, Vector3(0, 0.6, hinten - 0.04), Vector3(0.46, 0.12, 0.06), Color(0.9, 0.9, 0.86))
-	_k(n, Vector3(0, 0.6, vorn - 0.02), Vector3(0.8, 0.12, 0.1), DUNKEL)
+	_k(sv, Vector3(0, 0.44, vorn - 0.04), Vector3(1.5, 0.14, 0.14), DUNKEL)
+	_k(sh, Vector3(0, 0.46, hinten + 0.02), Vector3(1.5, 0.16, 0.12), DUNKEL)
+	_k(sh, Vector3(0, 0.6, hinten - 0.04), Vector3(0.46, 0.12, 0.06), Color(0.9, 0.9, 0.86))
+	_k(sv, Vector3(0, 0.6, vorn - 0.02), Vector3(0.8, 0.12, 0.1), DUNKEL)
 	if art == "taxi":
 		_k(n, Vector3(0, 1.52, -0.4), Vector3(0.62, 0.16, 0.24), Color(0.98, 0.95, 0.8), Netz.LEUCHT)
 		for s in [-1.0, 1.0]:
 			for i in 10:
 				_k(n, Vector3(s * 0.885, 0.8 + (i % 2) * 0.07, -0.85 + i * 0.16), Vector3(0.03, 0.07, 0.16), DUNKEL)
 	if art == "gelaende":
-		for i in n.v.size():       # hoeher und bulliger
-			if n.v[i].y > 0.3:
-				n.v[i].y = 0.3 + (n.v[i].y - 0.3) * 1.21
-	return n.netz(Material_.welt)
+		for t in ([n] if n == sv else [n, sv, sh]):
+			_hoeher(t)
+
+
+static func _hoeher(n: RefCounted) -> void:
+	for i in n.v.size():       # hoeher und bulliger
+		if n.v[i].y > 0.3:
+			n.v[i].y = 0.3 + (n.v[i].y - 0.3) * 1.21
+
+
+# ---------------------------------------------------------------- feine Teile fuer kaputte Autos
+
+# Linie der Motorhaube (z, y), erster Punkt = Scharnier; Tuer: [Scharnier z, Ende z, Oberkante, Aussenseite x]
+const HAUBE := {"pritsche": [[1.06, 0.98], [1.9, 0.9], [2.14, 0.77]], "": [[1.02, 0.95], [1.75, 0.84], [2.06, 0.69]]}
+const TUER := {"lieferwagen": [0.86, -0.02, 1.16, 0.9], "pritsche": [0.62, -0.42, 0.92, 0.89], "": [0.62, -0.4, 0.9, 0.88]}
+const LACKIERT := Color(1, 1, 1, 0.5)      # Alpha 0.5: shader/auto.gdshader setzt hier die Lackfarbe ein
+
+static var _fein := {}
+
+
+## Rechnet alle Autos fein unterteilt vor (im Nebenfaden beim Start): nur so lassen sie sich verbeulen.
+static func rechne_fein() -> void:
+	for art in ARTEN:
+		var teile := {}
+		for name in ["rumpf", "stossv", "stossh", "haube", "tuerl", "tuerr", "loch"]:
+			var n := Netz.new()
+			n.klein = n
+			teile[name] = n
+		_forme(teile.rumpf, teile.stossv, teile.stossh, LACKIERT, art)
+		var hoeher: bool = art == "gelaende"
+		if art != "lieferwagen":
+			var h: Array = HAUBE.get(art, HAUBE[""])
+			_blech(teile.haube, h, 0.78, 0.022, LACKIERT)
+			_blech(teile.loch, h, 0.72, 0.008, Color(0.03, 0.03, 0.035))
+		var t: Array = TUER.get(art, TUER[""])
+		for s in [["tuerl", 1.0], ["tuerr", -1.0]]:
+			var mz: float = (t[0] + t[1]) * 0.5
+			_k(teile[s[0]], Vector3(s[1] * (t[3] + 0.015), (t[2] + 0.34) * 0.5, mz), Vector3(0.05, t[2] - 0.34, t[0] - t[1]), LACKIERT, Netz.LACK)
+			_k(teile[s[0]], Vector3(s[1] * (t[3] + 0.045), t[2] - 0.14, t[1] + 0.13), Vector3(0.03, 0.04, 0.15), DUNKEL)
+		if hoeher:
+			for name in ["haube", "loch", "tuerl", "tuerr"]:
+				_hoeher(teile[name])
+		var aus := {}
+		for name in teile:
+			if not teile[name].leer():
+				_unterteile(teile[name], 0.4 if name == "rumpf" else 0.5)
+				aus[name] = teile[name]
+		_fein[art] = aus
+
+
+static func fein(art: String) -> Dictionary:
+	return _fein.get(art, {})
+
+
+## Gewoelbtes Blech ueber der Linie (z, y), etwas angehoben
+static func _blech(n: RefCounted, linie: Array, b: float, hoch: float, farbe: Color) -> void:
+	for i in linie.size() - 1:
+		var p := Vector3(0, linie[i][1] + hoch, linie[i][0])
+		var q := Vector3(0, linie[i + 1][1] + hoch, linie[i + 1][0])
+		var x := Vector3(b, 0, 0)
+		n.platte(p - x, q - x, q + x, p + x, farbe, Netz.GLATT, Netz.LACK)
+		n.platte(p + x, q + x, q - x, p - x, Color(0.1, 0.1, 0.11), Netz.GLATT, Netz.MATT)       # Unterseite
+
+
+## Teilt jede Kante, die laenger ist, in der Mitte (Nachbardreiecke teilen gleich: keine Risse).
+static func _unterteile(n: RefCounted, laengste: float) -> void:
+	var q := laengste * laengste
+	for runde in 6:
+		var neu := PackedInt32Array()
+		var mitten := {}
+		var geteilt := false
+		for i in range(0, n.idx.size(), 3):
+			var e := [n.idx[i], n.idx[i + 1], n.idx[i + 2]]
+			var m := [-1, -1, -1]
+			var zahl := 0
+			for k in 3:
+				var a: int = e[k]
+				var b: int = e[(k + 1) % 3]
+				if n.v[a].distance_squared_to(n.v[b]) > q:
+					var s := Vector2i(mini(a, b), maxi(a, b))
+					if not mitten.has(s):
+						mitten[s] = n.v.size()
+						n.v.append((n.v[a] + n.v[b]) * 0.5)
+						n.n.append((n.n[a] + n.n[b]).normalized())
+						n.c.append(n.c[a].lerp(n.c[b], 0.5))
+						n.uv.append(n.uv[a])
+						n.uv2.append(Vector2.ZERO)
+					m[k] = mitten[s]
+					zahl += 1
+			if zahl == 0:
+				neu.append_array(e)
+				continue
+			geteilt = true
+			if zahl == 3:
+				neu.append_array([e[0], m[0], m[2], m[0], e[1], m[1], m[2], m[1], e[2], m[0], m[1], m[2]])
+				continue
+			# so drehen, dass die erste Kante geteilt ist (und bei zweien die letzte nicht)
+			for k in 3:
+				if m[0] >= 0 and (zahl == 1 or m[2] < 0):
+					break
+				e = [e[1], e[2], e[0]]
+				m = [m[1], m[2], m[0]]
+			if zahl == 1:
+				neu.append_array([e[0], m[0], e[2], m[0], e[1], e[2]])
+			else:
+				neu.append_array([m[0], e[1], m[1], e[0], m[0], m[1], e[0], m[1], e[2]])
+		n.idx = neu
+		if not geteilt:
+			break

@@ -82,7 +82,10 @@ func _physics_process(delta: float) -> void:
 		q = h.position + h.normal * (halb + 0.02)
 		_v = _v.bounce(h.normal) * (0.38 if tempo > 5.0 else 0.2)
 		_dreh = _dreh * 0.6 + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)) * minf(tempo / 15.0, 1.0)
-		if h.collider.is_in_group("auto"):       # rutscht vom Auto herunter
+		if h.collider.is_in_group("auto"):       # verbeult es und rutscht herunter
+			if tempo > 5.0:
+				var wucht := clampf(tempo * float(Dinge.ARTEN[art].schwer) / 42.0, 0.0, 1.0)
+				welt.wracks.getroffen(h.collider, h.position, -h.normal * tempo * 0.5 if art == "container" else -h.normal * 2.0, wucht, art == "container" and tempo > 12.0)
 			var weg: Vector3 = q - h.collider.global_position
 			weg.y = 0.0
 			_v += weg.normalized() * 2.5 + Vector3.UP
