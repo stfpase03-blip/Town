@@ -12,9 +12,9 @@ Regeln stehen in `CLAUDE.md`. Immer nur eine Aufgabe, nach „weiter“ die näc
 - [x] Mülleimer, Bushaltestellen, Laternen, Bänke, Schilder, Bäume. Am Rand Wohnhäuser mit Gärten und Zäunen. Dazu ein Stück Hochbahn. Keine leeren Flächen.
 
 ## 4 Meine Figur
-Bilder sind gezeigt, wartet auf sein Urteil. Die Figur ist noch nicht im Spiel.
+Fertig und im Spiel.
 - [x] Körper etwa 1,70 m, schlank, normale Proportionen.
-- Körperform wie die alte Spielfigur. Kopf mit Haaren: SEIN eigenes 3D-Modell (`tools/figur/kopf_original.glb`), Schminke bearbeitet mit `schminke.js`/`los.js` (Mund gerade, Ränder verwischt, → `kopf_schminke.glb`), mehr Tiefe (1,28) und aufgesetzt in `kopf.py`. Haare bewegen sich mit (kommt beim Einbau).
+- Körperform wie die alte Spielfigur. Kopf mit Haaren: SEIN eigenes 3D-Modell (`tools/figur/kopf_original.glb`), Schminke bearbeitet mit `schminke.js`/`los.js` (Mund gerade, Ränder verwischt, → `kopf_schminke.glb`), mehr Tiefe (1,28) und aufgesetzt in `kopf.py`. Haare wippen mit (`figuren/haar.gd`).
 - Gesicht (seine erste Beschreibung, jetzt gilt sein Kopfmodell): Clown-Schminke mit Aura, ernst, ruhig, unheimlich; matt, verwischt, abgerieben. Schwarze verwaschene Ringe um die Augen wie Augenringe, rote Schminke am Mund. Kein Stern, keine Träne, keine Nase.
 - Rücken: kleines rundes Gerät aus dunklem Metall, eingebaut, saubere Öffnung in der Jacke.
 - Kleidung (seine letzte Ansage, ersetzt Jacke und Jogginghose): die der alten Spielfigur 1:1, T-Shirt bordeauxrot, Hose schwarz, weiße Turnschuhe (aus `kopf.glb`), gerade Ränder mit Saum (`shader/ich.gdshader`).
@@ -22,6 +22,7 @@ Bilder sind gezeigt, wartet auf sein Urteil. Die Figur ist noch nicht im Spiel.
 
 ## 5 Greifarme
 - [x] Die Roboterarme kommen aus dem runden Gerät und fahren wieder ein. Schnell laufen, Hochhäuser hochklettern, weit springen, Dinge packen und werfen. Muss sich richtig gut anfühlen.
+- Eingebaut, wartet auf seinen Test. Knöpfe: Arme, Ziehen, Greifen/Werfen, Sprung (halten = weiter).
 
 ## 6 Stadt vergrößern
 - [ ] Immer nur ein neues Viertel, dann melden. Jedes mit eigenem Charakter (z. B. Fluss mit Brücken, Hafen, Altstadt, reiche Gegend, arme Gegend). So oft wiederholen, bis er sagt, dass die Stadt groß genug ist.
