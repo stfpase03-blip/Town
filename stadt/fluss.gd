@@ -150,7 +150,8 @@ static func _treppe(n: RefCounted, x0: float, x1: float, z_oben: float, y_oben: 
 		_fest(n, x0, x1, fuss, y_oben, z_oben - podest, z_oben)
 	for i in stufen - 1:
 		var y := y_oben - (i + 1) * (y_oben - y_unten) / stufen
-		_k(n, x0, x1, fuss, y, z_oben + i * 0.3, z_oben + (i + 1) * 0.3 + 0.04, MAUER.lightened(0.06 if i % 2 else 0.0), Netz.BETON)
+		var ein := 0.03 * (i % 2)      # abwechselnd etwas schmaler: Seiten nie genau aufeinander
+		_k(n, x0 + ein, x1 - ein, fuss, y, z_oben + i * 0.3, z_oben + (i + 1) * 0.3 + 0.04, MAUER.lightened(0.06 if i % 2 else 0.0), Netz.BETON)
 	# schraege Flaeche zum Laufen (laeuft laengs: Netz drehen, +x zeigt dann nach +z)
 	var alt: Transform3D = n.basis
 	n.basis = alt * Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3((x0 + x1) * 0.5, 0, 0))

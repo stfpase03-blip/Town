@@ -10,6 +10,8 @@ const Moebel := preload("res://stadt/moebel.gd")
 const Bahn := preload("res://stadt/hochbahn.gd")
 const Fluss := preload("res://stadt/fluss.gd")
 const Altstadt := preload("res://stadt/altstadt.gd")
+const Hafen := preload("res://stadt/hafen.gd")
+const Kai := preload("res://stadt/kai.gd")
 
 const ASPHALT := Color(0.34, 0.35, 0.37)
 const GASSE := Color(0.29, 0.28, 0.28)
@@ -38,6 +40,17 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 		Altstadt.baue(n, z, m, rng)
 		return
 
+	# Kai: nur die Strasse im Westen, der Rest ist Ufer und Meer
+	if Plan.viertel(z) == "kai":
+		_kreuzung(n, links, oben)
+		_strasse(n, links, m.z - h, true, false, false)
+		if unten_offen:
+			_kreuzung(n, links, m.z + h)
+		_gehweg(n, m.x - h - Plan.GEHWEG, m.z - h, m.x - h, m.z + h, [true, false, false, false])
+		_gehwege_moeblieren(n, z, m, false, rng, [3])
+		Kai.baue(n, z, m, unten_offen, rng)
+		return
+
 	# Kreuzung oben links, Strasse links (laengs Z), Strasse oben (laengs X)
 	_kreuzung(n, links, oben)
 	_strasse(n, links, m.z - h, true, not Plan.gibt(z + Vector2i(-1, 0)), false)
@@ -63,9 +76,14 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 		_gehwege_moeblieren(n, z, m, false, rng, [1, 3])
 		Fluss.baue(n, z, m, oben, unten_offen, rng)
 	else:
-		_grundstueck(n, z, m, rng)
+		if Plan.viertel(z) == "hafen":
+			_ringsum(n, m)
+			_gehwege_moeblieren(n, z, m, false, rng)
+			Hafen.baue(n, z, m, rng)
+		else:
+			_grundstueck(n, z, m, rng)
 	if z.y == Plan.BAHN_REIHE:
-		_hochbahn(n, z, m, links, rechts_offen)
+		_hochbahn(n, z, m, links, rechts_offen or Plan.viertel(z + Vector2i(1, 0)) == "kai")
 
 
 static func _hochbahn(n: RefCounted, z: Vector2i, m: Vector3, links: float, rechts_offen: bool) -> void:
@@ -159,6 +177,16 @@ static func _strasse(n: RefCounted, x: float, z: float, laengs_z: bool, rand_vor
 	flach.call(m + 0.3, b - 4.6, s - g - 0.2, b - 4.2, 0.014, WEISS, Netz.GLATT)
 
 
+## Gehweg rings um den Block ohne Gasse.
+static func _ringsum(n: RefCounted, m: Vector3) -> void:
+	var h := Plan.BLOCK * 0.5
+	var a := h + Plan.GEHWEG
+	_gehweg(n, m.x - a, m.z - h, m.x - h, m.z + h, [true, false, false, false])
+	_gehweg(n, m.x + h, m.z - h, m.x + a, m.z + h, [false, true, false, false])
+	_gehweg(n, m.x - h, m.z - a, m.x + h, m.z - h, [false, false, true, false])
+	_gehweg(n, m.x - h, m.z + h, m.x + h, m.z + a, [false, false, false, true])
+
+
 ## Gehweg rings um den Block, Hintergasse in der Mitte, links und rechts davon die Haeuser.
 static func _grundstueck(n: RefCounted, zelle: Vector2i, m: Vector3, rng: RandomNumberGenerator) -> void:
 	var h := Plan.BLOCK * 0.5
@@ -231,7 +259,9 @@ static func _gehwege_moeblieren(n: RefCounted, zelle: Vector2i, m: Vector3, stad
 			# hier steigt die Bahnhofstreppe auf
 			# diese Seite zaehlt von +x nach -x
 			frei = Vector2(a + 15.0, a + 38.0)
-		if stadt:
+		if Plan.viertel(zelle) in ["hafen", "kai"]:
+			Moebel.hafen_seite(n, L, entlang, quer, rng)
+		elif stadt:
 			Moebel.stadt_seite(n, L, quer_x, frei, entlang, quer, rng)
 		else:
 			Moebel.wohn_seite(n, L, quer_x, frei, entlang, quer, rng)

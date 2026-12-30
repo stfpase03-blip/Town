@@ -27,12 +27,14 @@ Fertig und im Spiel.
 ## 6 Stadt vergrößern
 - [ ] Immer nur ein neues Viertel, dann melden. Jedes mit eigenem Charakter (z. B. Fluss mit Brücken, Hafen, Altstadt, reiche Gegend, arme Gegend). So oft wiederholen, bis er sagt, dass die Stadt groß genug ist.
 - [x] Flussviertel (Osten): Fluss mit Ufermauern, 3 Brücken (Stein, Hängebrücke, Stahlbogen mit Hochbahn), Promenade, unterer Kai, Boote, Kran, Backstein-Speicher. Getestet: „alles perfekt“, nur unter der Brücke steckte er in der Decke (behoben, wartet auf Test).
-- [x] Altstadt (Westen, neben dem Wohnviertel): krumme Gassen, Fachwerk, Markt mit Brunnen und Ständen, Kirche, Rathaus, 3 Stadttore, Stadtmauer mit Wehrgang, 4 kleine Plätze mit Linde, Höfe. Dabei behoben: Figur landete beim Hochschwingen in steilen Dächern; Sicherheitsnetz `befreien()` in `spieler.gd`. Stand davor: `fbd316a`. Seine Kritik („schräge Dächer nicht hochlaufen, in fast alles reingehen“) ist behoben, wartet auf seinen Test.
+- [x] Altstadt (Westen, neben dem Wohnviertel): krumme Gassen, Fachwerk, Markt mit Brunnen und Ständen, Kirche, Rathaus, 3 Stadttore, Stadtmauer mit Wehrgang, 4 kleine Plätze mit Linde, Höfe. Dabei behoben: Figur landete beim Hochschwingen in steilen Dächern; Sicherheitsnetz `befreien()` in `spieler.gd`. Stand davor: `fbd316a`. Seine Kritik („schräge Dächer nicht hochlaufen, in fast alles reingehen“) ist behoben (`a27ab08`), danach „weiter mit dem Hafen“.
+- [x] Hafen (Osten, hinter dem Fluss): Tanklager, Containerplatz, Lagerhallen (eine offen zum Durchlaufen), Fischmarkt mit Kneipen, Werft; am Kai Tanker, Containerschiff, Frachter, Fischkutter, Yachthafen, Mole mit Leuchtturm; offenes Meer mit Windrädern. Alle Schiffe kann man betreten. Wartet auf seinen Test. Stand davor: `a27ab08`.
+- Noch geplant (ihm so vorgeschlagen, 9 Viertel insgesamt): arme Gegend, reiche Gegend am Hügel, Vergnügungsviertel, Stadtpark.
+- Klein, noch offen: beim Klettern in der Altstadt sehr selten ein Satz von 3 bis 4 m (Toben SAAT=31).
 - Klein, noch offen: im Wohnviertel bei (-241, -131) enger Spalt zwischen Haus und Baum.
 - Vorschlag an ihn: EINE große Stadt (ca. 2 x 2 km, 8–12 Viertel) statt mehrerer. Vorher Belastungsprobe auf dem iPhone mit vielen Menschen und Autos (nur Test-Figuren). Er hat „Belastungsprobe zuerst“ gesagt.
 - [x] Belastungsprobe: Knopf „Probe“ oben links (`kern/probe.gd`, Autos `stadt/auto.gd`). Bis 130 Menschen und 65 Autos in 9 Stufen, am Ende Ergebnistafel. Knopf später wieder ausbauen.
 - Ergebnis auf seinem iPhone 16 (Wohnviertel, kurze Messung): flüssig bis 100 Menschen + 50 Autos (60 Bilder/s, 0 % Ruckler, Leute 2,8 ms), bei 130 + 65 nicht mehr (57 Bilder/s, 6 % Ruckler). Planung: höchstens etwa 60 Menschen + 30 Autos in der Nähe, der Rest ist Reserve für Verhalten, Läden, Schäden und ein warmes iPhone. Innenstadt und lange Spielzeit sind noch nicht gemessen.
-- Wenn die Stadt viel größer wird: `Plan.alle()` in `stadt.schritt` nicht mehr jedes Bild durchgehen.
 
 ## ERST SPÄTER, nur wenn er es sagt
 - [ ] 7 Unterschlupf: geheime Höhle unter der Stadt, selbst gestaltbar
@@ -48,6 +50,7 @@ Fertig und im Spiel.
 - `3301b42`: Aufgabe 4, Aussehen der Figur („Diese Figur einbauen“)
 - `5e69ad6`: Aufgabe 5 („An sich perfekt“, danach „weiter“), Stand vor dem Fluss
 - `c9001fe`: Flussviertel („alles perfekt“)
+- `a27ab08`: Altstadt, Dächer begehbar (danach „weiter“), Stand vor dem Hafen
 
 ## Teile aus meinen anderen Projekten
 Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:

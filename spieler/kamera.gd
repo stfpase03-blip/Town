@@ -99,7 +99,7 @@ func folge(delta: float, ziel: Vector3, ausser: Array, bewegt := Vector3.ZERO, w
 		frei = maxf(0.6, laenge)
 	_ist = frei if frei < _ist else lerpf(_ist, frei, minf(1.0, delta * 3.0))
 	var p := _ziel + hinten * _ist
-	p.y = maxf(p.y, Plan.WASSER_Y + 0.4 if Plan.im_fluss(p.x) else 0.45)
+	p.y = maxf(p.y, Plan.WASSER_Y + 0.4 if Plan.im_nassen(p.x) else 0.45)
 	global_position = p
 	look_at(_ziel + vorwaerts() * 0.6, Vector3.UP)
 	if _wackel > 0.0:

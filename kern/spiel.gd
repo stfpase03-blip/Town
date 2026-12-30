@@ -89,7 +89,7 @@ func _rand() -> void:
 		form.position = k[0]
 		fest.add_child(form)
 	add_child(fest)
-	# der Boden selbst: links und rechts vom Fluss eine grosse Platte (oben y = 0), darunter das Flussbett
+	# der Boden selbst: neben Fluss und Meer grosse Platten (oben y = 0), darunter das Flussbett
 	fest = StaticBody3D.new()
 	fest.collision_mask = 0
 	var ebene := CollisionShape3D.new()
@@ -97,9 +97,7 @@ func _rand() -> void:
 	bett.plane = Plane(Vector3.UP, Plan.GRUND)
 	ebene.shape = bett
 	fest.add_child(ebene)
-	var f0 := Plan.fluss_x() + Plan.MAUER_W
-	var f1 := Plan.fluss_x() + Plan.WASSER_O
-	for t in [[f0 - 4000.0, f0], [f1, f1 + 4000.0]]:
+	for t in Plan.land(-4500.0, 4500.0):
 		var form := CollisionShape3D.new()
 		var b := BoxShape3D.new()
 		b.size = Vector3(t[1] - t[0], 10.0, 8000.0)

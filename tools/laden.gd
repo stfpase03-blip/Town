@@ -3,6 +3,7 @@ extends SceneTree
 
 var spiel: Node
 var bild := 0
+var los := 0
 
 
 func _initialize() -> void:
@@ -18,7 +19,10 @@ func _process(_d: float) -> bool:
 	if bild == 20:
 		print("weit weg: ", spiel.stadt._zellen.size())
 		spiel.spieler.position = Vector3(-52, 0.2, 47)
-	if bild == 600:
-		print("zurueck: ", spiel.stadt._zellen.size())
+	# echte Zeit: der Nebenfaden baut unabhaengig von den Bildern
+	if bild == 21:
+		los = Time.get_ticks_msec()
+	if bild > 21 and (spiel.stadt._auftraege.is_empty() or Time.get_ticks_msec() - los > 40000):
+		print("zurueck: ", spiel.stadt._zellen.size(), " Zellen nach ", (Time.get_ticks_msec() - los) / 1000.0, " s")
 		return true
 	return false

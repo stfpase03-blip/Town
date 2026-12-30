@@ -17,6 +17,8 @@ const VIERTEL := {
 	"wohnrand": Rect2i(-2, -2, 5, 5),
 	"fluss": Rect2i(3, -2, 1, 5),
 	"altstadt": Rect2i(-4, -2, 2, 5),
+	"hafen": Rect2i(4, -2, 1, 5),
+	"kai": Rect2i(5, -2, 1, 5),
 }
 
 # Der Fluss laeuft in Z-Richtung durch diese Spalte (stadt/fluss.gd). x-Werte ab Mitte der Zelle:
@@ -28,6 +30,9 @@ const WASSER_O := 18.0
 const KAI_Y := -3.4         # unterer Kai
 const WASSER_Y := -4.6      # Wasserspiegel
 const GRUND := -5.9         # Flussbett (man kann hindurchwaten)
+# Das Meer: ab dieser Kante (x ab Mitte der Spalte) nach Osten nur noch Wasser, so hoch und tief wie der Fluss
+const MEER_SPALTE := 5
+const KAIKANTE := -16.0
 # Bruecken: Zellenreihe, deren obere Strasse ueber den Fluss geht -> Bauart (stadt/bruecke.gd)
 const BRUECKEN := {-1: "haenge", 0: "bogen", 2: "stein"}
 
@@ -47,7 +52,12 @@ static func gibt(z: Vector2i) -> bool:
 	return viertel(z) != ""
 
 
+static var _alle: Array[Vector2i] = []
+
+
 static func alle() -> Array[Vector2i]:
+	if not _alle.is_empty():
+		return _alle
 	var aus: Array[Vector2i] = []
 	for name in VIERTEL:
 		var r: Rect2i = VIERTEL[name]
@@ -56,6 +66,7 @@ static func alle() -> Array[Vector2i]:
 				var z := r.position + Vector2i(i, j)
 				if not z in aus:
 					aus.append(z)
+	_alle = aus
 	return aus
 
 
@@ -68,9 +79,27 @@ static func im_fluss(x: float, rand := 0.0) -> bool:
 	return x > fluss_x() + MAUER_W - rand and x < fluss_x() + WASSER_O + rand
 
 
+static func meer_x() -> float:
+	return MEER_SPALTE * RASTER + KAIKANTE
+
+
+## Liegt x im Fluss oder im Meer? rand = so viel darueber hinaus
+static func im_nassen(x: float, rand := 0.0) -> bool:
+	return im_fluss(x, rand) or x > meer_x() - rand
+
+
+## Trockene Stuecke zwischen x0 und x1 (fuer Boden, Sperren ...)
+static func land(x0: float, x1: float) -> Array:
+	var aus := []
+	for t in [[x0, minf(x1, fluss_x() + MAUER_W)], [maxf(x0, fluss_x() + WASSER_O), minf(x1, meer_x())]]:
+		if t[1] > t[0]:
+			aus.append(t)
+	return aus
+
+
 ## Tiefster Boden an dieser Stelle (darunter geht nichts)
 static func boden(x: float) -> float:
-	return GRUND if im_fluss(x) else 0.0
+	return GRUND if im_nassen(x) else 0.0
 
 
 ## Mitte des Grundstuecks einer Zelle

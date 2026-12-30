@@ -12,6 +12,7 @@ const ARTEN := {
 	"zeitung": {"gr": Vector3(0.45, 1.02, 0.4), "ton": "blech_mittel", "schwer": 1.05},
 	"haustonne": {"gr": Vector3(0.6, 1.05, 0.6), "ton": "blech_mittel", "schwer": 1.0},
 	"kiste": {"gr": Vector3(0.7, 0.7, 0.7), "ton": "holz_krach", "schwer": 0.95},
+	"fass": {"gr": Vector3(0.6, 0.9, 0.6), "ton": "blech_mittel", "schwer": 1.1},
 	"container": {"gr": Vector3(1.16, 1.45, 2.28), "ton": "blech_schwer", "schwer": 1.3},
 }
 
@@ -40,6 +41,10 @@ static func netz(art: String) -> ArrayMesh:
 			for s in [-1.0, 1.0]:
 				for t in [-1.0, 1.0]:
 					n.kiste(Vector3(s * 0.31, 0, t * 0.31), Vector3(0.09, 0.7, 0.09), Color(0.45, 0.32, 0.18), Netz.BRETTER, Netz.MATT, 0.0)
+		"fass":
+			n.rolle(Vector3(0, -0.45, 0), 0.29, 0.29, 0.9, w, Netz.BLECH, Netz.MATT, 10)
+			for y in [-0.45, -0.16, 0.12, 0.39]:
+				n.rolle(Vector3(0, y, 0), 0.31, 0.31, 0.06, Color(0.7, 0.7, 0.7), Netz.GLATT, Netz.METALL, 10)
 		"container":
 			n.kiste(Vector3(0, 0.02, 0), Vector3(1.1, 1.2, 2.2), w, Netz.BLECH, Netz.MATT, 0.0)
 			n.kiste(Vector3(-0.03, 0.67, 0), Vector3(1.12, 0.1, 2.24), Color(0.6, 0.6, 0.6), Netz.BLECH, Netz.MATT, 0.0)

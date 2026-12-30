@@ -1,5 +1,5 @@
 extends Node3D
-## Der Wasserspiegel (eine einzige Flaeche fuer den ganzen Fluss) und das Platschen.
+## Der Wasserspiegel (je eine einzige Flaeche fuer Fluss und Meer) und das Platschen.
 
 const Plan := preload("res://stadt/plan.gd")
 
@@ -15,8 +15,6 @@ func _ready() -> void:
 	var b := Plan.fluss_x() + Plan.WASSER_O + 0.05
 	var r := Plan.grenze()
 	var lang := r.size.y + 1400.0
-	var form := PlaneMesh.new()
-	form.size = Vector2(b - a, lang)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shader/wasser.gdshader")
 	var bild := NoiseTexture2D.new()
@@ -31,12 +29,15 @@ func _ready() -> void:
 	m.set_shader_parameter("wellen", bild)
 	m.set_shader_parameter("ufer_a", a)
 	m.set_shader_parameter("ufer_b", b)
-	form.material = m
-	var mi := MeshInstance3D.new()
-	mi.mesh = form
-	mi.position = Vector3((a + b) * 0.5, Plan.WASSER_Y, r.get_center().y)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	_flaeche(m, a, b, lang, r.get_center().y)
+	# das Meer: blauer, bis zum Horizont
+	var meer: ShaderMaterial = m.duplicate()
+	var c := Plan.meer_x() - 0.05
+	meer.set_shader_parameter("ufer_a", c)
+	meer.set_shader_parameter("ufer_b", c + 90000.0)
+	meer.set_shader_parameter("tief", Color(0.035, 0.15, 0.22))
+	meer.set_shader_parameter("hell", Color(0.12, 0.34, 0.42))
+	_flaeche(meer, c, c + 2600.0, 4400.0, r.get_center().y)
 	# Tropfen: zwei Wolken im Wechsel
 	var tropfen := SphereMesh.new()
 	tropfen.radius = 0.035
@@ -75,8 +76,19 @@ func _ready() -> void:
 		_spritzer.append(p)
 
 
+func _flaeche(m: Material, a: float, b: float, lang: float, z: float) -> void:
+	var form := PlaneMesh.new()
+	form.size = Vector2(b - a, lang)
+	form.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = form
+	mi.position = Vector3((a + b) * 0.5, Plan.WASSER_Y, z)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 func im_wasser(p: Vector3) -> bool:
-	return p.y < Plan.WASSER_Y and p.x > Plan.fluss_x() + Plan.KAI_W and p.x < Plan.fluss_x() + Plan.WASSER_O
+	return p.y < Plan.WASSER_Y and (p.x > Plan.meer_x() or p.x > Plan.fluss_x() + Plan.KAI_W and p.x < Plan.fluss_x() + Plan.WASSER_O)
 
 
 func platsch(ort: Vector3, wucht: float) -> void:

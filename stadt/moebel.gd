@@ -234,6 +234,28 @@ static func wohn_seite(n: RefCounted, L: float, gasse: bool, frei: Vector2, entl
 		nr += 1
 
 
+## Hafenstrasse: Laternen, Poller, Kisten, kaum Gruen.
+static func hafen_seite(n: RefCounted, L: float, entlang: String, quer: String, rng: RandomNumberGenerator) -> void:
+	stoppschild(n, 1.2)
+	strassenschild(n, L - 1.0, entlang, quer)
+	var x := 8.0
+	var nr := 0
+	while x < L - 6.0:
+		match nr % 4:
+			0, 2: laterne(n, x)
+			1:
+				for i in 3:
+					n.rolle(Vector3(x + i * 1.4, Y, -0.5), 0.13, 0.12, 0.85, Color(0.85, 0.68, 0.14), Netz.GLATT, Netz.MATT, 8)
+					n.fest_duenn(Vector3(x + i * 1.4, Y + 0.42, -0.5), Vector3(0.24, 0.85, 0.24))
+			3:
+				if rng.randf() < 0.5:
+					hydrant(n, x)
+				else:
+					muelleimer(n, x)
+		x += 9.0
+		nr += 1
+
+
 ## Hintergasse (laeuft in Z-Richtung): Container, Saecke, Kisten an beiden Waenden.
 static func gasse(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) -> void:
 	var k: RefCounted = n.fuer_klein()

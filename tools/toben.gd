@@ -1,5 +1,5 @@
 extends SceneTree
-## Haertetest: drueckt SAAT=zahl zufaellig alles (WOHNEN=1, FLUSS=1, ALTSTADT=1: dort) und meldet, wenn die Figur in einem Haus steckt,
+## Haertetest: drueckt SAAT=zahl zufaellig alles (WOHNEN=1, FLUSS=1, ALTSTADT=1, HAFEN=1, KAI=1: dort) und meldet, wenn die Figur in einem Haus steckt,
 ## aus der Stadt faellt oder nicht mehr wegkommt. godot --headless --fixed-fps 60 -s tools/toben.gd
 
 var spiel: Node
@@ -44,6 +44,12 @@ func _process(_d: float) -> bool:
 		spiel.stadt.sofort(s.position)
 	if bild == 10 and OS.get_environment("ALTSTADT") != "":
 		s.position = Vector3(-420.0, 0.3, 90.0)
+		spiel.stadt.sofort(s.position)
+	if bild == 10 and OS.get_environment("HAFEN") != "":
+		s.position = Vector3(560.0, 0.3, 20.0 + 124.0 * (rng.seed % 5 - 2))
+		spiel.stadt.sofort(s.position)
+	if bild == 10 and OS.get_environment("KAI") != "":
+		s.position = Vector3(601.0, 0.4, 20.0 + 124.0 * (rng.seed % 5 - 2))
 		spiel.stadt.sofort(s.position)
 	if bild == 10:
 		st.gedrueckt["arme"] = true
