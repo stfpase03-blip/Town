@@ -14,7 +14,7 @@ Regeln stehen in `CLAUDE.md`. Immer nur eine Aufgabe, nach „weiter“ die näc
 ## 4 Meine Figur
 Bilder sind gezeigt, wartet auf sein Urteil. Die Figur ist noch nicht im Spiel.
 - [ ] Körper etwa 1,70 m, schlank, normale Proportionen.
-- Grafik und Körperform wie die alte Spielfigur (kantig). Haare braun, „Messy Parted Curls“ (dicke lockige Strähnen mit Scheitel, sein Vorbild-Bild); bewegen sich mit (kommt beim Einbau).
+- Grafik und Körperform wie die alte Spielfigur (kantig). Haare braun, genau nach seinen zwei Vorbild-Blättern (Mittelscheitel, gewellte Strähnen mit Spitzen, Ohren frei, Muster oben schräg nach hinten); bewegen sich mit (kommt beim Einbau).
 - Gesicht: Clown-Schminke mit Aura, ernst, ruhig, unheimlich; matt, verwischt, abgerieben. Schwarze verwaschene Ringe um die Augen wie Augenringe, rote Schminke am Mund. Kein Stern, keine Träne, keine Nase.
 - Rücken: kleines rundes Gerät aus dunklem Metall, eingebaut, saubere Öffnung in der Jacke.
 - Kleidung (seine letzte Ansage, ersetzt Jacke und Jogginghose): die der alten Spielfigur 1:1, T-Shirt bordeauxrot, Hose schwarz, Schuhe weiß.

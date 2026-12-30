@@ -97,15 +97,17 @@ def haut(g):
 
 # ============ Haar-Bild ============
 def haarbild():
-    """gemalt wie in der Spielgrafik: braun mit grossen weichen Locken-Verlaeufen (u rundherum, v von oben nach unten)"""
+    """gemalt wie auf seinem Vorbild: 16 Straehnen-Toene nebeneinander (quer: Mitte hell, Rand dunkel),
+    von oben nach unten ein heller Schimmer oben und in der Mitte"""
     W, H = 1024, 512
-    u, v = np.meshgrid(np.arange(W) / W * 2 * np.pi, np.arange(H) / H)
-    w1 = np.sin(u * 8 + v * 9 + .9 * np.sin(v * 9 + u * 3))
-    w2 = np.sin(u * 23 - v * 5 + 1.2 * np.sin(v * 13 + u * 5))
-    fein = np.sin(u * 71 + 2.5 * np.sin(v * 8 + u * 7))
-    hell = 1 + .22 * w1 + .12 * w2 + .06 * fein
-    hell *= 1 + .28 * np.exp(-((v - .27 - .03 * w1) / .09) ** 2) - .22 * stufe(.75, 1.0, v)
-    return np.clip(np.array([.285, .178, .102]) * hell[..., None], 0, 1)
+    u, v = np.meshgrid(np.arange(W) / W * 16, np.arange(H) / H)
+    n = np.floor(u); q = u - n                       # q: 0 aussen Mitte, 1 Innenseite
+    ton = .90 + .20 * ((n * 7) % 16) / 15
+    hell = ton * (1.10 - .48 * stufe(.12, .75, q))
+    hell *= 1 + .07 * np.sin(q * 38 + n * 2 + 3 * np.sin(v * 7 + n))
+    hell *= 1 + .34 * np.exp(-((v - .17 - .02 * np.sin(n * 2)) / .06) ** 2) + .18 * np.exp(-((v - .55 - .04 * np.sin(n * 3)) / .07) ** 2)
+    hell *= 1 - .20 * stufe(.78, 1.0, v)
+    return np.clip(np.array([.300, .185, .105]) * hell[..., None], 0, 1)
 
 def alles(g):
     o = glb.Glb(); o.vorbereiten()
