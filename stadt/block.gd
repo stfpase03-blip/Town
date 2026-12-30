@@ -1,0 +1,160 @@
+extends RefCounted
+## Baut eine Zelle: Strassen, Gehwege, Hintergasse, Hochhaeuser.
+## Laeuft im Nebenfaden: nur rechnen, keine Knoten anfassen.
+
+const Plan := preload("res://stadt/plan.gd")
+const Netz := preload("res://bau/netz.gd")
+const Hochhaus := preload("res://stadt/hochhaus.gd")
+
+const ASPHALT := Color(0.34, 0.35, 0.37)
+const GASSE := Color(0.29, 0.28, 0.28)
+const GEHWEG := Color(0.66, 0.65, 0.62)
+const FUGE := Color(0.5, 0.49, 0.47)
+const BORD := Color(0.72, 0.71, 0.68)
+const WEISS := Color(0.9, 0.9, 0.86)
+const GELB := Color(0.93, 0.72, 0.18)
+
+
+static func baue(z: Vector2i, n: RefCounted) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(z) + 4711
+	var m := Plan.mitte(z)
+	var h := Plan.BLOCK * 0.5
+	var links := m.x - h - Plan.STRASSE
+	var oben := m.z - h - Plan.STRASSE
+	var rechts_offen := not Plan.gibt(z + Vector2i(1, 0))
+	var unten_offen := not Plan.gibt(z + Vector2i(0, 1))
+
+	# Kreuzung oben links, Strasse links (laengs Z), Strasse oben (laengs X)
+	_kreuzung(n, links, oben)
+	_strasse(n, links, m.z - h, true, not Plan.gibt(z + Vector2i(-1, 0)), false)
+	_strasse(n, m.x - h, oben, false, not Plan.gibt(z + Vector2i(0, -1)), false)
+	# am Rand der Stadt die abschliessenden Strassen
+	if rechts_offen:
+		_kreuzung(n, m.x + h, oben)
+		_strasse(n, m.x + h, m.z - h, true, false, true)
+	if unten_offen:
+		_kreuzung(n, links, m.z + h)
+		_strasse(n, m.x - h, m.z + h, false, false, true)
+	if rechts_offen and unten_offen:
+		_kreuzung(n, m.x + h, m.z + h)
+
+	_grundstueck(n, m, rng)
+
+
+static func _boden(n: RefCounted, x0: float, z0: float, x1: float, z1: float, y: float, farbe: Color, schicht: int) -> void:
+	n.platte(Vector3(x0, y, z1), Vector3(x1, y, z1), Vector3(x1, y, z0), Vector3(x0, y, z0), farbe, schicht)
+
+
+## Erhoehter Gehweg mit Kollision. seiten: Bordsteinkanten [-x, +x, -z, +z]
+static func _gehweg(n: RefCounted, x0: float, z0: float, x1: float, z1: float, seiten := [false, false, false, false]) -> void:
+	var y := Plan.KANTE
+	_boden(n, x0, z0, x1, z1, y, GEHWEG, Netz.BETON)
+	# Fugen der Betonplatten, quer zur Laufrichtung
+	var laengs_z := z1 - z0 > x1 - x0
+	var p := (z0 if laengs_z else x0) + 2.0
+	while p < (z1 if laengs_z else x1) - 0.5:
+		if laengs_z:
+			_boden(n, x0, p, x1, p + 0.04, y + 0.005, FUGE, Netz.GLATT)
+		else:
+			_boden(n, p, z0, p + 0.04, z1, y + 0.005, FUGE, Netz.GLATT)
+		p += 2.0
+	if seiten[0]:
+		n.platte(Vector3(x0, 0, z0), Vector3(x0, 0, z1), Vector3(x0, y, z1), Vector3(x0, y, z0), BORD, Netz.BETON)
+	if seiten[1]:
+		n.platte(Vector3(x1, 0, z1), Vector3(x1, 0, z0), Vector3(x1, y, z0), Vector3(x1, y, z1), BORD, Netz.BETON)
+	if seiten[2]:
+		n.platte(Vector3(x1, 0, z0), Vector3(x0, 0, z0), Vector3(x0, y, z0), Vector3(x1, y, z0), BORD, Netz.BETON)
+	if seiten[3]:
+		n.platte(Vector3(x0, 0, z1), Vector3(x1, 0, z1), Vector3(x1, y, z1), Vector3(x0, y, z1), BORD, Netz.BETON)
+	n.fest_kiste(Vector3((x0 + x1) * 0.5, y * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, y, z1 - z0))
+
+
+## Quadrat STRASSE x STRASSE: Fahrbahnen kreuzen sich, in den Ecken Gehweg.
+static func _kreuzung(n: RefCounted, x: float, z: float) -> void:
+	var s := Plan.STRASSE
+	var g := Plan.GEHWEG
+	_boden(n, x, z, x + s, z + s, 0.0, ASPHALT, Netz.ASPHALT)
+	_gehweg(n, x, z, x + g, z + g, [false, true, false, true])
+	_gehweg(n, x + s - g, z, x + s, z + g, [true, false, false, true])
+	_gehweg(n, x, z + s - g, x + g, z + s, [false, true, true, false])
+	_gehweg(n, x + s - g, z + s - g, x + s, z + s, [true, false, true, false])
+
+
+## Strassenstueck zwischen zwei Kreuzungen, BLOCK lang. laengs_z: verlaeuft in Z-Richtung.
+## rand_vor / rand_nach: auf dieser Seite gibt es keinen Block, der Gehweg wird hier mitgebaut
+## (sonst gehoert er zum Grundstueck der Nachbarzelle und wird dort gebaut).
+static func _strasse(n: RefCounted, x: float, z: float, laengs_z: bool, rand_vor: bool, rand_nach: bool) -> void:
+	var s := Plan.STRASSE
+	var g := Plan.GEHWEG
+	var b := Plan.BLOCK
+	# Koordinaten: q = quer zur Strasse, l = laengs
+	var rechteck := func(q0: float, l0: float, q1: float, l1: float) -> Array:
+		return [x + q0, z + l0, x + q1, z + l1] if laengs_z else [x + l0, z + q0, x + l1, z + q1]
+	var flach := func(q0: float, l0: float, q1: float, l1: float, y: float, farbe: Color, schicht: int) -> void:
+		var r: Array = rechteck.call(q0, l0, q1, l1)
+		_boden(n, r[0], r[1], r[2], r[3], y, farbe, schicht)
+	flach.call(0.0, 0.0, s, b, 0.0, ASPHALT, Netz.ASPHALT)
+	if rand_vor:
+		var r: Array = rechteck.call(0.0, 0.0, g, b)
+		_gehweg(n, r[0], r[1], r[2], r[3], [false, true, false, false] if laengs_z else [false, false, false, true])
+	if rand_nach:
+		var r: Array = rechteck.call(s - g, 0.0, s, b)
+		_gehweg(n, r[0], r[1], r[2], r[3], [true, false, false, false] if laengs_z else [false, false, true, false])
+	var m := s * 0.5
+	# doppelte gelbe Mittellinie
+	for v in [-0.22, 0.1]:
+		flach.call(m + v, 5.0, m + v + 0.12, b - 5.0, 0.012, GELB, Netz.GLATT)
+	# gestrichelte Spurlinien
+	for v in [-3.75, 3.75]:
+		var l := 7.0
+		while l < b - 9.0:
+			flach.call(m + v - 0.07, l, m + v + 0.07, l + 3.0, 0.012, WEISS, Netz.GLATT)
+			l += 9.0
+	# Zebrastreifen und Haltelinien an beiden Enden
+	for ende in [0.0, b - 3.4]:
+		var q := g + 0.5
+		while q < s - g - 0.6:
+			flach.call(q, ende + 0.4, q + 0.55, ende + 3.0, 0.014, WEISS, Netz.GLATT)
+			q += 1.15
+	flach.call(g + 0.2, 4.2, m - 0.3, 4.6, 0.014, WEISS, Netz.GLATT)
+	flach.call(m + 0.3, b - 4.6, s - g - 0.2, b - 4.2, 0.014, WEISS, Netz.GLATT)
+
+
+## Gehweg rings um den Block, Hintergasse in der Mitte, links und rechts davon die Haeuser.
+static func _grundstueck(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) -> void:
+	var h := Plan.BLOCK * 0.5
+	var g := Plan.GEHWEG
+	var a := h + g          # Aussenkante des Gehwegs
+	var ga := Plan.GASSE * 0.5
+	# Gehweg: links und rechts durchgehend, oben und unten von der Gasse unterbrochen
+	_gehweg(n, m.x - a, m.z - h, m.x - h, m.z + h, [true, false, false, false])
+	_gehweg(n, m.x + h, m.z - h, m.x + a, m.z + h, [false, true, false, false])
+	for s in [-1.0, 1.0]:
+		var zi: float = m.z + s * h
+		var za: float = m.z + s * a
+		var z0 := minf(zi, za)
+		var z1 := maxf(zi, za)
+		_gehweg(n, m.x - h, z0, m.x - ga, z1, [false, true, s < 0, s > 0])
+		_gehweg(n, m.x + ga, z0, m.x + h, z1, [true, false, s < 0, s > 0])
+		# die Ecken neben den Kreuzungen
+		_gehweg(n, m.x - a, z0, m.x - h, z1, [true, false, s < 0, s > 0])
+		_gehweg(n, m.x + h, z0, m.x + a, z1, [false, true, s < 0, s > 0])
+		_boden(n, m.x - ga, z0, m.x + ga, z1, 0.0, GASSE, Netz.BETON)
+	_boden(n, m.x - ga, m.z - h, m.x + ga, m.z + h, 0.0, GASSE, Netz.BETON)
+
+	# zwei Haelften, jede in 2 oder 3 Haeuser geteilt
+	for seite in [-1.0, 1.0]:
+		var x0: float = m.x - h if seite < 0 else m.x + ga
+		var x1: float = m.x - ga if seite < 0 else m.x + h
+		var anzahl := 2 if rng.randf() < 0.45 else 3
+		var teile: Array[float] = []
+		var summe := 0.0
+		for i in anzahl:
+			teile.append(rng.randf_range(0.7, 1.4))
+			summe += teile[i]
+		var z := m.z - h
+		for i in anzahl:
+			var lang := Plan.BLOCK * teile[i] / summe
+			Hochhaus.baue(n, x0, z, x1, z + lang, rng, 1 if seite < 0 else 3)
+			z += lang

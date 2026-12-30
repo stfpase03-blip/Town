@@ -1,0 +1,168 @@
+extends Control
+
+const Kreise := preload("res://ui/kreise.gd")
+## Touch-Steuerung: links ein Stick (laufen), rechts wischen zum Umsehen.
+## Knopf: Sprung. (Am Rechner zum Testen: WASD, Leertaste, Umschalt.)
+
+const TOT := 0.12
+
+var stick := Vector2.ZERO
+var wischen := Vector2.ZERO
+var gehalten := {}                 # Name -> bool
+var groesse := 1.0
+
+var _stick_finger := -1
+var _stick_mitte := Vector2.ZERO
+var _blick_finger := -1
+var _knopf_finger := {}
+var _rand := Vector2.ZERO
+var _schrift: Font
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_schrift = ThemeDB.fallback_font
+	resized.connect(_ordne)
+	_ordne()
+
+
+func _ordne() -> void:
+	# Abstand zur Notch und zum Strich unten
+	var sicher := DisplayServer.get_display_safe_area()
+	var fenster := DisplayServer.window_get_size()
+	_rand = Vector2(24, 12)
+	if fenster.x > 0 and sicher.size.x > 0:
+		var f := size.x / fenster.x
+		_rand.x = maxf(24.0, maxf(sicher.position.x, fenster.x - sicher.end.x) * f)
+		_rand.y = maxf(12.0, (fenster.y - sicher.end.y) * f)
+
+
+func leeren() -> void:
+	stick = Vector2.ZERO
+	wischen = Vector2.ZERO
+	gehalten = {}
+	_stick_finger = -1
+	_blick_finger = -1
+	_knopf_finger = {}
+	queue_redraw()
+
+
+## Abstand von der unteren rechten Ecke (oder links gespiegelt), mit eingestellter Groesse.
+func _ecke(x: float, y: float) -> Vector2:
+	var p := Vector2(size.x - _rand.x + x * groesse, size.y - _rand.y + y * groesse)
+	return p
+
+
+func _liste() -> Array:
+	var aus: Array = []
+	aus.append({"name": "sprung", "text": "Sprung", "ort": _ecke(-90, -90), "r": 54.0 * groesse})
+	return aus
+
+
+func _input(ev: InputEvent) -> void:
+	if not visible:
+		return
+	if ev is InputEventScreenTouch:
+		var p: Vector2 = ev.position
+		if ev.pressed:
+			for k in _liste():
+				if p.distance_to(k.ort) < k.r * 1.15:
+					_knopf_finger[ev.index] = k.name
+					gehalten[k.name] = true
+					queue_redraw()
+					return
+			if p.x < size.x * 0.42 and p.y > size.y * 0.28 and _stick_finger < 0:
+				_stick_finger = ev.index
+				_stick_mitte = p
+			elif _blick_finger < 0:
+				_blick_finger = ev.index
+		else:
+			if _knopf_finger.has(ev.index):
+				gehalten.erase(_knopf_finger[ev.index])
+				_knopf_finger.erase(ev.index)
+			if ev.index == _stick_finger:
+				_stick_finger = -1
+				stick = Vector2.ZERO
+			if ev.index == _blick_finger:
+				_blick_finger = -1
+		queue_redraw()
+	elif ev is InputEventScreenDrag:
+		if ev.index == _stick_finger:
+			var d: Vector2 = (ev.position - _stick_mitte) / 85.0
+			if d.length() > 1.0:
+				_stick_mitte = ev.position - d.normalized() * 85.0
+				d = d.normalized()
+			stick = d
+			queue_redraw()
+		elif ev.index == _blick_finger:
+			wischen += ev.relative
+
+
+## Stick oder Tasten, als (rechts, vor). Laenge 0..1, stufenlos ab der toten Zone.
+func richtung() -> Vector2:
+	var t := Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_W):
+		t.y += 1
+	if Input.is_physical_key_pressed(KEY_S):
+		t.y -= 1
+	if Input.is_physical_key_pressed(KEY_D):
+		t.x += 1
+	if Input.is_physical_key_pressed(KEY_A):
+		t.x -= 1
+	if t != Vector2.ZERO:
+		return t.normalized() * (1.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 0.75)
+	var s := Vector2(stick.x, -stick.y)
+	var l := s.length()
+	if l <= TOT:
+		return Vector2.ZERO
+	return s / l * clampf((l - TOT) / (0.96 - TOT), 0.0, 1.0)
+
+
+func _kreis(p: Vector2, r: float, an: bool) -> void:
+	Kreise.scheibe(self, p, r, Color(0.06, 0.05, 0.1, 0.55 if an else 0.32))
+	Kreise.ring(self, p, r, Color(1.0, 0.86, 0.6, 0.95 if an else 0.55))
+
+
+func _schreib(p: Vector2, text: String, gr: int, weit := 0.0) -> void:
+	# passt der Text nicht in den Knopf: zwei Zeilen und kleiner
+	var zeilen: PackedStringArray = [text]
+	if weit > 0.0 and _schrift.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x > weit:
+		if text.contains(" "):
+			zeilen = text.split(" ", false, 1)
+		while gr > 11:
+			var breit := 0.0
+			for z in zeilen:
+				breit = maxf(breit, _schrift.get_string_size(z, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x)
+			if breit <= weit:
+				break
+			gr -= 1
+	for i in zeilen.size():
+		var b := _schrift.get_string_size(zeilen[i], HORIZONTAL_ALIGNMENT_LEFT, -1, gr)
+		_texte.append([p + Vector2(-b.x / 2, gr * 0.35 + (i - (zeilen.size() - 1) * 0.5) * gr * 1.15), zeilen[i], gr])
+
+
+func _schreibe_alles() -> void:
+	for t in _texte:
+		draw_string_outline(_schrift, t[0], t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, t[2], 5, Color(0.04, 0.03, 0.06, 0.8))
+	for t in _texte:
+		draw_string(_schrift, t[0], t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, t[2], Color(1, 0.97, 0.92))
+	_texte.clear()
+
+
+var _texte: Array = []
+
+
+func _draw() -> void:
+	if _stick_finger >= 0:
+		_kreis(_stick_mitte, 85.0, false)
+		Kreise.scheibe(self, _stick_mitte + stick * 85.0, 34.0, Color(1.0, 0.9, 0.7, 0.8))
+	else:
+		var p := Vector2(_rand.x + 120, size.y - _rand.y - 115)
+		_kreis(p, 72.0, false)
+		Kreise.scheibe(self, p, 26.0, Color(1, 1, 1, 0.3))
+	for k in _liste():
+		_kreis(k.ort, k.r, gehalten.has(k.name))
+		var gr := 17 if (k.text as String).length() > 8 else 20
+		_schreib(k.ort, k.text, gr, k.r * 1.75)
+	_schreibe_alles()

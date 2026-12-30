@@ -1,0 +1,27 @@
+# Town – Regeln für Claude
+
+Neues Spiel in **Godot 4 (4.7) für Xogot**, gespielt auf dem iPhone 16, Querformat, nur Touch.
+**Der Besitzer hat keinen PC und kann kaum Englisch:** einfaches, kurzes Deutsch.
+
+## So arbeiten wir
+- Immer nur EINE Aufgabe, dann stopp und melden.
+- Meldung: Was ist neu? Worauf beim Testen achten? Höchstens 5 kurze Sätze.
+- Er testet und schreibt „weiter“ oder was stört.
+- Bei Kritik: nur das ändern, sonst nichts. Dann wieder melden.
+- Ohne „weiter“ nie die nächste Aufgabe anfangen.
+- Jeden fertigen Stand auf `main` hochladen, neue `.uid`-Dateien immer gleich mit.
+- Sagt er „gut“: Stand merken (Commit in `AUFGABEN.md` unter „Gute Stände“), damit man zurückkann.
+
+## Immer wichtig
+- Flüssig: Ziel 60 Bilder pro Sekunde. Zahl und längster Hänger klein im Bild.
+- Auf seinem iPhone kann nicht getestet werden. Nie behaupten, dass es dort flüssig läuft.
+- Aus `trailerpark` nur Grafikstil, Figur, Greifarme, Steuerung übernehmen. Trailerpark nicht ändern.
+- Die Stadt muss später riesig werden können.
+
+## Technik
+- `start.tscn` → `kern/spiel.gd`. Ordner: `stadt/` (Plan, Laden, Blöcke, Häuser), `spieler/`, `figuren/`, `ui/`, `bau/` (Formen, Material), `shader/`.
+- Stadt = Raster aus Zellen (`stadt/plan.gd`). Jede Zelle = ein Block mit Straße links und oben, entsteht in einem Nebenfaden, höchstens eine je Bild. Neues Viertel = neuer Eintrag in `plan.gd` + Bauplan.
+- Alles Gebaute nutzt EIN Material (`bau/material.gd`), Formen über `bau/netz.gd`. Ein Netz je Zelle.
+- Vorhandene `.import`-Dateien nicht in Commits ändern (Xogot schreibt sie um, sonst hängt „Holen“).
+- Greifarme kommen erst bei Aufgabe 5 (`trailerpark`: `figuren/greifarme.gd`).
+- Prüfen: `godot --headless --import`, dann `godot --headless --fixed-fps 60 -s tools/laufen.gd`; Bilder: `xvfb-run godot --rendering-method mobile -s tools/bilder.gd` (in `OUT`-Ordner).

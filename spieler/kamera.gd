@@ -1,0 +1,82 @@
+extends Camera3D
+## Kamera hinter der Figur. Wischen dreht; Waende schieben sie heran. (Aus Trailerpark.)
+
+var gier := PI          # Blickrichtung (0 = nach +Z)
+var neigung := 0.2
+var abstand := 5.2
+var _ist := 5.2
+var _ruhe := 0.0
+var _ziel := Vector3.ZERO
+var _neu := true
+var _arm: SpringArm3D
+
+
+func _ready() -> void:
+	fov = 66.0
+	near = 0.15
+	far = 1500.0
+	current = true
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_arm = SpringArm3D.new()
+	var kugel := SphereShape3D.new()
+	kugel.radius = 0.22
+	_arm.shape = kugel
+	_arm.collision_mask = 1
+	_arm.margin = 0.05
+	_arm.top_level = true
+	add_child(_arm)
+
+
+func drehe(d: Vector2) -> void:
+	if d != Vector2.ZERO:
+		gier -= d.x * 0.0052
+		# weit nach unten ziehbar = an den Hochhaeusern hochschauen
+		neigung = clampf(neigung + d.y * 0.0042, -0.75, 1.2)
+		_ruhe = 2.5
+
+
+func vorwaerts() -> Vector3:
+	return Vector3(sin(gier), 0, cos(gier))
+
+
+func rechts() -> Vector3:
+	return Vector3(-cos(gier), 0, sin(gier))
+
+
+## bewegt: Richtung, in die ich gerade laufe, sonst Vector3.ZERO.
+func folge(delta: float, ziel: Vector3, ausser: Array, bewegt := Vector3.ZERO) -> void:
+	_ruhe -= delta
+	if _ruhe <= 0.0 and bewegt.length() > 0.8:
+		# sanft hinter mich; nicht, wenn ich auf die Kamera zulaufe
+		var w := atan2(bewegt.x, bewegt.z)
+		var ab := absf(angle_difference(gier, w))
+		if ab < 2.0:
+			gier = lerp_angle(gier, w, minf(1.0, delta * 1.2 * clampf((2.0 - ab) * 2.0, 0.0, 1.0)))
+		neigung = lerpf(neigung, 0.2, minf(1.0, delta * 1.5))
+	if _neu:
+		_ziel = ziel
+		_ist = abstand
+		_neu = false
+	_ziel = _ziel.lerp(ziel, minf(1.0, delta * 16.0))
+	_ziel.y = lerpf(_ziel.y, ziel.y, minf(1.0, delta * 10.0))
+	# Beim Hochschauen bleibt die Kamera tief, nur der Blick geht nach oben
+	var n := maxf(neigung, -0.12)
+	var hoch := minf(neigung - n, 0.0)
+	var hinten := -vorwaerts() * cos(n) + Vector3(0, sin(n), 0)
+	# Federarm mit Kugel: haelt die Kamera vor Waenden
+	_arm.clear_excluded_objects()
+	for a in ausser:
+		_arm.add_excluded_object(a)
+	var quer := Vector3.UP.cross(hinten).normalized()
+	_arm.global_transform = Transform3D(Basis(quer, hinten.cross(quer), hinten), _ziel)
+	_arm.spring_length = abstand
+	var frei := abstand
+	var laenge := _arm.get_hit_length()
+	if laenge > 0.0 and laenge < abstand - 0.01:
+		frei = maxf(0.6, laenge)
+	_ist = frei if frei < _ist else lerpf(_ist, frei, minf(1.0, delta * 3.0))
+	var p := _ziel + hinten * _ist
+	p.y = maxf(p.y, 0.45)
+	global_position = p
+	look_at(_ziel + vorwaerts() * 0.6, Vector3.UP)
+	rotate_object_local(Vector3.RIGHT, -hoch * 1.3)

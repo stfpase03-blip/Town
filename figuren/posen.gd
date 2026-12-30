@@ -1,0 +1,415 @@
+extends RefCounted
+## Zusaetzliche Bewegungen, aus der Stand-Haltung berechnet: Schlaege, Treffer, Hinfallen.
+## Dazu Gehen/Joggen/Sprinten auf gleiche Laenge und gleichen Schritt gebracht (fuer das Mischen).
+
+const LOKO := ["stehen", "gehen", "laufen", "sprinten"]
+
+static var _cache := {}   # "mann"/"frau" -> {lib, v: [Tempo je Stufe], lang: [Dauer]}
+
+
+static func hole(art: String, modell: Node3D) -> Dictionary:
+	if _cache.has(art):
+		return _cache[art]
+	var anim: AnimationPlayer = modell.find_children("*", "AnimationPlayer", true, false)[0]
+	var sk: Skeleton3D = modell.find_children("*", "Skeleton3D", true, false)[0]
+	var basis := Basis()
+	var k: Node = sk
+	while k != modell and k is Node3D:
+		basis = (k as Node3D).transform.basis * basis
+		k = k.get_parent()
+	var zu_sk := basis.orthonormalized().inverse()      # Figur-Richtung -> Skelett
+	_entspannt(sk, anim.get_animation("stehen"), zu_sk)
+	var lib := AnimationLibrary.new()
+	var tempo: Array = [0.0]
+	var lang: Array = [anim.get_animation("stehen").length]
+	var grund_hoehe := _fuss_hoehe(sk, anim.get_animation("stehen"), 0.0, zu_sk)
+	for i in LOKO.size():
+		var a: Animation = anim.get_animation(LOKO[i])
+		var versatz := 0.0
+		if i > 0:
+			var m := _schrittmass(sk, a, zu_sk)
+			versatz = m[1]
+			# gemessener Schrittweg; beim Joggen/Sprinten fehlt ihm die Flugphase
+			tempo.append(maxf(m[0] * basis.get_scale().y / a.length, [0.0, 1.1, 3.1, 5.6][i]))
+			lang.append(a.length)
+		var n := _normiert(a, versatz)
+		if i > 0:
+			_erde(sk, n, grund_hoehe, zu_sk, 1.0 if i == 1 else 0.85)
+		lib.add_animation("g_" + LOKO[i], n)
+	var grund := anim.get_animation("stehen")
+	var faust := anim.get_animation("fahren")
+	var pfad := ""
+	for t in grund.get_track_count():
+		var s := str(grund.track_get_path(t))
+		if s.contains(":pelvis"):
+			pfad = s.get_slice(":", 0)
+	var bauer := _Bauer.new(sk, grund, faust, zu_sk, pfad)
+	_schlaege(bauer, lib)
+	var aus := {"lib": lib, "v": tempo, "lang": lang}
+	_cache[art] = aus
+	return aus
+
+
+## Die Ruhehaltung stand im halben Ausfallschritt: die Fuesse fast nebeneinander stellen.
+static func _entspannt(sk: Skeleton3D, a: Animation, zu_sk: Basis) -> void:
+	if a.has_meta("entspannt"):
+		return
+	a.set_meta("entspannt", true)
+	var vorn := (zu_sk * Vector3(0, 0, 1)).normalized()
+	var schritte := maxi(2, int(a.length * 12.0))
+	var werte := {}
+	for k in schritte + 1:
+		var zeit: float = a.length * k / schritte
+		_setze(sk, a, zeit)
+		var fuesse := {}
+		for s in ["l", "r"]:
+			var f := sk.find_bone("foot_" + s)
+			fuesse[s] = sk.get_bone_global_pose(f)
+		var mitte: float = (fuesse.l.origin.dot(vorn) + fuesse.r.origin.dot(vorn)) * 0.5
+		for s in ["l", "r"]:
+			var ziel: Vector3 = fuesse[s].origin - vorn * ((fuesse[s].origin.dot(vorn) - mitte) * 0.75)
+			_greife(sk, "thigh_" + s, "calf_" + s, "foot_" + s, ziel, vorn + (zu_sk * Vector3.UP) * 0.2)
+			var f := sk.find_bone("foot_" + s)
+			var eltern := sk.get_bone_global_pose(sk.get_bone_parent(f)).basis.orthonormalized()
+			sk.set_bone_pose_rotation(f, (eltern.inverse() * (fuesse[s].basis as Basis).orthonormalized()).get_rotation_quaternion())
+			for name in ["thigh_" + s, "calf_" + s, "foot_" + s]:
+				werte.get_or_add(name, []).append([zeit, sk.get_bone_pose_rotation(sk.find_bone(name))])
+		sk.reset_bone_poses()
+	for t in a.get_track_count():
+		if a.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var name := str(a.track_get_path(t).get_concatenated_subnames())
+		if werte.has(name):
+			while a.track_get_key_count(t) > 0:
+				a.track_remove_key(t, 0)
+			for w in werte[name]:
+				a.rotation_track_insert_key(t, w[0], w[1])
+
+
+static func _setze(sk: Skeleton3D, a: Animation, zeit: float) -> void:
+	for t in a.get_track_count():
+		var knochen := sk.find_bone(str(a.track_get_path(t).get_concatenated_subnames()))
+		if knochen < 0:
+			continue
+		if a.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+			sk.set_bone_pose_rotation(knochen, a.rotation_track_interpolate(t, zeit))
+		elif a.track_get_type(t) == Animation.TYPE_POSITION_3D:
+			sk.set_bone_pose_position(knochen, a.position_track_interpolate(t, zeit))
+
+
+## Fahrhaltung auf dem Roller: Huefte auf die Bank, Fuesse aufs Trittbrett, Haende an den Lenker.
+## Alle Punkte in Figur-Koordinaten (+z vorn, +x links).
+static func reiten(modell: Node3D, huefte: Vector3, fuss: Vector3, hand: Vector3) -> Animation:
+	var anim: AnimationPlayer = modell.find_children("*", "AnimationPlayer", true, false)[0]
+	var sk: Skeleton3D = modell.find_children("*", "Skeleton3D", true, false)[0]
+	var t := Transform3D()
+	var k: Node = sk
+	while k != null and k != modell.get_parent() and k is Node3D:
+		t = (k as Node3D).transform * t
+		k = k.get_parent()
+	var zu_sk := t.basis.orthonormalized().inverse()
+	var grund := anim.get_animation("stehen")
+	var pfad := ""
+	for i in grund.get_track_count():
+		var s := str(grund.track_get_path(i))
+		if s.contains(":pelvis"):
+			pfad = s.get_slice(":", 0)
+	var b := _Bauer.new(sk, grund, anim.get_animation("fahren"), zu_sk, pfad)
+	b.haltung({"neig": 0.32, "kopf": -0.25})
+	var inv := t.affine_inverse()
+	var becken := sk.find_bone("pelvis")
+	var eltern := sk.get_bone_global_pose(sk.get_bone_parent(becken))
+	sk.set_bone_pose_position(becken, eltern.affine_inverse() * (inv * huefte))
+	for s in [["l", 1.0], ["r", -1.0]]:
+		var x := Vector3(s[1], 1, 1)
+		_greife(sk, "thigh_" + s[0], "calf_" + s[0], "foot_" + s[0], inv * (fuss * x), zu_sk * Vector3(0.12 * s[1], 0.3, 1.0))
+		_greife(sk, "upperarm_" + s[0], "lowerarm_" + s[0], "hand_" + s[0], inv * (hand * x), zu_sk * Vector3(0.8 * s[1], -0.6, -0.2))
+		# Fuss flach halten
+		var f := sk.find_bone("foot_" + s[0])
+		var p := sk.get_bone_global_pose(sk.get_bone_parent(f)).basis.orthonormalized()
+		sk.set_bone_pose_rotation(f, (p.inverse() * sk.get_bone_global_rest(f).basis.orthonormalized()).get_rotation_quaternion())
+	var a := Animation.new()
+	a.length = 1.0
+	a.loop_mode = Animation.LOOP_LINEAR
+	for i in sk.get_bone_count():
+		var u := a.add_track(Animation.TYPE_ROTATION_3D)
+		a.track_set_path(u, NodePath(pfad + ":" + sk.get_bone_name(i)))
+		a.rotation_track_insert_key(u, 0.0, sk.get_bone_pose_rotation(i))
+	var o := a.add_track(Animation.TYPE_POSITION_3D)
+	a.track_set_path(o, NodePath(pfad + ":pelvis"))
+	a.position_track_insert_key(o, 0.0, sk.get_bone_pose_position(becken))
+	sk.reset_bone_poses()
+	return a
+
+
+## Zwei Knochen (Bein oder Arm) so beugen, dass das Ende am Ziel liegt; "knick" zeigt, wohin Knie/Ellbogen zeigen.
+static func _greife(sk: Skeleton3D, ober: String, unter: String, ende: String, ziel: Vector3, knick: Vector3) -> void:
+	var a := sk.find_bone(ober)
+	var b := sk.find_bone(unter)
+	var c := sk.find_bone(ende)
+	var start := sk.get_bone_global_pose(a).origin
+	var l1 := start.distance_to(sk.get_bone_global_pose(b).origin)
+	var l2 := sk.get_bone_global_pose(b).origin.distance_to(sk.get_bone_global_pose(c).origin)
+	var weg := ziel - start
+	var d := clampf(weg.length(), absf(l1 - l2) + 0.001, l1 + l2 - 0.001)
+	var r := weg.normalized()
+	var quer := (knick - r * knick.dot(r)).normalized()
+	var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+	var knie := start + r * x + quer * sqrt(maxf(0.0, l1 * l1 - x * x))
+	_richte(sk, a, b, knie)
+	_richte(sk, b, c, start + r * d)
+
+
+static func _richte(sk: Skeleton3D, knochen: int, kind: int, punkt: Vector3) -> void:
+	var von := sk.get_bone_global_pose(knochen)
+	var ist := (sk.get_bone_global_pose(kind).origin - von.origin).normalized()
+	var neu := Basis(Quaternion(ist, (punkt - von.origin).normalized())) * von.basis.orthonormalized()
+	var eltern := sk.get_bone_global_pose(sk.get_bone_parent(knochen)).basis.orthonormalized()
+	sk.set_bone_pose_rotation(knochen, (eltern.inverse() * neu).get_rotation_quaternion())
+
+
+## Hoehe des tiefsten Fusspunkts in dieser Haltung (im Skelett)
+static func _fuss_hoehe(sk: Skeleton3D, a: Animation, zeit: float, zu_sk: Basis) -> float:
+	_setze(sk, a, zeit)
+	var oben := (zu_sk * Vector3.UP).normalized()
+	var tief := 1e9
+	for name in ["foot_l", "foot_r", "ball_l", "ball_r"]:
+		var k := sk.find_bone(name)
+		if k >= 0:
+			# Knoechel und Ballen stehen verschieden hoch: Ballen bekommt den Unterschied dazu
+			var ruhe := sk.get_bone_global_rest(k).origin.dot(oben)
+			var sohle := sk.get_bone_global_rest(sk.find_bone("foot_l")).origin.dot(oben)
+			tief = minf(tief, sk.get_bone_global_pose(k).origin.dot(oben) + sohle - ruhe)
+	sk.reset_bone_poses()
+	return tief
+
+
+## Die Lauf-Bewegungen heben weit ab. Becken so weit senken, dass ein Fuss am Boden bleibt
+## (anteil 1 = ganz, sonst bleibt ein kleiner Sprung uebrig).
+static func _erde(sk: Skeleton3D, a: Animation, boden: float, zu_sk: Basis, anteil: float) -> void:
+	var becken := sk.find_bone("pelvis")
+	var spur := -1
+	for t in a.get_track_count():
+		if a.track_get_type(t) == Animation.TYPE_POSITION_3D and str(a.track_get_path(t)).ends_with(":pelvis"):
+			spur = t
+	if spur < 0:
+		return
+	var oben := (zu_sk * Vector3.UP).normalized()
+	var eltern := sk.get_bone_parent(becken)
+	var ab: Array = []
+	for i in a.track_get_key_count(spur):
+		var zeit := a.track_get_key_time(spur, i)
+		var zu_hoch := _fuss_hoehe(sk, a, zeit, zu_sk) - boden
+		_setze(sk, a, zeit)
+		var lokal := sk.get_bone_global_pose(eltern).basis.inverse() * (oben * (-zu_hoch * anteil))
+		sk.reset_bone_poses()
+		ab.append(lokal)
+	for i in ab.size():
+		a.track_set_key_value(spur, i, a.track_get_key_value(spur, i) + ab[i])
+
+
+## [Schrittweg je Durchlauf in Metern, Zeitpunkt "linker Fuss vorn" als Anteil]
+static func _schrittmass(sk: Skeleton3D, a: Animation, zu_sk: Basis) -> Array:
+	var fuss := sk.find_bone("foot_l")
+	var vorn := zu_sk * Vector3(0, 0, 1)
+	var min_z := 1e9
+	var max_z := -1e9
+	var wann := 0.0
+	for i in 32:
+		_setze(sk, a, a.length * i / 32.0)
+		var z := sk.get_bone_global_pose(fuss).origin.dot(vorn)
+		min_z = minf(min_z, z)
+		if z > max_z:
+			max_z = z
+			wann = i / 32.0
+	sk.reset_bone_poses()
+	return [(max_z - min_z) * 2.0, wann]
+
+
+## Kopie mit Dauer 1 s, Beginn bei "linker Fuss vorn"
+static func _normiert(a: Animation, versatz: float) -> Animation:
+	var n := Animation.new()
+	n.length = 1.0
+	n.loop_mode = Animation.LOOP_LINEAR
+	for t in a.get_track_count():
+		var art := a.track_get_type(t)
+		if art != Animation.TYPE_ROTATION_3D and art != Animation.TYPE_POSITION_3D:
+			continue
+		var u := n.add_track(art)
+		n.track_set_path(u, a.track_get_path(t))
+		for i in 33:
+			var zeit := fposmod(i / 32.0 + versatz, 1.0) * a.length
+			if art == Animation.TYPE_ROTATION_3D:
+				n.rotation_track_insert_key(u, i / 32.0, a.rotation_track_interpolate(t, zeit))
+			else:
+				n.position_track_insert_key(u, i / 32.0, a.position_track_interpolate(t, zeit))
+	return n
+
+
+class _Bauer:
+	var sk: Skeleton3D
+	var grund: Animation
+	var faust: Animation
+	var zu_sk: Basis
+	var pfad: String
+	const KNOCHEN := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "thigh_r", "calf_r"]
+
+	func _init(s: Skeleton3D, g: Animation, f: Animation, z: Basis, p: String) -> void:
+		sk = s
+		grund = g
+		faust = f
+		zu_sk = z
+		pfad = p
+
+	func _dreh(name: String, achse: Vector3, winkel: float) -> void:
+		var b := sk.find_bone(name)
+		var eltern := sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.orthonormalized()
+		var neu := Basis((zu_sk * achse).normalized(), winkel) * sk.get_bone_global_pose(b).basis.orthonormalized()
+		sk.set_bone_pose_rotation(b, (eltern.inverse() * neu).get_rotation_quaternion())
+
+	func _ziele(name: String, kind: String, richtung: Vector3) -> void:
+		var b := sk.find_bone(name)
+		var c := sk.find_bone(kind)
+		var ist := (sk.get_bone_global_pose(c).origin - sk.get_bone_global_pose(b).origin).normalized()
+		var soll := (zu_sk * richtung).normalized()
+		var eltern := sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.orthonormalized()
+		var neu := Basis(Quaternion(ist, soll)) * sk.get_bone_global_pose(b).basis.orthonormalized()
+		sk.set_bone_pose_rotation(b, (eltern.inverse() * neu).get_rotation_quaternion())
+
+	## p: {dreh: Rumpfdrehung, neig: nach vorn, al: [Oberarm, Unterarm], ar: [...], fall: 0..1, kopf, beine}
+	func haltung(p: Dictionary) -> Dictionary:
+		sk.reset_bone_poses()
+		for t in grund.get_track_count():
+			var k := sk.find_bone(str(grund.track_get_path(t).get_concatenated_subnames()))
+			if k < 0:
+				continue
+			if grund.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+				sk.set_bone_pose_rotation(k, grund.rotation_track_interpolate(t, 0.0))
+			elif grund.track_get_type(t) == Animation.TYPE_POSITION_3D:
+				sk.set_bone_pose_position(k, grund.position_track_interpolate(t, 0.0))
+		# Faeuste: Finger wie am Lenkrad
+		for t in faust.get_track_count():
+			var n := str(faust.track_get_path(t).get_concatenated_subnames())
+			if faust.track_get_type(t) == Animation.TYPE_ROTATION_3D and (n.begins_with("index") or n.begins_with("middle") or n.begins_with("ring") or n.begins_with("pinky") or n.begins_with("thumb")):
+				var k := sk.find_bone(n)
+				if k >= 0:
+					sk.set_bone_pose_rotation(k, faust.rotation_track_interpolate(t, 0.0))
+		var fall: float = p.get("fall", 0.0)      # > 0 auf den Ruecken, < 0 auf den Bauch
+		var tief: float = p.get("tief", 0.0)      # in die Hocke
+		if tief > 0.0:
+			var t := sk.find_bone("pelvis")
+			var o := sk.get_bone_global_pose(t).origin
+			var neu := o - (zu_sk * Vector3.UP) * o.dot(zu_sk * Vector3.UP) * tief
+			sk.set_bone_pose_position(t, sk.get_bone_global_pose(sk.get_bone_parent(t)).affine_inverse() * neu)
+		if fall != 0.0:
+			var pb := sk.find_bone("pelvis")
+			_dreh("pelvis", Vector3.RIGHT, -fall * 1.52)
+			var ort := sk.get_bone_global_pose(pb).origin
+			var hoehe := ort.dot(zu_sk * Vector3.UP)
+			var ziel := ort - (zu_sk * Vector3.UP) * (hoehe - hoehe * 0.14) * absf(fall) - (zu_sk * Vector3(0, 0, 1)) * hoehe * 0.45 * fall
+			sk.set_bone_pose_position(pb, sk.get_bone_global_pose(sk.get_bone_parent(pb)).affine_inverse() * ziel)
+		for n in ["spine_01", "spine_02", "spine_03"]:
+			_dreh(n, Vector3.UP, p.get("dreh", 0.0) / 3.0)
+			_dreh(n, Vector3.RIGHT, p.get("neig", 0.0) / 3.0)
+		_dreh("Head", Vector3.RIGHT, p.get("kopf", 0.0))
+		for s in ["l", "r"]:
+			var arm: Array = p.get("a" + s, [])
+			if arm.size() == 2:
+				_ziele("upperarm_" + s, "lowerarm_" + s, arm[0])
+				_ziele("lowerarm_" + s, "hand_" + s, arm[1])
+			var bein: Array = p.get("b" + s, [])
+			if bein.size() == 2:
+				_ziele("thigh_" + s, "calf_" + s, bein[0])
+				_ziele("calf_" + s, "foot_" + s, bein[1])
+		var aus := {}
+		for k in sk.get_bone_count():
+			aus[sk.get_bone_name(k)] = sk.get_bone_pose_rotation(k)
+		aus["_ort"] = sk.get_bone_pose_position(sk.find_bone("pelvis"))
+		return aus
+
+	func animation(tasten: Array) -> Animation:
+		var a := Animation.new()
+		a.length = tasten[-1][0]
+		var spur := {}
+		var ort := a.add_track(Animation.TYPE_POSITION_3D)
+		a.track_set_path(ort, NodePath(pfad + ":pelvis"))
+		for t in tasten:
+			var h: Dictionary = haltung(t[1])
+			for n in h:
+				if n == "_ort":
+					a.position_track_insert_key(ort, t[0], h[n])
+					continue
+				if not spur.has(n):
+					spur[n] = a.add_track(Animation.TYPE_ROTATION_3D)
+					a.track_set_path(spur[n], NodePath(pfad + ":" + n))
+				a.rotation_track_insert_key(spur[n], t[0], h[n])
+		sk.reset_bone_poses()
+		return a
+
+
+# Richtungen: +z nach vorn, -x ist die rechte Seite der Figur
+static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
+	var deck_l := [Vector3(0.22, -0.85, 0.35), Vector3(-0.2, 0.72, 0.6)]
+	var deck_r := [Vector3(-0.22, -0.85, 0.35), Vector3(0.2, 0.72, 0.6)]
+	var deck := {"al": deck_l, "ar": deck_r, "neig": 0.08, "bl": [Vector3(0.06, -1, 0.18), Vector3(0, -1, -0.04)], "br": [Vector3(-0.1, -1, -0.16), Vector3(0, -1, -0.2)]}
+	var mit := func(extra: Dictionary) -> Dictionary:
+		var d := deck.duplicate()
+		d.merge(extra, true)
+		return d
+	# links gerade
+	lib.add_animation("schlag1", b.animation([[0.0, deck], [0.08, mit.call({"dreh": 0.18})],
+		[0.15, mit.call({"dreh": -0.45, "neig": 0.16, "al": [Vector3(0.04, -0.12, 1), Vector3(-0.12, 0.04, 1)]})],
+		[0.22, mit.call({"dreh": -0.45, "neig": 0.16, "al": [Vector3(0.04, -0.12, 1), Vector3(-0.12, 0.04, 1)]})], [0.40, deck]]))
+	# rechts gerade, mit mehr Koerper
+	lib.add_animation("schlag2", b.animation([[0.0, deck], [0.09, mit.call({"dreh": -0.3, "ar": [Vector3(-0.35, -0.8, -0.3), Vector3(0.1, 0.5, 0.8)]})],
+		[0.17, mit.call({"dreh": 0.6, "neig": 0.24, "ar": [Vector3(-0.04, -0.08, 1), Vector3(0.14, 0.02, 1)]})],
+		[0.25, mit.call({"dreh": 0.6, "neig": 0.24, "ar": [Vector3(-0.04, -0.08, 1), Vector3(0.14, 0.02, 1)]})], [0.44, deck]]))
+	# Haken
+	lib.add_animation("schlag3", b.animation([[0.0, deck], [0.12, mit.call({"dreh": 0.55, "neig": 0.05, "al": [Vector3(1, -0.25, -0.1), Vector3(0.1, 0.1, 1)]})],
+		[0.21, mit.call({"dreh": -0.55, "neig": 0.22, "al": [Vector3(0.55, -0.02, 0.85), Vector3(-1, 0.08, 0.35)]})],
+		[0.30, mit.call({"dreh": -0.8, "neig": 0.22, "al": [Vector3(0.05, -0.05, 1), Vector3(-1, 0.1, 0.0)]})], [0.56, deck]]))
+	lib.add_animation("getroffen", b.animation([[0.0, deck], [0.08, mit.call({"neig": -0.38, "kopf": -0.45, "dreh": 0.3, "al": [Vector3(0.7, -0.6, 0.0), Vector3(0.3, -0.2, 0.8)], "ar": [Vector3(-0.7, -0.6, 0.0), Vector3(-0.3, -0.2, 0.8)]})], [0.45, deck]]))
+	var liegt := {"fall": 1.0, "kopf": 0.15, "al": [Vector3(0.8, 0.05, -0.55), Vector3(0.7, 0.05, 0.3)], "ar": [Vector3(-0.6, 0.0, -0.75), Vector3(-0.3, 0.0, -1)], "bl": [Vector3(0.2, 0.06, 1), Vector3(0.05, -0.05, 1)], "br": [Vector3(-0.25, 0.3, 1), Vector3(-0.05, -0.35, 1)]}
+	lib.add_animation("umfallen", b.animation([[0.0, deck], [0.16, mit.call({"fall": 0.2, "neig": -0.4, "kopf": -0.4})], [0.48, liegt], [0.6, liegt]]))
+
+
+	# --- nach einem Zusammenstoss
+	var steh := {}
+	var liegt_vor := {"fall": -1.0, "kopf": -0.35, "al": [Vector3(0.7, 0.0, 0.6), Vector3(0.0, 0.0, 1)], "ar": [Vector3(-0.8, 0.0, 0.3), Vector3(-0.2, 0.0, 1)], "bl": [Vector3(0.15, -1, -0.05), Vector3(0.05, -1, -0.05)], "br": [Vector3(-0.25, -1, -0.05), Vector3(0.0, -1, -0.1)]}
+	lib.add_animation("umfallen_vor", b.animation([[0.0, steh], [0.16, {"fall": -0.2, "neig": 0.4, "al": [Vector3(0.3, -0.5, 0.8), Vector3(0, 0, 1)], "ar": [Vector3(-0.3, -0.5, 0.8), Vector3(0, 0, 1)]}], [0.46, liegt_vor], [0.6, liegt_vor]]))
+	# Stolpern und auf der Haube abstuetzen
+	var stuetz := {"neig": 0.62, "kopf": -0.35, "tief": 0.05, "al": [Vector3(0.15, -0.55, 0.85), Vector3(0.0, -0.45, 0.9)], "ar": [Vector3(-0.15, -0.55, 0.85), Vector3(0.0, -0.45, 0.9)],
+		"bl": [Vector3(0.05, -1, 0.3), Vector3(0, -1, -0.15)], "br": [Vector3(-0.05, -1, -0.3), Vector3(0, -1, -0.25)]}
+	lib.add_animation("stolpern", b.animation([[0.0, steh], [0.12, {"neig": -0.3, "kopf": -0.3, "br": [Vector3(-0.05, -1, -0.4), Vector3(0, -1, -0.2)]}], [0.36, stuetz], [1.1, stuetz],
+		[1.45, {"neig": 0.1, "al": [Vector3(0.3, -0.9, 0.1), Vector3(0, -0.7, 0.6)], "ar": [Vector3(-0.3, -0.5, 0.5), Vector3(0.2, 0.3, 0.9)]}], [1.8, steh]]))
+	var sitzt := {"tief": 0.62, "neig": 0.25, "kopf": 0.1, "al": [Vector3(0.4, -0.8, -0.4), Vector3(0.1, -1, -0.1)], "ar": [Vector3(-0.3, -0.6, 0.6), Vector3(0.0, -0.3, 1)],
+		"bl": [Vector3(0.2, -0.1, 1), Vector3(0.0, -0.9, 0.35)], "br": [Vector3(-0.2, 0.55, 0.85), Vector3(0.0, -1, 0.05)]}
+	var kniet := {"tief": 0.45, "neig": 0.45, "al": [Vector3(0.2, -0.8, 0.45), Vector3(0.0, -1, 0.3)], "ar": [Vector3(-0.2, -0.8, 0.55), Vector3(0.1, -0.7, 0.6)],
+		"bl": [Vector3(0.1, -0.35, 1), Vector3(0.0, -1, -0.15)], "br": [Vector3(-0.05, -1, 0.1), Vector3(0.0, -0.1, -1)]}
+	var hocke := {"tief": 0.28, "neig": 0.55, "kopf": -0.25, "al": [Vector3(0.2, -0.9, 0.3), Vector3(0.0, -0.8, 0.5)], "ar": [Vector3(-0.2, -0.9, 0.3), Vector3(0.0, -0.8, 0.5)],
+		"bl": [Vector3(0.1, -0.7, 0.7), Vector3(0.0, -0.85, -0.55)], "br": [Vector3(-0.1, -0.85, 0.5), Vector3(0.0, -0.8, -0.6)]}
+	lib.add_animation("aufstehen_ruecken", b.animation([[0.0, liegt], [0.55, sitzt], [1.05, kniet], [1.55, hocke], [2.1, steh]]))
+	var stuetzt_boden := {"fall": -0.72, "kopf": -0.5, "al": [Vector3(0.25, -1, 0.1), Vector3(0.0, -1, 0.2)], "ar": [Vector3(-0.25, -1, 0.1), Vector3(0.0, -1, 0.2)],
+		"bl": [Vector3(0.1, -1, 0.5), Vector3(0, -0.2, -1)], "br": [Vector3(-0.1, -1, 0.35), Vector3(0, -0.3, -1)]}
+	lib.add_animation("aufstehen_bauch", b.animation([[0.0, liegt_vor], [0.55, stuetzt_boden], [1.05, kniet], [1.55, hocke], [2.1, steh]]))
+	var hink_a := {"neig": 0.2, "kopf": 0.1, "dreh": 0.1, "tief": 0.04, "al": [Vector3(0.2, -1, 0.1), Vector3(0, -1, 0.2)], "ar": [Vector3(-0.25, -0.8, 0.2), Vector3(0.5, -0.3, 0.5)],
+		"bl": [Vector3(0.05, -1, 0.35), Vector3(0, -1, -0.1)], "br": [Vector3(-0.08, -1, -0.2), Vector3(-0.0, -1, -0.45)]}
+	var hink_b := {"neig": 0.14, "dreh": -0.08, "al": [Vector3(0.2, -1, -0.15), Vector3(0, -1, 0.1)], "ar": [Vector3(-0.25, -0.8, 0.2), Vector3(0.5, -0.3, 0.5)],
+		"bl": [Vector3(0.05, -1, -0.2), Vector3(0, -1, -0.3)], "br": [Vector3(-0.05, -1, 0.12), Vector3(0.0, -1, -0.2)]}
+	var hinken := b.animation([[0.0, hink_a], [0.45, hink_b], [0.95, hink_a]])
+	hinken.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("hinken", hinken)
+	# Handy hochhalten
+	var film := {"kopf": -0.05, "al": [Vector3(0.15, -0.45, 0.9), Vector3(-0.45, 0.55, 0.65)], "ar": [Vector3(-0.15, -0.45, 0.9), Vector3(0.45, 0.55, 0.65)]}
+	var filmen := b.animation([[0.0, film], [1.0, film]])
+	filmen.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("filmen", filmen)
+	# Verbrecher: Haende hoch, mit ausgestreckten Armen zielen, gefesselt sitzen
+	var hoch := {"kopf": 0.15, "al": [Vector3(0.85, 0.15, 0.1), Vector3(0.05, 1, 0.15)], "ar": [Vector3(-0.85, 0.15, 0.1), Vector3(-0.05, 1, 0.15)]}
+	var ergeben := b.animation([[0.0, hoch], [1.0, hoch]])
+	ergeben.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("ergeben", ergeben)
+	var ziel := {"neig": 0.05, "al": [Vector3(-0.1, -0.05, 1), Vector3(-0.35, 0.02, 1)], "ar": [Vector3(-0.05, -0.02, 1), Vector3(0.02, 0.02, 1)]}
+	var zielen := b.animation([[0.0, ziel], [1.0, ziel]])
+	zielen.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("zielen", zielen)
