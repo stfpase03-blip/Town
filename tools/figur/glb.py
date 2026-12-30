@@ -45,7 +45,7 @@ class Glb:
         s.mats.append(m)
         return len(s.mats) - 1
 
-    def netz(s, name, flaechen):
+    def netz(s, name, flaechen, uv2=None):
         """flaechen: Liste (P, N, UV, W dicht, Dreiecke, Material)"""
         prims = []
         for P, N, UV, W, F, mat in flaechen:
@@ -58,6 +58,8 @@ class Glb:
                 'TEXCOORD_0': s.a(UV.astype(np.float32), 'VEC2', 34962), 'JOINTS_0': s.a(ji, 'VEC4', 34962),
                 'WEIGHTS_0': s.a(w.astype(np.float32), 'VEC4', 34962)},
                 'indices': s.a(F.astype(np.uint32).reshape(-1), 'SCALAR', 34963), 'material': mat})
+            if uv2 is not None:
+                prims[-1]['attributes']['TEXCOORD_1'] = s.a(uv2.astype(np.float32), 'VEC2', 34962)
         s.meshes.append({'name': name, 'primitives': prims})
 
     def vorbereiten(s):

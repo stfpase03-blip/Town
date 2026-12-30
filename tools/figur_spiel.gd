@@ -1,7 +1,6 @@
 extends SceneTree
 ## Die Figur im Spiel (Licht und Stadt wie beim Spielen): OUT=ordner xvfb-run godot --rendering-method mobile -s tools/figur_spiel.gd
 ## KOPF=1: Kopf aus sechs Richtungen. LAUF=1: beim Rennen. Mit --fixed-fps 60 starten.
-## ALT=1 zeigt die bisherige Spielfigur zum Vergleich.
 
 const Ich := preload("res://figuren/ich.gd")
 # [Name, Winkel um die Figur (0 = von vorne), Hoehe des Blicks, Abstand]
@@ -24,22 +23,16 @@ func _process(_d: float) -> bool:
 		laeufer.laufe(6.0)
 	if takt == 30:
 		var sp: Node3D = spiel.spieler
-		if OS.get_environment("ALT") == "":
-			var alt: Node3D = sp.figur
-			var neu := Ich.baue()
-			alt.get_parent().add_child(neu)
-			neu.position = alt.position
-			neu.rotation = alt.rotation
-			alt.visible = false
-			if OS.get_environment("LAUF") == "":
-				sp.figur = neu
-			else:                                       # LAUF=1: rennt auf der Stelle
-				laeufer = neu
-			if OS.get_environment("KOPF") != "":     # gerade Kopfhaltung zum Vergleichen
-				neu.anim.active = false
-				for sk in neu.find_children("*", "Skeleton3D", true, false):
-					sk.reset_bone_poses()
-				neu.fuesse.active = false
+		if OS.get_environment("LAUF") != "":        # LAUF=1: rennt auf der Stelle
+			laeufer = Ich.baue()
+			sp.add_child(laeufer)
+			laeufer.rotation = sp.figur.rotation
+			sp.figur.visible = false
+		if OS.get_environment("KOPF") != "":        # gerade Kopfhaltung zum Vergleichen
+			sp.figur.anim.active = false
+			for sk in sp.figur.find_children("*", "Skeleton3D", true, false):
+				sk.reset_bone_poses()
+			sp.figur.fuesse.active = false
 		for c in spiel.find_children("*", "CanvasLayer", true, false):
 			c.visible = false
 		if OS.get_environment("KOPF") != "":

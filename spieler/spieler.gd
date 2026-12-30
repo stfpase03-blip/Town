@@ -1,9 +1,7 @@
 extends CharacterBody3D
 ## Die eigene Figur: laufen, rennen, springen. (Aus Trailerpark, ohne Schlagen und Arme.)
 
-const Figur := preload("res://figuren/figur.gd")
-
-const ICH := {"frau": false, "haar": "Haar_Scheitel", "haarfarbe": "#4a2f1c", "bart": false, "hemd": "#d8702c", "hose": "#2f3f66", "schuhe": "#e8e4dc", "kurz": true}
+const Ich := preload("res://figuren/ich.gd")
 
 var figur: Node3D
 var blick := 0.0
@@ -28,7 +26,7 @@ func _ready() -> void:
 	_form.shape = c
 	_form.position.y = 0.87
 	add_child(_form)
-	figur = Figur.baue(ICH)
+	figur = Ich.baue()
 	add_child(figur)
 
 

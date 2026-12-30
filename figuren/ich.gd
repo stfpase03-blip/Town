@@ -26,10 +26,15 @@ static func baue() -> Node3D:
 		sk.add_child(mi)
 		mi.skeleton = NodePath("..")
 		if mi.name == "Kopf":
-			# matt, ohne Glanzlicht
-			var haar: BaseMaterial3D = mi.mesh.surface_get_material(0).duplicate()
-			haar.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			# matt, und die Haare schwingen mit
+			var haar := ShaderMaterial.new()
+			haar.shader = load("res://shader/haar.gdshader")
+			haar.set_shader_parameter("bild", (mi.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture)
 			mi.set_surface_override_material(0, haar)
+			var feder := preload("res://figuren/haar.gd").new()
+			feder.material = haar
+			feder.kopf = sk
+			f.add_child(feder)
 	kopf.free()
 	return f
 

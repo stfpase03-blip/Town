@@ -92,6 +92,10 @@ def baue(g, allein=None):
     Q = Q * (1 - an[:, None]) + ziel * an[:, None]
     F = F[~(~ist_haar & (Q[:, 1] < 1.535))[F].all(1)]          # was tief unter der Haut steckt, weg
     W = np.where(haut[:, None], W * (1 - an[:, None]) + g['gewicht_von'](Q) * an[:, None], W)
+    # Haare schwingen im Spiel (shader/haar.gdshader): 0 am Haaransatz und an der Haut, 1 an lockeren Stellen
+    fest_ = cKDTree(Q[~ist_haar & (P[:, 1] > .02)]).query(Q)[0]
+    schwung = np.where(ist_haar, stufe(.004, .055, fest_), 0) * (.45 + .55 * stufe(1.80, 1.66, Q[:, 1]))
+    g['schwung'] = np.column_stack([schwung, schwung * 0])
     print('Hals', haut.sum(), 'tiefster', Q[haut][:, 1].min().round(3), 'Hautfarbe', np.median(c[haut & (P[:, 1] < .04)], 0))
     # Haut am Halsrand geht in die Farbe des Koerpers ueber
     kt = cv2.imread(roh.SPIEL + '/modelle/figuren/mann_2.jpg')[..., ::-1].astype(float)

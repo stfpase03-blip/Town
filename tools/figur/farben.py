@@ -34,6 +34,6 @@ def alles(g):
 
     P_, N_, UV_, W_, F_, bild = g['kopf_teil']
     m_kopf = o.material('kopf', rau=.85, bild=o.bild(jpg(bild / 255., 94), 'image/jpeg'))
-    o.netz('Kopf', [(P_, N_, UV_, W_, F_, m_kopf)])
+    o.netz('Kopf', [(P_, N_, UV_, W_, F_, m_kopf)], uv2=g['schwung'])
     o.schreibe(ziel + 'kopf.glb', g['Jn'])
     print('fertig')
