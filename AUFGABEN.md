@@ -41,7 +41,7 @@ Fertig und im Spiel.
 - [x] 8 Menschen (vorgezogen, er wollte sie vor den restlichen Vierteln): bis 40 in der Nähe, gehen auf Gehwegen und über Zebrastreifen, sitzen auf Bänken, verkaufen an Ständen, reden, telefonieren, staunen, rennen weg. Seine Wünsche: über sie laufen, packen, mit ihnen klettern (ein Arm hält, drei klettern), schlagen, werfen. Stand davor: `441ae50`.
 - Ideen für Menschen: Stimmen (nur echte freie Aufnahmen), Hüte und Taschen, Arbeiter mit Werkzeug im Hafen.
 - [x] 9 Verkehr (vorgezogen): bis 28 Autos in der Nähe (Limousine, Kombi, Geländewagen, Taxi, Lieferwagen, Pritsche), rechts, zwei Spuren, abbiegen mit Blinker, Ampeln in der Innenstadt, sonst Stoppschilder; bremsen vor Menschen, hupen, man kann auf dem Dach mitfahren. Menschen warten auf Grün. Wartet auf seinen Test. Stand davor: `5108392`.
-- [ ] Nächste Kritik (Video 30.12.): Schlagen ohne Greifarme sieht komisch aus, Arme knicken ein, Hände gehen durch den Körper (`posen.gd` `_schlaege`: Deckung zu dicht an der Brust). Er wollte zuerst die Autos fertig.
+- [x] Kritik (Video 30.12.): Schlagen ohne Greifarme neu gemacht (Deckung vor dem Kinn, echte Fäuste, Arm streckt sich, weiches Ende). Ursache: Haltungen wurden mit veralteten Knochenwerten berechnet (`posen.gd` `genau`). Wartet auf seinen Test. Stand davor: `98b640d`. Danach: Autos werfen und Schäden, dann Blut, dann Stadt.
 - [ ] Sein Wunsch vom 30.12.: Blut, Autos werfen, Autos gehen realistisch kaputt (Vorbild `trailerpark/fahrzeuge/schaden.gd`), danach weiter mit der Stadt.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 

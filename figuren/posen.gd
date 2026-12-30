@@ -263,19 +263,73 @@ class _Bauer:
 		zu_sk = z
 		pfad = p
 
+	## Schlaege rechnen genau: vor jedem Knochen gelten die neuen Stellungen der Knochen davor.
+	## (Die aelteren Haltungen sind ohne das nach Augenmass eingestellt, dort bleibt es aus.)
+	var genau := false
+
+	func _stellung(b: int) -> Transform3D:
+		if not genau:
+			return sk.get_bone_global_pose(b)
+		# selbst rechnen: ausserhalb der Welt liefert das Skelett veraltete Werte
+		var t := Transform3D()
+		while b >= 0:
+			t = sk.get_bone_pose(b) * t
+			b = sk.get_bone_parent(b)
+		return t
+
+	func _ort(name: String) -> Vector3:
+		return _stellung(sk.find_bone(name)).origin
+
+	func _dreh_um(name: String, achse: Vector3, winkel: float) -> void:
+		var b := sk.find_bone(name)
+		if b < 0:
+			return
+		var eltern := _stellung(sk.get_bone_parent(b)).basis.orthonormalized()
+		var neu := Basis(achse.normalized(), winkel) * _stellung(b).basis.orthonormalized()
+		sk.set_bone_pose_rotation(b, (eltern.inverse() * neu).get_rotation_quaternion())
+
+	## Wohin die Handflaeche zeigt (der Daumen liegt auf ihrer Seite)
+	func _flaeche(s: String) -> Vector3:
+		var h := _ort("hand_" + s)
+		var n := (_ort("middle_01_" + s) - h).cross(_ort("pinky_01_" + s) - _ort("index_01_" + s)).normalized()
+		return n * signf(n.dot(_ort("thumb_03_" + s) - _ort("index_01_" + s)))
+
+	## Hand gerade am Unterarm, Handflaeche nach "flaeche" gedreht, Finger zur Faust
+	func _faust(s: String, flaeche: Vector3) -> void:
+		var arm := (_ort("hand_" + s) - _ort("lowerarm_" + s)).normalized()
+		_ziele("hand_" + s, "middle_01_" + s, zu_sk.inverse() * arm)
+		var ist := _flaeche(s).slide(arm).normalized()
+		var soll := (zu_sk * flaeche).slide(arm).normalized()
+		var w := ist.signed_angle_to(soll, arm)
+		_dreh_um("lowerarm_" + s, arm, w * 0.6)
+		_dreh_um("hand_" + s, arm, w * 0.4)
+		for finger in ["index", "middle", "ring", "pinky"]:
+			for i in 3:
+				var n := _flaeche(s)
+				var lang := (_ort("middle_01_" + s) - _ort("hand_" + s)).normalized()
+				_dreh_um("%s_0%d_%s" % [finger, i + 1, s], lang.cross(n), [1.35, 1.65, 1.0][i])
+		# Daumen quer vor die Finger
+		var lang2 := (_ort("middle_01_" + s) - _ort("hand_" + s)).normalized()
+		var innen := _flaeche(s)
+		var klein := (_ort("pinky_01_" + s) - _ort("index_01_" + s)).normalized()
+		var zurueck := zu_sk.inverse()
+		_ziele("thumb_01_" + s, "thumb_02_" + s, zurueck * (lang2 * 0.8 + innen * 0.75))
+		_ziele("thumb_02_" + s, "thumb_03_" + s, zurueck * (lang2 * 0.35 + innen * 0.45 + klein * 0.8))
+		_dreh_um("thumb_03_" + s, innen.cross(klein), 0.35)
+
 	func _dreh(name: String, achse: Vector3, winkel: float) -> void:
 		var b := sk.find_bone(name)
-		var eltern := sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.orthonormalized()
-		var neu := Basis((zu_sk * achse).normalized(), winkel) * sk.get_bone_global_pose(b).basis.orthonormalized()
+		var eltern := _stellung(sk.get_bone_parent(b)).basis.orthonormalized()
+		var neu := Basis((zu_sk * achse).normalized(), winkel) * _stellung(b).basis.orthonormalized()
 		sk.set_bone_pose_rotation(b, (eltern.inverse() * neu).get_rotation_quaternion())
 
 	func _ziele(name: String, kind: String, richtung: Vector3) -> void:
 		var b := sk.find_bone(name)
 		var c := sk.find_bone(kind)
-		var ist := (sk.get_bone_global_pose(c).origin - sk.get_bone_global_pose(b).origin).normalized()
+		var ist := (_stellung(c).origin - _stellung(b).origin).normalized()
 		var soll := (zu_sk * richtung).normalized()
-		var eltern := sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.orthonormalized()
-		var neu := Basis(Quaternion(ist, soll)) * sk.get_bone_global_pose(b).basis.orthonormalized()
+		var eltern := _stellung(sk.get_bone_parent(b)).basis.orthonormalized()
+		var neu := Basis(Quaternion(ist, soll)) * _stellung(b).basis.orthonormalized()
 		sk.set_bone_pose_rotation(b, (eltern.inverse() * neu).get_rotation_quaternion())
 
 	## p: {dreh: Rumpfdrehung, neig: nach vorn, al: [Oberarm, Unterarm], ar: [...], fall: 0..1, kopf, beine}
@@ -300,25 +354,31 @@ class _Bauer:
 		var tief: float = p.get("tief", 0.0)      # in die Hocke
 		if tief > 0.0:
 			var t := sk.find_bone("pelvis")
-			var o := sk.get_bone_global_pose(t).origin
+			var o := _stellung(t).origin
 			var neu := o - (zu_sk * Vector3.UP) * o.dot(zu_sk * Vector3.UP) * tief
-			sk.set_bone_pose_position(t, sk.get_bone_global_pose(sk.get_bone_parent(t)).affine_inverse() * neu)
+			sk.set_bone_pose_position(t, _stellung(sk.get_bone_parent(t)).affine_inverse() * neu)
 		if fall != 0.0:
 			var pb := sk.find_bone("pelvis")
 			_dreh("pelvis", Vector3.RIGHT, -fall * 1.52)
-			var ort := sk.get_bone_global_pose(pb).origin
+			var ort := _stellung(pb).origin
 			var hoehe := ort.dot(zu_sk * Vector3.UP)
 			var ziel := ort - (zu_sk * Vector3.UP) * (hoehe - hoehe * 0.14) * absf(fall) - (zu_sk * Vector3(0, 0, 1)) * hoehe * 0.45 * fall
-			sk.set_bone_pose_position(pb, sk.get_bone_global_pose(sk.get_bone_parent(pb)).affine_inverse() * ziel)
+			sk.set_bone_pose_position(pb, _stellung(sk.get_bone_parent(pb)).affine_inverse() * ziel)
 		for n in ["spine_01", "spine_02", "spine_03"]:
 			_dreh(n, Vector3.UP, p.get("dreh", 0.0) / 3.0)
 			_dreh(n, Vector3.RIGHT, p.get("neig", 0.0) / 3.0)
+		if p.has("dreh_kopf"):
+			_dreh("Head", Vector3.UP, p.dreh_kopf)       # Blick bleibt beim Gegner
 		_dreh("Head", Vector3.RIGHT, p.get("kopf", 0.0))
 		for s in ["l", "r"]:
+			if p.has("s" + s):
+				_dreh("clavicle_" + s, Vector3.UP, p["s" + s])
 			var arm: Array = p.get("a" + s, [])
 			if arm.size() == 2:
 				_ziele("upperarm_" + s, "lowerarm_" + s, arm[0])
 				_ziele("lowerarm_" + s, "hand_" + s, arm[1])
+			if p.has("f" + s):
+				_faust(s, p["f" + s])
 			var bein: Array = p.get("b" + s, [])
 			if bein.size() == 2:
 				_ziele("thigh_" + s, "calf_" + s, bein[0])
@@ -379,18 +439,39 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 		var d := deck.duplicate()
 		d.merge(extra, true)
 		return d
+	# --- Faustschlaege: Linksausleger, Faeuste vor dem Kinn. fl/fr = wohin die Handflaeche zeigt
+	b.genau = true
+	var hut := {"neig": 0.12, "dreh": -0.28, "dreh_kopf": 0.24, "kopf": 0.06,
+		"al": [Vector3(0.10, -0.80, 0.60), Vector3(-0.22, 0.72, 0.66)], "ar": [Vector3(-0.20, -0.82, 0.54), Vector3(0.20, 0.76, 0.66)],
+		"fl": Vector3(-1, 0, -0.35), "fr": Vector3(1, 0, -0.35),
+		"bl": [Vector3(0.08, -1, 0.30), Vector3(0.02, -1, -0.10)], "br": [Vector3(-0.12, -1, -0.12), Vector3(-0.02, -1, -0.38)]}
+	var box := func(extra: Dictionary) -> Dictionary:
+		var d := hut.duplicate()
+		d.merge(extra, true)
+		return d
 	# links gerade
-	lib.add_animation("schlag1", b.animation([[0.0, deck], [0.08, mit.call({"dreh": 0.18})],
-		[0.15, mit.call({"dreh": -0.45, "neig": 0.16, "al": [Vector3(0.04, -0.12, 1), Vector3(-0.12, 0.04, 1)]})],
-		[0.22, mit.call({"dreh": -0.45, "neig": 0.16, "al": [Vector3(0.04, -0.12, 1), Vector3(-0.12, 0.04, 1)]})], [0.40, deck]]))
-	# rechts gerade, mit mehr Koerper
-	lib.add_animation("schlag2", b.animation([[0.0, deck], [0.09, mit.call({"dreh": -0.3, "ar": [Vector3(-0.35, -0.8, -0.3), Vector3(0.1, 0.5, 0.8)]})],
-		[0.17, mit.call({"dreh": 0.6, "neig": 0.24, "ar": [Vector3(-0.04, -0.08, 1), Vector3(0.14, 0.02, 1)]})],
-		[0.25, mit.call({"dreh": 0.6, "neig": 0.24, "ar": [Vector3(-0.04, -0.08, 1), Vector3(0.14, 0.02, 1)]})], [0.44, deck]]))
-	# Haken
-	lib.add_animation("schlag3", b.animation([[0.0, deck], [0.12, mit.call({"dreh": 0.55, "neig": 0.05, "al": [Vector3(1, -0.25, -0.1), Vector3(0.1, 0.1, 1)]})],
-		[0.21, mit.call({"dreh": -0.55, "neig": 0.22, "al": [Vector3(0.55, -0.02, 0.85), Vector3(-1, 0.08, 0.35)]})],
-		[0.30, mit.call({"dreh": -0.8, "neig": 0.22, "al": [Vector3(0.05, -0.05, 1), Vector3(-1, 0.1, 0.0)]})], [0.56, deck]]))
+	var gerade: Dictionary = box.call({"dreh": -0.62, "dreh_kopf": 0.55, "neig": 0.18, "sl": -0.22, "al": [Vector3(-0.06, 0.04, 1), Vector3(-0.10, 0.05, 1)], "fl": Vector3(0, -1, 0)})
+	lib.add_animation("schlag1", b.animation([[0.0, hut],
+		[0.06, box.call({"dreh": -0.15, "dreh_kopf": 0.12, "al": [Vector3(0.16, -0.82, 0.42), Vector3(-0.15, 0.62, 0.76)]})],
+		[0.11, box.call({"dreh": -0.42, "dreh_kopf": 0.38, "al": [Vector3(0.10, -0.35, 0.93), Vector3(-0.12, 0.36, 0.92)], "fl": Vector3(-0.7, -0.7, 0)})],
+		[0.15, gerade], [0.21, gerade],
+		[0.29, box.call({"dreh": -0.42, "al": [Vector3(0.10, -0.50, 0.86), Vector3(-0.15, 0.45, 0.88)], "fl": Vector3(-0.7, -0.7, 0)})], [0.40, hut]]))
+	# rechts gerade, Huefte und Schulter gehen mit
+	var quer: Dictionary = box.call({"dreh": 0.62, "dreh_kopf": -0.55, "neig": 0.26, "sr": 0.22, "ar": [Vector3(0.08, 0.02, 1), Vector3(0.10, 0.05, 1)], "fr": Vector3(0, -1, 0),
+		"br": [Vector3(-0.10, -1, -0.20), Vector3(-0.02, -0.85, -0.60)]})
+	lib.add_animation("schlag2", b.animation([[0.0, hut],
+		[0.07, box.call({"dreh": -0.45, "dreh_kopf": 0.4, "ar": [Vector3(-0.30, -0.90, 0.10), Vector3(0.18, 0.62, 0.76)]})],
+		[0.13, box.call({"dreh": 0.15, "dreh_kopf": -0.12, "neig": 0.2, "ar": [Vector3(-0.14, -0.40, 0.90), Vector3(0.14, 0.34, 0.92)], "fr": Vector3(0.7, -0.7, 0)})],
+		[0.17, quer], [0.24, quer],
+		[0.33, box.call({"dreh": 0.1, "dreh_kopf": -0.08, "ar": [Vector3(-0.15, -0.60, 0.78), Vector3(0.18, 0.55, 0.82)], "fr": Vector3(0.7, -0.7, 0)})], [0.44, hut]]))
+	# linker Haken: Ellbogen hoch, der ganze Koerper dreht
+	lib.add_animation("schlag3", b.animation([[0.0, hut],
+		[0.11, box.call({"dreh": 0.42, "dreh_kopf": -0.38, "al": [Vector3(0.66, -0.62, 0.42), Vector3(0.10, 0.45, 0.88)], "fl": Vector3(-1, -0.2, 0)})],
+		[0.17, box.call({"dreh": -0.10, "dreh_kopf": 0.08, "neig": 0.18, "al": [Vector3(0.88, -0.12, 0.46), Vector3(-0.25, 0.10, 0.96)], "fl": Vector3(-0.6, -0.8, 0)})],
+		[0.22, box.call({"dreh": -0.60, "dreh_kopf": 0.52, "neig": 0.2, "al": [Vector3(0.55, 0.0, 0.84), Vector3(-0.86, 0.10, 0.50)], "fl": Vector3(0, -1, -0.2)})],
+		[0.30, box.call({"dreh": -0.85, "dreh_kopf": 0.70, "neig": 0.2, "al": [Vector3(0.20, -0.05, 0.98), Vector3(-0.92, 0.08, 0.36)], "fl": Vector3(0, -1, -0.2)})],
+		[0.42, box.call({"dreh": -0.5, "dreh_kopf": 0.42, "al": [Vector3(0.16, -0.60, 0.78), Vector3(-0.40, 0.60, 0.70)], "fl": Vector3(-0.7, -0.5, -0.3)})], [0.56, hut]]))
+	b.genau = false
 	lib.add_animation("getroffen", b.animation([[0.0, deck], [0.08, mit.call({"neig": -0.38, "kopf": -0.45, "dreh": 0.3, "al": [Vector3(0.7, -0.6, 0.0), Vector3(0.3, -0.2, 0.8)], "ar": [Vector3(-0.7, -0.6, 0.0), Vector3(-0.3, -0.2, 0.8)]})], [0.45, deck]]))
 	# im Liegen gelten die Richtungen am Koerper: -y zu den Fuessen, +z zum Himmel
 	var liegt := {"fall": 1.0, "kopf": 0.15, "al": [Vector3(0.8, 0.45, -0.1), Vector3(0.7, -0.3, -0.05)], "ar": [Vector3(-0.6, 0.7, -0.1), Vector3(-0.3, 1, -0.05)], "bl": [Vector3(0.2, -1, 0.04), Vector3(0.05, -1, -0.05)], "br": [Vector3(-0.25, -1, 0.3), Vector3(-0.05, -1, -0.35)]}

@@ -220,8 +220,9 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	hoch = move_toward(hoch, soll_hoch, delta * (9.0 if soll_hoch < hoch and getragen > 0.0 else 5.0))
 	figur.position.y = hoch
 	_schlag_t -= delta
-	if _schlag_t > 0.0 and am_boden and hoch < 0.3:
-		pass                 # der Faustschlag laeuft gerade
+	var steht := Vector2(velocity.x, velocity.z).length() < 0.4
+	if (_schlag_t > 0.0 or _schlag_t > -0.35 and _schlag_nr > 0 and steht and getragen <= 0.0) and am_boden and hoch < 0.3 and figur.jetzt.begins_with("x/schlag"):
+		pass                 # der Faustschlag laeuft gerade, danach bleiben die Faeuste kurz oben
 	elif not am_boden and kraft and velocity.length() > 9.0:
 		figur.zustand("x/fliegt")
 	elif not am_boden and (velocity.y > 1.0 or velocity.y < -4.0):

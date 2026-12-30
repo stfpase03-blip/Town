@@ -16,6 +16,7 @@ var jetzt := ""
 var _art := "mann"
 var _modell: Node3D
 var _baum: AnimationTree
+var _weich: SkeletonModifier3D      # figuren/uebergang.gd
 var _loko: Dictionary
 const ZUSTAND := ["springen", "x/getragen", "x/haengt", "x/fliegt"]
 const Posen := preload("res://figuren/posen.gd")
@@ -143,7 +144,13 @@ func laufe(v: float) -> void:
 		_baum.anim_player = _baum.get_path_to(anim)
 		_baum.root_node = _baum.get_path_to(anim.get_node(anim.root_node))
 		_baum.active = false
+		_weich = preload("res://figuren/uebergang.gd").new()
+		_weich.active = false
+		fuesse.get_parent().add_child(_weich)
+		fuesse.get_parent().move_child(_weich, 0)
 	if not _baum.active:
+		if jetzt.begins_with("x/schlag"):
+			_weich.beginne()
 		_baum.active = true
 		jetzt = "?"
 	if jetzt != "":
