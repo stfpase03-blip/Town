@@ -221,7 +221,7 @@ def haarbild():
     fein = np.sin(u * 71 + 2.5 * np.sin(v * 8 + u * 7))
     hell = 1 + .22 * w1 + .12 * w2 + .06 * fein
     hell *= 1 + .28 * np.exp(-((v - .27 - .03 * w1) / .09) ** 2) - .22 * stufe(.75, 1.0, v)
-    return np.clip(np.array([.255, .160, .095]) * hell[..., None], 0, 1)
+    return np.clip(np.array([.285, .178, .102]) * hell[..., None], 0, 1)
 
 def alles(g):
     o = glb.Glb(); o.vorbereiten()
@@ -253,7 +253,7 @@ def alles(g):
         o.netz(name, [(P, normalen(P, F), uv, W, F, mat)])
     auge = spielbild('mann_1.jpg')
     augteil('Augen', g['augen'], o.material('auge', farbe=(.6, .6, .62), rau=.5, bild=o.bild(png(auge), 'image/png')))
-    augteil('Brauen', g['brauen'](), o.material('brauen', farbe=(.05, .028, .016), rau=.8, doppelt=True))
+    augteil('Brauen', g['brauen'](), o.material('brauen', farbe=(.035, .020, .012), rau=.8, doppelt=True))
 
     print('Stoff ...')
     for name, t, S, ist_jacke in (('Jacke', g['jacke'], 2048, True), ('Hose', g['hose'], 1536, False)):
