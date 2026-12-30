@@ -22,6 +22,7 @@ var duenn: Array = []    # Kollision fuer Schmales (Masten, Zaeune): haelt die F
 var dinge: Array = []    # Greifbares: [Art, Lage (Transform3D, Mitte), Farbe] -> stadt/dinge.gd
 var huelle: Array = []   # Vorspruenge (Balkone, Feuerleitern): nur die kletternden Arme weichen ihnen aus
 var daecher: Array = []  # schraege Daecher zum Draufstehen: je eine Liste von Eckpunkten
+var plaetze: Array = []  # hier sitzt oder steht jemand: [Art, Lage] (Blick nach +z) -> tools/wege.gd
 var baeume: Array = []   # Kronen: [Ort, Groesse, Drehung, Sorte]
 var schnitte: Array = [] # hier beginnt je ein neues Stueck: [Ecke, Index]
 var teile: Array = []    # Kleinteile in Stuecken (je ein Netz), jedes verschwindet fuer sich in der Ferne
@@ -220,6 +221,11 @@ func fest_duenn(mitte: Vector3, gr: Vector3, dreh := 0.0) -> void:
 ## Etwas zum Packen und Werfen (siehe stadt/dinge.gd). mitte = Mitte des Gegenstands.
 func ding(art: String, mitte: Vector3, dreh := 0.0, farbe := Color.WHITE) -> void:
 	dinge.append([art, basis * Transform3D(Basis(Vector3.UP, dreh), mitte), farbe])
+
+
+## Hier haelt sich jemand auf: "sitzen", "verkauf", "kunde". Fuesse bei mitte, Blick nach +z (dreh).
+func platz(art: String, mitte: Vector3, dreh := 0.0) -> void:
+	plaetze.append([art, basis * Transform3D(Basis(Vector3.UP, dreh), mitte)])
 
 
 func fest_huelle(mitte: Vector3, gr: Vector3) -> void:

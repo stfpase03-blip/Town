@@ -28,7 +28,7 @@ Fertig und im Spiel.
 - [ ] Immer nur ein neues Viertel, dann melden. Jedes mit eigenem Charakter (z. B. Fluss mit Brücken, Hafen, Altstadt, reiche Gegend, arme Gegend). So oft wiederholen, bis er sagt, dass die Stadt groß genug ist.
 - [x] Flussviertel (Osten): Fluss mit Ufermauern, 3 Brücken (Stein, Hängebrücke, Stahlbogen mit Hochbahn), Promenade, unterer Kai, Boote, Kran, Backstein-Speicher. Getestet: „alles perfekt“, nur unter der Brücke steckte er in der Decke (behoben, wartet auf Test).
 - [x] Altstadt (Westen, neben dem Wohnviertel): krumme Gassen, Fachwerk, Markt mit Brunnen und Ständen, Kirche, Rathaus, 3 Stadttore, Stadtmauer mit Wehrgang, 4 kleine Plätze mit Linde, Höfe. Dabei behoben: Figur landete beim Hochschwingen in steilen Dächern; Sicherheitsnetz `befreien()` in `spieler.gd`. Stand davor: `fbd316a`. Seine Kritik („schräge Dächer nicht hochlaufen, in fast alles reingehen“) ist behoben (`a27ab08`), danach „weiter mit dem Hafen“.
-- [x] Hafen (Osten, hinter dem Fluss): Tanklager, Containerplatz, Lagerhallen (eine offen zum Durchlaufen), Fischmarkt mit Kneipen, Werft; am Kai Tanker, Containerschiff, Frachter, Fischkutter, Yachthafen, Mole mit Leuchtturm; offenes Meer mit Windrädern. Alle Schiffe kann man betreten. Wartet auf seinen Test. Stand davor: `a27ab08`.
+- [x] Hafen (Osten, hinter dem Fluss): Tanklager, Containerplatz, Lagerhallen (eine offen zum Durchlaufen), Fischmarkt mit Kneipen, Werft; am Kai Tanker, Containerschiff, Frachter, Fischkutter, Yachthafen, Mole mit Leuchtturm; offenes Meer mit Windrädern. Alle Schiffe kann man betreten. Stand davor: `a27ab08`.
 - Noch geplant (ihm so vorgeschlagen, 9 Viertel insgesamt): arme Gegend, reiche Gegend am Hügel, Vergnügungsviertel, Stadtpark.
 - Klein, noch offen: beim Klettern in der Altstadt sehr selten ein Satz von 3 bis 4 m (Toben SAAT=31).
 - Klein, noch offen: im Wohnviertel bei (-241, -131) enger Spalt zwischen Haus und Baum.
@@ -38,7 +38,8 @@ Fertig und im Spiel.
 
 ## ERST SPÄTER, nur wenn er es sagt
 - [ ] 7 Unterschlupf: geheime Höhle unter der Stadt, selbst gestaltbar
-- [ ] 8 Menschen, die sinnvoll beschäftigt aussehen
+- [x] 8 Menschen (vorgezogen, er wollte sie vor den restlichen Vierteln): bis 40 in der Nähe, gehen auf Gehwegen und über Zebrastreifen, sitzen auf Bänken, verkaufen an Ständen, reden, telefonieren, staunen, rennen weg. Seine Wünsche: über sie laufen, packen, mit ihnen klettern (ein Arm hält, drei klettern), schlagen, werfen. Wartet auf seinen Test. Stand davor: `441ae50`.
+- Ideen für Menschen: Stimmen (nur echte freie Aufnahmen), Hüte und Taschen, Arbeiter mit Werkzeug im Hafen.
 - [ ] 9 Verkehr
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 
@@ -51,6 +52,7 @@ Fertig und im Spiel.
 - `5e69ad6`: Aufgabe 5 („An sich perfekt“, danach „weiter“), Stand vor dem Fluss
 - `c9001fe`: Flussviertel („alles perfekt“)
 - `a27ab08`: Altstadt, Dächer begehbar (danach „weiter“), Stand vor dem Hafen
+- `441ae50`: Hafen (danach „weiter mit Menschen“, keine Kritik), Stand vor den Menschen
 
 ## Teile aus meinen anderen Projekten
 Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:

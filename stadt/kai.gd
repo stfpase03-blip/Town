@@ -643,6 +643,9 @@ static func _fischstand(n: RefCounted, farbe: Color, rng: RandomNumberGenerator)
 	n.platte(Vector3(-1.95, Y + 0.95, 0.72), Vector3(1.95, Y + 0.95, 0.72), Vector3(1.95, Y + 1.25, -0.55), Vector3(-1.95, Y + 1.25, -0.55), Color(0.82, 0.9, 0.95), Netz.GLATT, Netz.LACK)
 	_k(n, -1.98, 1.98, Y + 0.8, Y + 1.0, 0.6, 0.78, WEISS)
 	n.fest_duenn(Vector3(0, Y + 0.6, 0.1), Vector3(3.9, 1.18, 1.25))
+	n.platz("verkauf", Vector3(0.2, Y, -1.05))
+	n.platz("kunde", Vector3(-0.9, Y, 1.4), PI)
+	n.platz("kunde", Vector3(0.6, Y, 1.4), PI)
 	var fische := [Color(0.55, 0.62, 0.68), Color(0.85, 0.5, 0.35), Color(0.4, 0.46, 0.5), Color(0.75, 0.72, 0.62)]
 	for i in 16:
 		var p := Vector3(-1.65 + (i % 8) * 0.47, Y + 1.04 + (i / 8) * 0.13, 0.45 - (i / 8) * 0.55)

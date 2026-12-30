@@ -96,6 +96,8 @@ func _physics_process(delta: float) -> void:
 	if q.y < boden:                  # nie unter die Strasse
 		q.y = boden
 		_v.y = absf(_v.y) * 0.3
+	if tempo > 6.0:
+		welt.menschen.treffe(self, q, 0.75 + halb * 0.6, _v)
 	global_position = q
 	rotation += _dreh * delta
 	if _flug > 9.0:

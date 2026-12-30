@@ -18,7 +18,8 @@ static func hole(art: String, modell: Node3D) -> Dictionary:
 		basis = (k as Node3D).transform.basis * basis
 		k = k.get_parent()
 	var zu_sk := basis.orthonormalized().inverse()      # Figur-Richtung -> Skelett
-	_entspannt(sk, anim.get_animation("stehen"), zu_sk)
+	for name in ["stehen", "reden", "arme_verschraenkt", "telefonieren"]:
+		_entspannt(sk, anim.get_animation(name), zu_sk)
 	var lib := AnimationLibrary.new()
 	var tempo: Array = [0.0]
 	var lang: Array = [anim.get_animation("stehen").length]
@@ -391,7 +392,8 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 		[0.21, mit.call({"dreh": -0.55, "neig": 0.22, "al": [Vector3(0.55, -0.02, 0.85), Vector3(-1, 0.08, 0.35)]})],
 		[0.30, mit.call({"dreh": -0.8, "neig": 0.22, "al": [Vector3(0.05, -0.05, 1), Vector3(-1, 0.1, 0.0)]})], [0.56, deck]]))
 	lib.add_animation("getroffen", b.animation([[0.0, deck], [0.08, mit.call({"neig": -0.38, "kopf": -0.45, "dreh": 0.3, "al": [Vector3(0.7, -0.6, 0.0), Vector3(0.3, -0.2, 0.8)], "ar": [Vector3(-0.7, -0.6, 0.0), Vector3(-0.3, -0.2, 0.8)]})], [0.45, deck]]))
-	var liegt := {"fall": 1.0, "kopf": 0.15, "al": [Vector3(0.8, 0.05, -0.55), Vector3(0.7, 0.05, 0.3)], "ar": [Vector3(-0.6, 0.0, -0.75), Vector3(-0.3, 0.0, -1)], "bl": [Vector3(0.2, 0.06, 1), Vector3(0.05, -0.05, 1)], "br": [Vector3(-0.25, 0.3, 1), Vector3(-0.05, -0.35, 1)]}
+	# im Liegen gelten die Richtungen am Koerper: -y zu den Fuessen, +z zum Himmel
+	var liegt := {"fall": 1.0, "kopf": 0.15, "al": [Vector3(0.8, 0.45, -0.1), Vector3(0.7, -0.3, -0.05)], "ar": [Vector3(-0.6, 0.7, -0.1), Vector3(-0.3, 1, -0.05)], "bl": [Vector3(0.2, -1, 0.04), Vector3(0.05, -1, -0.05)], "br": [Vector3(-0.25, -1, 0.3), Vector3(-0.05, -1, -0.35)]}
 	lib.add_animation("umfallen", b.animation([[0.0, deck], [0.16, mit.call({"fall": 0.2, "neig": -0.4, "kopf": -0.4})], [0.48, liegt], [0.6, liegt]]))
 
 
@@ -421,6 +423,20 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 	var hinken := b.animation([[0.0, hink_a], [0.45, hink_b], [0.95, hink_a]])
 	hinken.loop_mode = Animation.LOOP_LINEAR
 	lib.add_animation("hinken", hinken)
+	# gepackt oder in der Luft: mit Armen und Beinen zappeln
+	var z1 := {"neig": 0.25, "kopf": -0.3, "al": [Vector3(0.9, 0.35, 0.3), Vector3(0.4, 0.7, 0.5)], "ar": [Vector3(-0.8, -0.2, 0.5), Vector3(-0.5, 0.4, 0.8)],
+		"bl": [Vector3(0.15, -0.7, 0.7), Vector3(0.05, -0.8, -0.6)], "br": [Vector3(-0.15, -1, -0.35), Vector3(0.0, -0.7, -0.7)]}
+	var z2 := {"neig": 0.1, "kopf": -0.1, "dreh": 0.25, "al": [Vector3(0.8, -0.2, 0.5), Vector3(0.5, 0.4, 0.8)], "ar": [Vector3(-0.9, 0.4, 0.2), Vector3(-0.4, 0.75, 0.4)],
+		"bl": [Vector3(0.15, -1, -0.35), Vector3(0.0, -0.7, -0.7)], "br": [Vector3(-0.15, -0.7, 0.7), Vector3(-0.05, -0.8, -0.6)]}
+	var zappelt := b.animation([[0.0, z1], [0.24, z2], [0.48, z1]])
+	zappelt.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("zappelt", zappelt)
+	# Kopf einziehen, wenn die Greifarme mich ueber ihn heben
+	var duck := {"tief": 0.42, "neig": 0.75, "kopf": 0.3, "al": [Vector3(0.45, 0.2, 0.8), Vector3(-0.5, 0.8, -0.1)], "ar": [Vector3(-0.45, 0.2, 0.8), Vector3(0.5, 0.8, -0.1)],
+		"bl": [Vector3(0.12, -0.35, 0.95), Vector3(0.0, -0.85, -0.6)], "br": [Vector3(-0.12, -0.55, 0.8), Vector3(0.0, -0.7, -0.75)]}
+	var ducken := b.animation([[0.0, duck], [0.5, duck]])
+	ducken.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("ducken", ducken)
 	# Handy hochhalten
 	var film := {"kopf": -0.05, "al": [Vector3(0.15, -0.45, 0.9), Vector3(-0.45, 0.55, 0.65)], "ar": [Vector3(-0.15, -0.45, 0.9), Vector3(0.45, 0.55, 0.65)]}
 	var filmen := b.animation([[0.0, film], [1.0, film]])

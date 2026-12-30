@@ -1,0 +1,318 @@
+extends Node3D
+## Alle Menschen in der Naehe: stellt sie auf (Gehwege, Baenke, Marktstaende, Hauswaende), bewegt sie,
+## nimmt sie in der Ferne weg und setzt sie woanders neu ein. Dazu alles, was zwischen mir und ihnen passiert.
+
+const Plan := preload("res://stadt/plan.gd")
+const Mensch := preload("res://figuren/mensch.gd")
+const Figur := preload("res://figuren/figur.gd")
+
+const HOECHSTENS := 40
+const WENIGSTENS := 16
+const WEIT := 72.0              # bis hier werden sie hingestellt
+const WEG := 95.0               # ab hier woanders neu
+# Kleidung je Viertel: [Oberteile, Hosen]
+const KLEIDER := {
+	"innenstadt": [["#2b3140", "#e9e6df", "#3b4a63", "#8a2f35", "#d8d2c4", "#55606e", "#1f2228", "#7d8fa6"], ["#23262e", "#3b3f49", "#4a4238", "#1c2233"]],
+	"altstadt": [["#7a5a3a", "#c9b48a", "#8a3f34", "#4f6a4a", "#e6dcc6", "#5b6f8a", "#b98a3a"], ["#4a3a2a", "#3a4048", "#6a5a42", "#2f3a52"]],
+	"hafen": [["#e8701a", "#e8701a", "#e8c21a", "#2f5a8a", "#3a5f7a", "#6a6f74"], ["#26354f", "#26354f", "#3a3f46", "#4a4238"]],
+}
+
+var welt: Node3D
+var wege: Resource
+var liste: Array = []
+var besetzt := {}               # Platz -> true
+var soll := 0
+var regeln := true              # Zahl an die Bilder je Sekunde anpassen
+var _nr := 0
+var _neu_t := 0.0
+var _mess_t := 0.0
+var _gut := 0
+var _paar := {}                 # der zweite eines Gespraechs: {ort, blick, punkt}
+
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	wege = load("res://stadt/wege.res")
+	wege.ordne()
+	soll = HOECHSTENS
+	# die ersten gleich beim Laden, der Rest kommt nach und nach
+	for i in 14:
+		_neuer(true)
+
+
+## Waehrend der Belastungsprobe sind sie weg (die stellt ihre eigenen auf).
+func ruhe(ja: bool) -> void:
+	visible = not ja
+	set_process(not ja)
+	if ja:
+		welt.arme.lass_los()
+
+
+func _neuer(am_anfang := false) -> void:
+	var m := Mensch.new()
+	m.welt = welt
+	m.leute = self
+	m.wege = wege
+	var s := Figur.zufall(randi())
+	m.baue(s)
+	add_child(m)
+	liste.append(m)
+	_stelle(m, am_anfang)
+
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	_nr += 1
+	_regle(delta)
+	_neu_t -= delta
+	if liste.size() < soll and _neu_t <= 0.0:
+		_neu_t = 0.12
+		_neuer()
+	elif liste.size() > soll:
+		var fern: Node3D = null
+		for m in liste:
+			if not m.gehalten and (fern == null or m.weit > fern.weit):
+				fern = m
+		if fern != null and fern.weit > 30.0:
+			fern.verlasse_platz()
+			liste.erase(fern)
+			fern.queue_free()
+	var kam: Vector3 = welt.kamera.global_position
+	var ich: Vector3 = welt.spieler.global_position
+	for i in liste.size():
+		var m: Node3D = liste[i]
+		m.weit = m.position.distance_to(kam)
+		m.schritt(delta, _nr + i)
+		if (_nr + i) % 12 == 0:
+			_umsicht(m)
+			var d := Vector2(m.position.x - ich.x, m.position.z - ich.z).length()
+			# wer lange hinter Haeusern ist, taucht lieber dort wieder auf, wo ich ihn sehen kann
+			if d > 38.0 and not _einsehbar(m.position):
+				m.versteckt += 1
+			else:
+				m.versteckt = 0
+			if not m.gehalten and (d > WEG or m.versteckt > 20):
+				_stelle(m, false)
+
+
+## Laeuft es nicht fluessig, werden es weniger; laeuft es lange gut, wieder mehr.
+func _regle(delta: float) -> void:
+	if not regeln:
+		return
+	_mess_t += delta
+	if _mess_t < 2.0:
+		return
+	_mess_t = 0.0
+	var b := Engine.get_frames_per_second()
+	if b < 50.0:
+		_gut = 0
+		soll = maxi(WENIGSTENS, soll - 4)
+	elif b > 57.0:
+		_gut += 1
+		if _gut >= 6 and soll < HOECHSTENS:
+			_gut = 3
+			soll += 2
+
+
+# ---------------------------------------------------------------- Hinstellen
+
+func _stelle(m: Node3D, am_anfang: bool) -> void:
+	var p: Vector3 = welt.spieler.global_position
+	var z := Vector2i(roundi(p.x / Plan.RASTER), roundi(p.z / Plan.RASTER))
+	if not _paar.is_empty():
+		var q := _paar
+		_paar = {}
+		_kleide(m)
+		m.setze_gespraech(q.ort, q.blick, q.punkt)
+		return
+	for versuch in 70:
+		var zelle := z + Vector2i(randi_range(-1, 1), randi_range(-1, 1))
+		if not Plan.gibt(zelle):
+			continue
+		var auf_platz := randf() < 0.42
+		var menge: Array = wege.plaetze_in(zelle) if auf_platz else wege.punkte_in(zelle)
+		if menge.is_empty():
+			continue
+		var i: int = menge.pick_random()
+		# Baenke und Staende gibt es weniger als Hauswaende: bevorzugen
+		if auf_platz and wege.platz_art[i] == 3 and randf() < 0.75:
+			continue
+		if auf_platz and besetzt.has(i):
+			continue
+		var o: Vector3 = wege.platz_ort[i] if auf_platz else wege.orte[i]
+		var d := Vector2(o.x - p.x, o.z - p.z).length()
+		if d > WEIT or d < (5.0 if am_anfang else 26.0):
+			continue
+		# nicht vor meinen Augen auftauchen
+		if not am_anfang and versuch < 55 and d < 50.0 and _sichtbar(o):
+			continue
+		# lieber in den Strassen, die ich einsehen kann, und eher nah
+		if versuch < 60 and (randf() < d / WEIT - 0.35 or not _einsehbar(o) and randf() < 0.9):
+			continue
+		# im Wohnviertel lieber auf dem Gehweg als hinten im Garten
+		if Plan.viertel(zelle) == "wohnrand" and randf() < 0.85:
+			var c := o - Plan.mitte(zelle)
+			if maxf(absf(c.x), absf(c.z)) < Plan.BLOCK * 0.5:
+				continue
+		if liste.any(func(a): return a != m and a.position.distance_squared_to(o) < 1.4):
+			continue
+		_kleide(m, Plan.viertel(zelle))
+		if auf_platz:
+			besetzt[i] = true
+			m.setze_platz(i)
+		elif wege.raum[i] > 0.9 and randf() < 0.22:
+			var w := randf() * TAU
+			var r := Vector3(sin(w), 0, cos(w)) * 0.55
+			m.setze_gespraech(o - r, w, i)
+			_paar = {"ort": o + r, "blick": w + PI, "punkt": i}
+		else:
+			m.setze_punkt(i)
+		return
+	# kein Platz gefunden (z. B. hoch oben oder am Rand): irgendwo in der Naehe
+	if m._ziel < 0:
+		var alle: Array = wege.punkte_in(z)
+		if not alle.is_empty():
+			_kleide(m, Plan.viertel(z))
+			m.setze_punkt(alle.pick_random())
+
+
+## Steht kein Haus zwischen mir und o?
+func _einsehbar(o: Vector3) -> bool:
+	var p: Vector3 = welt.spieler.global_position + Vector3.UP * 3.0
+	return strahl(p, o + Vector3.UP * 1.6, 1).is_empty()
+
+
+func _sichtbar(o: Vector3) -> bool:
+	return welt.kamera != null and welt.kamera.is_position_in_frustum(o + Vector3.UP)
+
+
+func _kleide(m: Node3D, viertel := "") -> void:
+	if KLEIDER.has("hafen" if viertel == "kai" else viertel):
+		var k: Array = KLEIDER["hafen" if viertel == "kai" else viertel]
+		m.figur.kleide(k[0].pick_random(), k[1].pick_random())
+	else:
+		m.figur.kleide(Figur.HEMDEN.pick_random(), Figur.HOSEN.pick_random())
+
+
+# ---------------------------------------------------------------- Miteinander
+
+## Kommt jemand entgegen? Beide gehen rechts vorbei.
+func _umsicht(m: Node3D) -> void:
+	if m.was != "geht":
+		return
+	var vor := Vector3(sin(m.rotation.y), 0, cos(m.rotation.y))
+	for o in liste + [welt.spieler]:
+		if o == m:
+			continue
+		var w: Vector3 = o.position - m.position
+		if absf(w.x) + absf(w.z) > 3.5 or absf(w.y) > 1.5:
+			continue
+		var laengs := w.dot(vor)
+		var quer := w.dot(Vector3(-vor.z, 0, vor.x))
+		if laengs > 0.1 and laengs < 2.4 and absf(quer) < 0.6:
+			m.ausweichen(1.0 if quer <= 0.05 else -1.0)
+			return
+	# die Greifarme sind draussen: da schaut man hin
+	if welt.arme.draussen() and m.position.distance_to(welt.spieler.position) < 9.0 and randf() < 0.12:
+		m.staunen(randf_range(2.0, 4.5))
+
+
+## Etwas Schlimmes passiert hier: wer nah ist, rennt weg, die anderen schauen.
+func schreck(ort: Vector3, nah := 13.0) -> void:
+	for m in liste:
+		var d: float = m.position.distance_to(ort)
+		if d < nah:
+			m.erschrick(randf_range(7.0, 13.0), randf_range(0.1, 0.7))
+		elif d < nah * 2.3 and randf() < 0.6:
+			m.staunen(randf_range(3.0, 6.0))
+
+
+## Etwas fliegt durch p: wer dort steht, wird umgerissen.
+func treffe(wer: Node3D, p: Vector3, weite: float, v: Vector3) -> void:
+	for m in liste:
+		if m == wer or m.gehalten or m.was in ["fliegt", "schwimmt"]:
+			continue
+		if m.mitte().distance_squared_to(p) < weite * weite:
+			m.schlag(Vector3(v.x, 0, v.z).limit_length(14.0) * 0.55 + Vector3.UP * 3.5, true)
+			ton("hieb", p, -9.0)
+
+
+## Jemanden vor mir, den ich treffen kann: der naechste in Richtung vor.
+func ziel(p: Vector3, vor: Vector3, weit: float, winkel: float) -> Node3D:
+	var best: Node3D = null
+	var wert := 1e9
+	for m in liste:
+		if m.gehalten or m.was == "schwimmt":
+			continue
+		var w: Vector3 = m.mitte() - p
+		var l := w.length()
+		if l > weit:
+			continue
+		var a := vor.angle_to(Vector3(w.x, 0, w.z)) if l > 0.4 else 0.0
+		if a > winkel and l > 1.0:
+			continue
+		if l + a * 2.0 < wert:
+			wert = l + a * 2.0
+			best = m
+	return best
+
+
+## Ich und die Menschen um mich: zu Fuss draengen, umrennen, mit den Armen darueber laufen, drauf landen.
+func um_mich(delta: float) -> void:
+	var sp: CharacterBody3D = welt.spieler
+	var p := sp.position
+	var tempo := Vector2(sp.velocity.x, sp.velocity.z).length()
+	var vor := Vector3(sp.velocity.x, 0, sp.velocity.z).normalized() if tempo > 0.5 else Vector3.ZERO
+	sp.ueber = false
+	sp.auf_mensch = false
+	if not visible or welt.arme.steuert():
+		return
+	var getragen: bool = sp.getragen > 0.0 or sp.hoch > 0.5
+	var voraus := 1.2 + tempo * 0.36
+	for m in liste:
+		var w: Vector3 = m.position - p
+		if absf(w.x) > 9.0 or absf(w.z) > 9.0 or absf(w.y) > 3.0 or m.gehalten:
+			continue
+		var hoehe := w.y
+		w.y = 0.0
+		var l := w.length()
+		if m.was == "liegt":
+			if l < 0.7 and absf(hoehe) < 0.5:
+				sp.auf_mensch = true        # ueber ihn drueber steigen
+			continue
+		if not m.steht():
+			continue
+		# von oben auf jemanden gesprungen
+		if l < 0.62 and sp.velocity.y < -3.0 and not sp.am_boden and hoehe < -0.4 and hoehe > -2.1:
+			m.umwerfen()
+			ton("hieb", m.mitte(), -7.0)
+			sp.velocity.y = 6.0
+			continue
+		if absf(hoehe) > 1.5:
+			continue
+		if getragen and tempo > 3.0:
+			# die Arme heben mich ueber ihn, er duckt sich
+			var laengs := w.dot(vor)
+			var quer := (w - vor * laengs).length()
+			if quer < 0.95 and laengs > -0.9 and laengs < voraus:
+				sp.ueber = true
+				if laengs > 0.0:
+					m.ducken()
+			if l < 0.6 and sp.hoch < 0.9:
+				m.schlag(vor * 5.0 + Vector3.UP * 2.0)
+			continue
+		if l < 0.6:
+			var weg := w / l if l > 0.02 else Vector3(sin(sp.blick), 0, cos(sp.blick))
+			if tempo > 5.2 and vor.dot(weg) > 0.4 and m.was != "taumelt":
+				m.schlag(vor * tempo * 0.8 + Vector3.UP)
+				ton("hieb", m.mitte(), -13.0)
+			elif not m.draengen(weg * minf(0.6 - l, 3.0 * delta)):
+				sp.move_and_collide(-weg * minf(0.6 - l, 3.0 * delta))
+
+
+func strahl(a: Vector3, b: Vector3, maske: int) -> Dictionary:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, maske))
+
+
+func ton(name: String, ort: Vector3, laut: float) -> void:
+	welt.klang.kurz(name, laut - ort.distance_to(welt.spieler.global_position) * 0.3, randf_range(0.9, 1.12))

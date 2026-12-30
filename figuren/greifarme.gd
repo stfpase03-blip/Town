@@ -7,6 +7,7 @@ extends Node3D
 const Plan := preload("res://stadt/plan.gd")
 const Netz := preload("res://bau/netz.gd")
 const Stoffe := preload("res://bau/material.gd")
+const Mensch := preload("res://figuren/mensch.gd")
 
 const LANGSAM := 8.0            # Tempo auf den Armen bei halbem Stick (m/s) ...
 const SCHNELL := 17.0           # ... und bei vollem (zu Fuss: 6,6)
@@ -16,6 +17,8 @@ const WANDWEIT := 0.78          # so weit halten sie mich von der Wand (Gesimse 
 const ZIEH_WEIT := 60.0
 const GREIF_WEIT := 6.5
 const WURF := 27.0
+const HALTER := 0              # dieser Arm haelt einen Menschen, die anderen drei laufen und klettern
+const SCHLAG_WEIT := 5.6
 const GLIEDER := 12
 const HAUS := 1                 # Kollisionsebenen, siehe stadt/stadt.gd
 const VORSPRUNG := 1 | 32
@@ -59,6 +62,11 @@ var _such_t := 0.0
 var _pack_t := 0.0
 var _wurf_t := 9.0
 var _wurf_vor := Vector3.FORWARD
+var _schlag_t := 9.0            # Zeit seit dem Schlag
+var _schlag_arm := 1
+var _schlag_wen: Node3D
+var _schlag_ort := Vector3.ZERO
+var _faust := 0                 # Faustschlag, der gleich trifft
 var _punkt := {}                # wohin ich mich ziehen wuerde
 var _zieh_t := 0.0
 var _zieh_ziel := Vector3.ZERO
@@ -216,8 +224,12 @@ func greif_knopf() -> void:
 	if traegt != null:
 		_wirf()
 	elif not _ziel.is_empty() and modus == "frei":
+		if _ziel.has("w") and not is_instance_valid(_ziel.w):
+			return
 		traegt = _ziel.w if _ziel.has("w") else welt.stadt.nimm(_ziel, welt)
 		traegt.gepackt()
+		if traegt is Mensch:
+			welt.menschen.schreck(traegt.global_position, 9.0)
 		_ziel = {}
 		_pack_t = 0.0
 		welt.klang.kurz("greif", -8.0, randf_range(0.95, 1.12))
@@ -232,6 +244,10 @@ func _suche() -> Dictionary:
 	for w in get_tree().get_nodes_in_group("wurfding"):
 		if not w.gehalten and not w.fliegt and w.global_position.distance_to(p) < GREIF_WEIT:
 			liste.append({"w": w, "ort": w.global_position})
+	# Menschen gehen vor: sie laufen ja weg
+	for m in welt.menschen.liste:
+		if m.visible and not m.gehalten and m.mitte().distance_to(p) < GREIF_WEIT:
+			liste.append({"w": m, "ort": m.mitte(), "hoch": 1.15 if m.was == "liegt" else 2.15, "vorrang": 1.5})
 	var vor: Vector3 = welt.kamera.vorwaerts()
 	var best := {}
 	var wert := 1e9
@@ -240,7 +256,7 @@ func _suche() -> Dictionary:
 		var winkel := vor.angle_to(Vector3(w.x, 0.0, w.z)) if absf(w.x) + absf(w.z) > 0.01 else 0.0
 		if winkel > 1.4 and w.length() > 2.2:
 			continue
-		var v := w.length() + winkel * 2.5
+		var v: float = w.length() + winkel * 2.5 - d.get("vorrang", 0.0)
 		if v < wert:
 			wert = v
 			best = d
@@ -256,14 +272,81 @@ func _wirf() -> void:
 	var vor: Vector3 = -welt.kamera.global_basis.z
 	vor.y = clampf(vor.y + 0.22, 0.05, 0.85)
 	vor = vor.normalized()
-	var schwer: float = d.Dinge.ARTEN[d.art].schwer
+	if modus == "klettern" and vor.dot(normale) < 0.35:
+		vor = (vor - normale * vor.dot(normale) + normale * 0.9).normalized()     # von der Wand weg, nicht hinein
+	var schwer: float = 1.45 if d is Mensch else d.Dinge.ARTEN[d.art].schwer
 	var sp: CharacterBody3D = welt.spieler
 	d.geworfen(vor * WURF / schwer + Vector3(sp.velocity.x, 0, sp.velocity.z) * 0.5)
+	if d is Mensch:
+		welt.menschen.schreck(sp.global_position, 11.0)
 	_wurf_vor = vor
 	_wurf_t = 0.0
 	if modus == "frei" and sp.tempo_jetzt < 2.0:
 		sp.blick = atan2(vor.x, vor.z)
 	welt.klang.kurz("arm", -8.0, 0.85)
+
+
+# ---------------------------------------------------------------- Schlagen
+
+## Knopf "Schlagen": mit den Armen weit und kraeftig, sonst mit den Faeusten.
+func schlag() -> void:
+	var sp: CharacterBody3D = welt.spieler
+	var p: Vector3 = sp.global_position + Vector3.UP * (0.9 + sp.hoch)
+	var vor: Vector3 = welt.kamera.vorwaerts()
+	if draussen():
+		if modus == "ziehen" or _schlag_t < 0.3:
+			return
+		_schlag_t = 0.0
+		_schlag_arm = 1 if traegt == null or traegt is Mensch else 3
+		_schlag_wen = welt.menschen.ziel(p, vor, SCHLAG_WEIT, 1.1)
+		_schlag_ort = _schlag_wen.mitte() if _schlag_wen else p + vor * 3.6
+		if modus == "frei" and sp.tempo_jetzt < 2.0:
+			var w: Vector3 = _schlag_ort - p
+			sp.blick = atan2(w.x, w.z)
+		welt.klang.kurz("arm", -9.0, 1.25)
+		return
+	if modus != "frei" or _faust > 0:
+		return
+	var wen: Node3D = welt.menschen.ziel(p, vor, 2.4, 1.3)
+	var r := vor
+	var fehlt := 0.0
+	if wen:
+		r = wen.global_position - sp.global_position
+		r.y = 0.0
+		fehlt = r.length() - 0.95
+		r = r.normalized() if r.length() > 0.05 else vor
+	_faust = sp.faust(r, fehlt)
+	if _faust > 0:
+		_schlag_t = 0.0
+		_schlag_wen = wen
+
+
+func _schlag_takt(vorher: float) -> void:
+	var sp: CharacterBody3D = welt.spieler
+	if _faust > 0:
+		if _schlag_t >= 0.15:
+			var nr := _faust
+			_faust = 0
+			var vor := Vector3(sin(sp.blick), 0, cos(sp.blick))
+			var wen: Node3D = welt.menschen.ziel(sp.global_position + Vector3.UP * 0.9, vor, 1.75, 1.0)
+			if wen:
+				wen.schlag(vor * (7.5 if nr == 3 else 4.0) + Vector3.UP * (3.0 if nr == 3 else 0.0), nr == 3)
+				welt.klang.kurz("hieb", -8.0, randf_range(0.95, 1.15))
+				welt.kamera.stoss(0.06 if nr == 3 else 0.03)
+				welt.menschen.schreck(wen.global_position, 9.0)
+		return
+	if not draussen() or vorher >= 0.1 or _schlag_t < 0.1:
+		return
+	var p: Vector3 = sp.global_position + Vector3.UP * (0.9 + sp.hoch)
+	if _schlag_wen and is_instance_valid(_schlag_wen) and not _schlag_wen.gehalten and _schlag_wen.mitte().distance_to(p) < SCHLAG_WEIT + 1.5:
+		_schlag_ort = _schlag_wen.mitte()
+		var w: Vector3 = _schlag_ort - p
+		w.y = 0.0
+		w = w.normalized() if w.length() > 0.05 else Vector3(sin(sp.blick), 0, cos(sp.blick))
+		_schlag_wen.schlag(w * 13.0 + Vector3.UP * 5.0, true)
+		welt.klang.kurz("hieb", -5.0, randf_range(0.8, 0.95))
+		welt.kamera.stoss(0.12)
+		welt.menschen.schreck(_schlag_ort, 13.0)
 
 
 func lass_los() -> void:
@@ -598,6 +681,9 @@ func takt(delta: float, stick: float) -> void:
 	aus = move_toward(aus, 1.0 if an else 0.0, delta / 0.38)
 	_sprung_t += delta
 	_wurf_t += delta
+	var schlag_alt := _schlag_t
+	_schlag_t += delta
+	_schlag_takt(schlag_alt)
 	_pack_t += delta
 	_tritt_t -= delta
 	_frei_t -= delta
@@ -653,7 +739,7 @@ func _zeige_marke() -> void:
 	var gr := 0.0
 	if not _ziel.is_empty() and traegt == null and modus == "frei" and (not _ziel.has("w") or is_instance_valid(_ziel.w)):
 		p = _ziel.w.global_position if _ziel.has("w") else _ziel.ort
-		p.y += 0.75
+		p.y += _ziel.get("hoch", 0.75)
 		gr = 0.8
 	elif modus == "ziehen":
 		p = _punkt.get("marke", _zieh_ziel)
@@ -667,6 +753,9 @@ func _zeige_marke() -> void:
 func _trage(delta: float, k: Transform3D) -> void:
 	if traegt == null or not is_instance_valid(traegt):
 		return
+	if traegt is Mensch:
+		_trage_mensch(delta, k)
+		return
 	var gr: Vector3 = traegt.Dinge.ARTEN[traegt.art].gr
 	var ziel := k * Vector3(0, 2.35 + gr.y * 0.5 + sin(_t * 2.6) * 0.05, 0.35)
 	if _pack_t < 0.12:
@@ -674,6 +763,30 @@ func _trage(delta: float, k: Transform3D) -> void:
 	var u := minf(1.0, delta * lerpf(5.0, 22.0, clampf((_pack_t - 0.12) / 0.35, 0.0, 1.0)))
 	traegt.global_position = traegt.global_position.lerp(ziel, u)
 	traegt.global_basis = Basis(traegt.global_basis.get_rotation_quaternion().slerp(k.basis.get_rotation_quaternion(), u * 0.6))
+
+
+## Ein Arm haelt den Menschen neben mir in der Luft; an der Wand aussen, weg vom Haus.
+func _trage_mensch(delta: float, k: Transform3D) -> void:
+	if _pack_t < 0.1:
+		return
+	var brust := k * Vector3(0, 1.2, 0)
+	var ziel := k * (Vector3(-1.5, 1.15, -0.95) if modus == "klettern" else Vector3(-1.55, 1.75, 0.35))
+	ziel += Vector3(sin(_t * 2.1) * 0.05, sin(_t * 2.6) * 0.06, 0)
+	# nicht in die Hauswand halten
+	var h := _strahl(brust, ziel + (ziel - brust).normalized() * 0.45)
+	if not h.is_empty():
+		ziel = h.position - (ziel - brust).normalized() * 0.45
+	var u := minf(1.0, delta * lerpf(6.0, 24.0, clampf((_pack_t - 0.1) / 0.35, 0.0, 1.0)))
+	var mitte: Vector3 = traegt.global_position + Vector3.UP * Mensch.MITTE
+	traegt.global_position = mitte.lerp(ziel, u) - Vector3.UP * Mensch.MITTE
+	traegt.rotation.y = lerp_angle(traegt.rotation.y, k.basis.get_euler().y + 0.5, u * 0.5)
+
+
+## Haelt dieser Arm gerade etwas?
+func _haelt(i: int) -> bool:
+	if traegt == null or not is_instance_valid(traegt):
+		return false
+	return i == HALTER if traegt is Mensch else i < 2
 
 
 ## Wohin soll jede Hand?
@@ -694,7 +807,7 @@ func _ziele(delta: float, k: Transform3D) -> Array:
 		var soll := k * ruhe
 		var griff := 0.3 + sin(_t * 1.6 + i * 1.7) * 0.18
 		var rasch := 9.0
-		if _greift_um and not (traegt != null and oben and rennt):
+		if _greift_um and not (_haelt(i) and rennt):
 			soll = _anker[i]
 			rasch = 60.0
 			griff = 0.95 if _zug[i] >= 1.0 and klettert else 0.25
@@ -725,7 +838,18 @@ func _ziele(delta: float, k: Transform3D) -> Array:
 			else:
 				soll = k * Vector3(links * (0.9 if oben else 0.7), 0.7 if oben else -0.2, -1.5)
 				rasch = 13.0
-		if oben and traegt != null and is_instance_valid(traegt) and modus != "ziehen":
+		if i == _schlag_arm and _schlag_t < 0.34 and _faust == 0 and draussen():
+			# zuschlagen: gerade hin, kurz durchziehen, zurueck
+			var weg := _schlag_ort - k * Vector3(0, 1.3, 0)
+			soll = _schlag_ort + weg.normalized() * (0.0 if _schlag_t < 0.1 else 0.7) if _schlag_t < 0.2 else soll
+			rasch = 55.0 if _schlag_t < 0.2 else 16.0
+			griff = 1.0
+		elif traegt is Mensch and _haelt(i):
+			var m: Vector3 = traegt.global_position + Vector3.UP * (Mensch.MITTE + 0.18)
+			soll = m + (k * Vector3(0, 1.3, -0.1) - m).normalized() * 0.2
+			rasch = 40.0
+			griff = 0.2 if _pack_t < 0.1 else 0.62
+		elif _haelt(i) and modus != "ziehen":
 			var gr: Vector3 = traegt.Dinge.ARTEN[traegt.art].gr
 			var g: Transform3D = traegt.global_transform
 			var x := g.basis.x.normalized() * signf(g.basis.x.dot(k.basis.x) + 0.001)
@@ -852,10 +976,10 @@ func _arm(i: int, delta: float, k: Transform3D, soll: Vector3) -> void:
 		_glieder.set_instance_transform(i * GLIEDER + j, Transform3D(basis_, vorher))
 		vorher = q
 	# Hand: beim Greifen in die Wand oder den Boden hinein, sonst in Armrichtung
-	if _greift_um and _zug[i] >= 1.0:
+	if _greift_um and _zug[i] >= 1.0 and not _haelt(i):
 		richt = richt.lerp(-normale if modus == "klettern" else Vector3.DOWN, 0.75).normalized()
-	elif traegt != null and oben and is_instance_valid(traegt):
-		richt = richt.lerp((traegt.global_position - b).normalized(), 0.8).normalized()
+	elif _haelt(i):
+		richt = richt.lerp((traegt.global_position + Vector3.UP * (Mensch.MITTE if traegt is Mensch else 0.0) - b).normalized(), 0.8).normalized()
 	var x2 := hilf.cross(richt)
 	if x2.length_squared() < 0.001:
 		x2 = Vector3.RIGHT.cross(richt)

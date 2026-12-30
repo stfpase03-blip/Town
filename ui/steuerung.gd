@@ -3,7 +3,7 @@ extends Control
 const Kreise := preload("res://ui/kreise.gd")
 ## Touch-Steuerung: links ein Stick (laufen), rechts wischen zum Umsehen.
 ## Knoepfe: Sprung, Arme (aus- und einfahren), Greifen/Werfen, Ziehen.
-## (Am Rechner zum Testen: WASD, Leertaste, Umschalt, Q = Arme, E = Greifen, F = Ziehen.)
+## (Am Rechner zum Testen: WASD, Leertaste, Umschalt, Q = Arme, E = Greifen, F = Ziehen, R = Schlagen.)
 
 const TOT := 0.12
 
@@ -82,6 +82,7 @@ func _liste() -> Array:
 	var aus: Array = []
 	aus.append({"name": "sprung", "text": "Sprung", "ort": _ecke(-90, -90), "r": 54.0 * groesse})
 	aus.append({"name": "arme", "text": "Arme", "ort": _ecke(-78, -212), "r": 44.0 * groesse, "an": _arme})
+	aus.append({"name": "schlagen", "text": "Schlagen", "ort": _ecke(-300, -108), "r": 44.0 * groesse})
 	aus.append({"name": "probe", "text": "Stopp" if probe_an else "Probe", "ort": Vector2(_rand.x + 48.0, 62.0), "r": 34.0, "an": probe_an})
 	if _arme:
 		aus.append({"name": "ziehen", "text": "Ziehen", "ort": _ecke(-188, -168), "r": 46.0 * groesse, "matt": not _zieh})
@@ -107,6 +108,7 @@ func _input(ev: InputEvent) -> void:
 			KEY_Q: gedrueckt["arme"] = true
 			KEY_E: gedrueckt["greifen"] = true
 			KEY_F: gedrueckt["ziehen"] = true
+			KEY_R: gedrueckt["schlagen"] = true
 	if ev is InputEventScreenTouch:
 		var p: Vector2 = ev.position
 		if ev.pressed:

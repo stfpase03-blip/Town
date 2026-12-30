@@ -63,6 +63,7 @@ func _process(_d: float) -> bool:
 	if rng.randf() < 0.08: st.gehalten.erase("sprung")
 	if rng.randf() < 0.006: st.gedrueckt["ziehen"] = true
 	if rng.randf() < 0.012: st.gedrueckt["greifen"] = true
+	if rng.randf() < 0.015: st.gedrueckt["schlagen"] = true
 	if rng.randf() < 0.0008 or (not spiel.arme.an and rng.randf() < 0.01): st.gedrueckt["arme"] = true
 	modi[spiel.arme.modus] = modi.get(spiel.arme.modus, 0) + 1
 	var p: Vector3 = s.position

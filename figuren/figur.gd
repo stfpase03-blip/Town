@@ -11,6 +11,7 @@ static var _szenen := {}     # geladen bleiben, sonst wird die Datei jedes Mal n
 static var _shader: Shader
 
 var anim: AnimationPlayer
+var koerper: ShaderMaterial
 var jetzt := ""
 var _art := "mann"
 var _modell: Node3D
@@ -74,6 +75,7 @@ func _aufbau(s: Dictionary) -> void:
 			mat.set_shader_parameter("schuhe", Color.html(s.get("schuhe", "#3a2a20")))
 			mat.set_shader_parameter("kurz", 1.0 if s.get("kurz", true) else 0.0)
 			mi.set_surface_override_material(0, mat)
+			koerper = mat
 		elif n.begins_with("Haar_") or n == "Bart" or n == "Brauen":
 			mi.visible = n == "Brauen" or n == haar or (n == "Bart" and s.get("bart", false))
 			if mi.visible:
@@ -90,6 +92,11 @@ func _aufbau(s: Dictionary) -> void:
 		sk.add_child(fuesse)
 	spiele("stehen")
 	anim.seek(randf() * 2.0, true)
+
+
+func kleide(hemd: String, hose: String) -> void:
+	koerper.set_shader_parameter("hemd", Color.html(hemd))
+	koerper.set_shader_parameter("hose", Color.html(hose))
 
 
 ## Zusatzbewegungen (Schlaege, Treffer, Hinfallen) bei Bedarf dazuladen.

@@ -417,6 +417,9 @@ static func _stand(n: RefCounted, stoff: Color, nr: int, rng: RandomNumberGenera
 	n.fest_duenn(Vector3(0, 1.15, 0.0), Vector3(3.3, 2.3, 1.9))
 	n.fest_dach([Vector3(-1.9, 2.3, 1.25), Vector3(1.9, 2.3, 1.25), Vector3(-1.9, 2.85, -1.05), Vector3(1.9, 2.85, -1.05),
 			Vector3(-1.9, 2.2, 1.25), Vector3(1.9, 2.2, 1.25), Vector3(-1.9, 2.75, -1.05), Vector3(1.9, 2.75, -1.05)])
+	n.platz("verkauf", Vector3(0.2, 0, -0.55))
+	n.platz("kunde", Vector3(-0.8, 0, 1.75), PI)
+	n.platz("kunde", Vector3(0.7, 0, 1.75), PI)
 	# Ware in flachen Kisten
 	for i in 4:
 		var x := -1.2 + i * 0.8

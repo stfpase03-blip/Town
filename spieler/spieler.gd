@@ -14,6 +14,11 @@ var _los_v := 0.0           # Tempo beim Loslassen
 var _neige := 0.0
 var _form: CollisionShape3D
 var arme: Node3D            # die Greifarme
+var ueber := false          # Menschen im Weg: die Arme heben mich hoeher (figuren/menschen.gd)
+var auf_mensch := false     # ich steige ueber einen Liegenden
+var _schlag_t := 0.0
+var _schlag_nr := 0
+var _ran := Vector3.ZERO    # Schritt nach vorn beim Zuschlagen
 var getragen := 0.0         # > 0: die Arme tragen mich in diesem Tempo
 var decke := INF            # Hoehe der Decke ueber mir (Bruecke), sonst INF
 var hoch := 0.0             # so hoch heben sie mich
@@ -90,6 +95,8 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		tempo = lerpf(0.7, 1.6, m / 0.4) if m < 0.4 else (lerpf(1.6, 3.6, (m - 0.4) / 0.38) if m < 0.78 else lerpf(3.6, 6.6, clampf((m - 0.78) / 0.2, 0.0, 1.0)))
 	if getragen > 0.0 and m > 0.0:
 		tempo = getragen
+	if _schlag_t > 0.0 and getragen <= 0.0:
+		tempo *= 0.25
 	if position.y + hoch < Plan.WASSER_Y - 0.4 and Plan.im_nassen(position.x):
 		tempo *= 0.45       # durchs Wasser waten
 	# Das Tempo wirkt immer dorthin, wohin die Figur schaut - so gleitet sie nie seitwaerts.
@@ -174,6 +181,12 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		else:
 			collision_mask |= 16
 			_raus = Vector3.INF
+	if _ran != Vector3.ZERO:
+		var teil := _ran.limit_length(10.0 * delta)
+		_ran -= teil
+		move_and_collide(teil)
+		if _ran.length_squared() < 0.0001:
+			_ran = Vector3.ZERO
 	var war_oben := not am_boden
 	move_and_slide()
 	# kleine Stufen hochsteigen (Bordsteine): nur wenn ich wirklich dagegenlaufe
@@ -203,10 +216,13 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	tempo_jetzt = v
 	figur.rotation.y = blick
 	var platz := _platz_oben() if kraft else 9.0
-	var soll_hoch := minf(1.15, platz) if getragen > 0.0 and v > 3.0 else 0.0
+	var soll_hoch := minf(1.85 if ueber else 1.15, platz) if getragen > 0.0 and v > 3.0 else (0.24 if auf_mensch and am_boden else 0.0)
 	hoch = move_toward(hoch, soll_hoch, delta * (9.0 if soll_hoch < hoch and getragen > 0.0 else 5.0))
 	figur.position.y = hoch
-	if not am_boden and kraft and velocity.length() > 9.0:
+	_schlag_t -= delta
+	if _schlag_t > 0.0 and am_boden and hoch < 0.3:
+		pass                 # der Faustschlag laeuft gerade
+	elif not am_boden and kraft and velocity.length() > 9.0:
 		figur.zustand("x/fliegt")
 	elif not am_boden and (velocity.y > 1.0 or velocity.y < -4.0):
 		figur.zustand("springen")
@@ -214,6 +230,18 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		figur.zustand("x/getragen", 0.6 + v * 0.07)
 	else:
 		figur.laufe(v)
+
+
+## Faustschlag (Arme eingefahren): links, rechts, Haken. Zurueck: ging er los?
+func faust(richtung: Vector3, naeher := 0.0) -> int:
+	if _schlag_t > 0.12 or not am_boden:
+		return 0
+	_schlag_nr = _schlag_nr % 3 + 1 if _schlag_t > -0.6 else 1
+	_schlag_t = [0.40, 0.44, 0.56][_schlag_nr - 1] / 1.15
+	blick = atan2(richtung.x, richtung.z)
+	_ran = richtung * clampf(naeher, 0.0, 1.3)
+	figur.einmal("schlag%d" % _schlag_nr, 1.15)
+	return _schlag_nr
 
 
 ## So hoch duerfen mich die Arme heben, ohne dass Kopf und Arme in einer Decke stecken (Bruecken).
