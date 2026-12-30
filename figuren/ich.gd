@@ -1,6 +1,6 @@
 extends RefCounted
-## Die eigene Figur (Aufgabe 4): die Spielfigur mit ihrer Kleidung, dazu Schminke, Locken und
-## das Geraet am Ruecken (tools/figur/bauen.py -> modelle/figuren/kopf.glb und kopf_haut.jpg).
+## Die eigene Figur (Aufgabe 4): die Spielfigur mit ihrer Kleidung, dazu sein eigener Kopf,
+## Turnschuhe und das Geraet am Ruecken (tools/figur/bauen.py -> modelle/figuren/kopf.glb).
 
 const Figur := preload("res://figuren/figur.gd")
 const ICH := {"frau": false, "haar": "", "haarfarbe": "#2a1a10", "bart": false,
@@ -15,16 +15,18 @@ static func baue() -> Node3D:
 		if mat is ShaderMaterial:
 			# eigener Shader: Kleidung mit geraden Raendern
 			mat.shader = load("res://shader/ich.gdshader")
-			mat.set_shader_parameter("haut", load("res://modelle/figuren/kopf_haut.jpg"))
+			mat.set_shader_parameter("hautton", Color.html("#dab6cc"))   # wie der Hals
 			mi.mesh = _mit_ruhelage(mi.mesh)
+		else:
+			mi.visible = false   # alte Augen und Brauen
 	var kopf: Node3D = (load("res://modelle/figuren/kopf.glb") as PackedScene).instantiate()
 	for mi in kopf.find_children("*", "MeshInstance3D", true, false):
 		mi.get_parent().remove_child(mi)
 		mi.owner = null
 		sk.add_child(mi)
 		mi.skeleton = NodePath("..")
-		if mi.name == "Haare":
-			# ohne Glanzlicht, sonst leuchten die Spitzen weiss
+		if mi.name == "Kopf":
+			# matt, ohne Glanzlicht
 			var haar: BaseMaterial3D = mi.mesh.surface_get_material(0).duplicate()
 			haar.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			mi.set_surface_override_material(0, haar)

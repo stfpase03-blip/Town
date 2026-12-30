@@ -14,11 +14,11 @@ Regeln stehen in `CLAUDE.md`. Immer nur eine Aufgabe, nach „weiter“ die näc
 ## 4 Meine Figur
 Bilder sind gezeigt, wartet auf sein Urteil. Die Figur ist noch nicht im Spiel.
 - [ ] Körper etwa 1,70 m, schlank, normale Proportionen.
-- Grafik und Körperform wie die alte Spielfigur (kantig). Haare braun, genau nach seinen zwei Vorbild-Blättern (Mittelscheitel, gewellte Strähnen mit Spitzen, Ohren frei, Muster oben schräg nach hinten); bewegen sich mit (kommt beim Einbau).
-- Gesicht: Clown-Schminke mit Aura, ernst, ruhig, unheimlich; matt, verwischt, abgerieben. Schwarze verwaschene Ringe um die Augen wie Augenringe, rote Schminke am Mund. Kein Stern, keine Träne, keine Nase.
+- Körperform wie die alte Spielfigur. Kopf mit Haaren: SEIN eigenes 3D-Modell (`tools/figur/kopf_original.glb`), Schminke bearbeitet mit `schminke.js`/`los.js` (Mund gerade, Ränder verwischt, → `kopf_schminke.glb`), mehr Tiefe (1,28) und aufgesetzt in `kopf.py`. Haare bewegen sich mit (kommt beim Einbau).
+- Gesicht (seine erste Beschreibung, jetzt gilt sein Kopfmodell): Clown-Schminke mit Aura, ernst, ruhig, unheimlich; matt, verwischt, abgerieben. Schwarze verwaschene Ringe um die Augen wie Augenringe, rote Schminke am Mund. Kein Stern, keine Träne, keine Nase.
 - Rücken: kleines rundes Gerät aus dunklem Metall, eingebaut, saubere Öffnung in der Jacke.
 - Kleidung (seine letzte Ansage, ersetzt Jacke und Jogginghose): die der alten Spielfigur 1:1, T-Shirt bordeauxrot, Hose schwarz, weiße Turnschuhe (aus `kopf.glb`), gerade Ränder mit Saum (`shader/ich.gdshader`).
-- Bauen: `tools/figur/bauen.py` → `modelle/figuren/kopf.glb` + `kopf_haut.jpg`; Figur: `figuren/ich.gd`; Bilder: `tools/figur_spiel.gd`.
+- Bauen: `tools/figur/bauen.py` → `modelle/figuren/kopf.glb`; Figur: `figuren/ich.gd`; Bilder: `tools/figur_spiel.gd`.
 
 ## 5 Greifarme
 - [ ] Die Roboterarme kommen aus dem runden Gerät und fahren wieder ein. Schnell laufen, Hochhäuser hochklettern, weit springen, Dinge packen und werfen. Muss sich richtig gut anfühlen.

@@ -28,8 +28,9 @@ void vertex() {
 }
 
 void fragment() {
-	if (ort.y < 0.085) {
-		discard;   // Fuesse stecken in den Schuhen
+	// Fuesse stecken in den Schuhen, Kopf und Hals kommen aus kopf.glb
+	if (ort.y < 0.085 || ort.y > 1.590 || (ort.y > 1.555 && length(vec2(ort.x, ort.z + 0.035)) < 0.074)) {
+		discard;
 	}
 	float h = hemd_rand(ort);
 	float g = hose_rand(ort);
