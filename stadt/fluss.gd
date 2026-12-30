@@ -160,6 +160,11 @@ static func _treppe(n: RefCounted, x0: float, x1: float, z_oben: float, y_oben: 
 	var kipp := atan2(weg.y, weg.x)
 	n.fest_rampe((a + b) * 0.5 - Vector3(-sin(kipp), cos(kipp), 0) * 0.25, Vector3(weg.length() + 0.1, 0.5, x1 - x0), kipp)
 	n.basis = alt
+	# auch von der Seite fest: ein Keil unter den Stufen
+	var keil := y_oben - 0.06
+	var ende := z_oben + lauf * (keil - y_unten) / (y_oben - y_unten) - 0.06
+	n.fest_dach([Vector3(x0, keil, z_oben), Vector3(x1, keil, z_oben), Vector3(x0, y_unten, ende), Vector3(x1, y_unten, ende),
+			Vector3(x0, fuss, z_oben), Vector3(x1, fuss, z_oben), Vector3(x0, fuss, ende), Vector3(x1, fuss, ende)])
 	return z_oben + lauf
 
 

@@ -41,7 +41,8 @@ static func bank(n: RefCounted, x: float, z := -1.3) -> void:
 	for dx in [-0.8, 0.8]:
 		_k(k, Vector3(x + dx, Y + 0.23, z), Vector3(0.07, 0.46, 0.5), EISEN, Netz.GLATT, Netz.METALL)
 		_k(k, Vector3(x + dx, Y + 0.7, z - 0.31), Vector3(0.06, 0.55, 0.05), EISEN, Netz.GLATT, Netz.METALL)
-	n.fest_duenn(Vector3(x, Y + 0.45, z - 0.08), Vector3(1.85, 0.9, 0.6))
+	n.fest_duenn(Vector3(x, Y + 0.24, z), Vector3(1.85, 0.48, 0.56))
+	n.fest_duenn(Vector3(x, Y + 0.5, z - 0.3), Vector3(1.85, 1.0, 0.1))
 
 
 static func haltestelle(n: RefCounted, x: float, name: String) -> void:

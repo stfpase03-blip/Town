@@ -20,15 +20,19 @@ var hoch := 0.0             # so hoch heben sie mich
 var tempo_vor := 0.0        # Tempo vor einem Aufprall
 var _frei_ort := Vector3.INF   # hier war zuletzt sicher Platz
 var _drin := 0                 # so viele Schritte stecke ich schon in etwas Festem
+var _schmal := CapsuleShape3D.new()     # etwas schlanker als ich: fuer die Frage, ob hier Platz ist
+var _raus := Vector3.INF       # dorthin gleite ich aus etwas Niedrigem heraus
 var _seite := 1.0           # an welcher Seite an Masten vorbei
 
 
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 8 | 16 | 64   # Ebenen siehe stadt/stadt.gd
-	floor_max_angle = deg_to_rad(52)
+	floor_max_angle = deg_to_rad(62)     # die Daecher der Altstadt haben bis 54 Grad
 	floor_snap_length = 0.35
 	_form = CollisionShape3D.new()
+	_schmal.radius = 0.25
+	_schmal.height = 1.4
 	var c := CapsuleShape3D.new()
 	c.radius = 0.32
 	c.height = 1.72
@@ -41,18 +45,40 @@ func _ready() -> void:
 
 ## Sicherheitsnetz: steckt die Mitte der Figur kurz in einem Haus, geht es zurueck an die letzte freie Stelle.
 func befreien() -> void:
+	var raum := get_world_3d().direct_space_state
 	var frage := PhysicsPointQueryParameters3D.new()
 	frage.position = global_position + Vector3.UP * 0.9
 	frage.collision_mask = 1
-	if get_world_3d().direct_space_state.intersect_point(frage, 1).is_empty():
+	if raum.intersect_point(frage, 1).is_empty():
 		_drin = 0
-		_frei_ort = global_position
+		# nur merken, wenn der ganze Koerper Platz hat
+		if _hat_platz(global_position):
+			_frei_ort = global_position
 		return
 	_drin += 1
-	if _drin >= 9 and _frei_ort.is_finite() and _frei_ort.distance_to(global_position) < 12.0:
-		_drin = 0
+	if _drin < 9:
+		return
+	_drin = 0
+	if _frei_ort.is_finite() and _frei_ort.distance_to(global_position) < 12.0 and _hat_platz(_frei_ort):
 		global_position = _frei_ort
 		arme.loslassen()
+		return
+	for ring in [0.6, 1.2, 2.0, 3.0, 4.5, 6.0, 8.0]:
+		for i in 12:
+			var w := TAU * i / 12.0
+			var p := global_position + Vector3(sin(w), 0, cos(w)) * float(ring)
+			if _hat_platz(p):
+				global_position = p
+				arme.loslassen()
+				return
+
+
+func _hat_platz(p: Vector3) -> bool:
+	var frage := PhysicsShapeQueryParameters3D.new()
+	frage.shape = _schmal
+	frage.transform = Transform3D(Basis(), p + Vector3.UP * 0.92)
+	frage.collision_mask = 1 | 8
+	return get_world_3d().direct_space_state.intersect_shape(frage, 1).is_empty()
 
 
 ## richtung: gewuenschte Bewegung in Weltkoordinaten, Laenge 0..1 = wie weit der Stick ausgelenkt ist
@@ -118,7 +144,8 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		velocity.y = 10.5 if kraft else 6.2
 		if kraft:
 			if m > 0.3:
-				waag = Vector3(sin(blick), 0, cos(blick)) * maxf(neu * 1.2, 9.0)
+				# mit Obergrenze: sonst wird man bei gehaltener Taste an Schraegen immer schneller
+				waag = Vector3(sin(blick), 0, cos(blick)) * clampf(neu * 1.2, 9.0, 24.0)
 				velocity.x = waag.x
 				velocity.z = waag.z
 			arme.abgesprungen()
@@ -129,16 +156,24 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		velocity.y = maxf(velocity.y, -6.0 - arme.boden_abstand() * 5.5)
 	if getragen > 0.0 and neu > 4.0 and am_boden:
 		var weiche := _ausweichen(neu)
-		velocity.x += weiche.x
-		velocity.z += weiche.z
+		# nur die Richtung aendern: sonst wird man an langen Zaeunen immer schneller
+		var neu_v := Vector2(velocity.x + weiche.x, velocity.z + weiche.z).limit_length(neu)
+		velocity.x = neu_v.x
+		velocity.z = neu_v.y
 	var waagrecht := Vector3(velocity.x, 0, velocity.z) * delta
 	tempo_vor = neu
 	# Niedriges (Baenke, Tonnen, Zaeune) stoert nicht, solange mich die Arme darueber tragen
-	var frei_oben := hoch > 0.5 or (kraft and not am_boden)
+	# - beim Fallen aber schon: dann lande ich obendrauf
+	var frei_oben := hoch > 0.5 or (kraft and not am_boden and not (velocity.y < 0.0 and _unter_mir()))
 	if frei_oben:
 		collision_mask &= ~16
-	elif not collision_mask & 16 and not _steckt():
-		collision_mask |= 16
+		_raus = Vector3.INF
+	elif not collision_mask & 16:
+		if _steckt(position):
+			_heraus(delta)
+		else:
+			collision_mask |= 16
+			_raus = Vector3.INF
 	var war_oben := not am_boden
 	move_and_slide()
 	# kleine Stufen hochsteigen (Bordsteine): nur wenn ich wirklich dagegenlaufe
@@ -181,7 +216,6 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		figur.laufe(v)
 
 
-## Steckt die Figur noch in etwas Niedrigem? (Dann bleibt es durchlaessig, bis sie draussen ist.)
 ## So hoch duerfen mich die Arme heben, ohne dass Kopf und Arme in einer Decke stecken (Bruecken).
 func _platz_oben() -> float:
 	var raum := get_world_3d().direct_space_state
@@ -197,11 +231,43 @@ func _platz_oben() -> float:
 	return clampf(frei - 2.05, 0.0, 9.0)
 
 
-func _steckt() -> bool:
+## Liegt etwas Niedriges unter meinen Fuessen?
+func _unter_mir() -> bool:
+	var p := position + Vector3.UP * 0.1
+	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - Vector3.UP * 1.1, 16)).is_empty()
+
+
+## Ich habe mitten in einer Bank oder Kiste angehalten: obendrauf stellen, oder (kein Platz) daneben.
+func _heraus(delta: float) -> void:
+	if not _raus.is_finite():
+		var oben := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(position + Vector3.UP * 1.9, position, 16))
+		if not oben.is_empty():
+			var auf := Vector3(position.x, oben.position.y + 0.03, position.z)
+			if not _steckt(auf, 1 | 8 | 16):
+				hoch -= auf.y - position.y        # die Figur selbst springt dabei nicht, sie steigt weich hinauf
+				position = auf
+				return
+		for ring in [0.4, 0.8, 1.2, 1.7, 2.3, 3.0]:
+			for i in 12:
+				var w := blick + TAU * i / 12.0
+				var p := position + Vector3(sin(w), 0, cos(w)) * float(ring)
+				if not _steckt(p, 1 | 8 | 16) and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(position + Vector3.UP * 0.9, p + Vector3.UP * 0.9, 1 | 8)).is_empty():
+					_raus = p
+					break
+			if _raus.is_finite():
+				break
+	if _raus.is_finite():
+		var ziel := Vector3(_raus.x, position.y, _raus.z)
+		position = position.move_toward(ziel, delta * 7.0)
+		if position.distance_to(ziel) < 0.01:
+			_raus = Vector3.INF
+
+
+func _steckt(p: Vector3, maske := 16) -> bool:
 	var frage := PhysicsShapeQueryParameters3D.new()
 	frage.shape = _form.shape
-	frage.transform = _form.global_transform
-	frage.collision_mask = 16
+	frage.transform = Transform3D(Basis(), p + _form.position + Vector3.UP * 0.02)
+	frage.collision_mask = maske
 	return not get_world_3d().direct_space_state.intersect_shape(frage, 1).is_empty()
 
 

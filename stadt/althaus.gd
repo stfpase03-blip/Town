@@ -242,6 +242,7 @@ static func _dach(n: RefCounted, w: float, D: float, trauf: float, vorn: float, 
 			n.rolle(Vector3(m, trauf + hoch * 0.72, vorn + 0.02), 0.28, 0.28, 0.07, WEISS, Netz.GLATT, Netz.MATT, 10, Basis(Vector3.RIGHT, PI * 0.5))
 		# Schornstein
 		_k(n, w * 0.72, w * 0.72 + 0.6, trauf + 0.3, first + 0.5, -D * 0.6, -D * 0.6 + 0.6, Color(0.5, 0.27, 0.2), Netz.ZIEGEL)
+		n.fest_kiste(Vector3(w * 0.72 + 0.3, (trauf + first) * 0.5 + 0.4, -D * 0.6 + 0.3), Vector3(0.6, first - trauf + 0.2, 0.6))
 	else:
 		# Traufe zur Gasse, mit Gauben
 		var first := trauf + D * rng.randf_range(0.48, 0.58)
@@ -292,8 +293,10 @@ static func _dach(n: RefCounted, w: float, D: float, trauf: float, vorn: float, 
 				else:
 					n.platte(eh, ev, gv, gh, dach, Netz.DACH)
 			n.platte(Vector3(x - 0.75, gy + 1.42, gz + 0.02), Vector3(x + 0.75, gy + 1.42, gz + 0.02), Vector3(x, gy + 2.05, gz + 0.02), Vector3(x, gy + 2.05, gz + 0.02), farbe, wand)
-			n.fest_huelle(Vector3(x, gy + 0.9, gz - tief * 0.5), Vector3(1.6, 2.2, tief))
+			n.fest_dach([Vector3(x - 0.7, gy - 0.2, gz), Vector3(x + 0.7, gy - 0.2, gz), Vector3(x - 0.9, gy + 1.38, gz + 0.25), Vector3(x + 0.9, gy + 1.38, gz + 0.25),
+					Vector3(x - 0.9, gy + 1.38, gz - tief), Vector3(x + 0.9, gy + 1.38, gz - tief), gv, gh])
 		_k(n, w * 0.2, w * 0.2 + 0.65, trauf + 1.0, first + 0.8, zm - 0.9, zm - 0.3, Color(0.5, 0.27, 0.2), Netz.ZIEGEL)
+		n.fest_kiste(Vector3(w * 0.2 + 0.325, (trauf + first) * 0.5 + 0.9, zm - 0.6), Vector3(0.65, first - trauf - 0.2, 0.6))
 
 
 ## Erdgeschoss: Tuer, Laden oder Fenster, Zunftschild, Laterne, Dinge vor dem Haus.

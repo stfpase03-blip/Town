@@ -165,6 +165,7 @@ static func _haus(n: RefCounted, x0: float, x1: float, v: float, h: float, farbe
 			n.platte(lh, lv, fv, fh, dach, Netz.DACH)
 	# Schornstein
 	_k(n, x1 - 1.6, x1 - 1.0, traufe, traufe + 2.6, mz - 1.5, mz - 0.9, Color(0.5, 0.25, 0.2), Netz.ZIEGEL)
+	n.fest_kiste(Vector3(x1 - 1.3, traufe + 1.3, mz - 1.2), Vector3(0.6, 2.6, 0.6))
 	# Tuer
 	var tx := x0 + (x1 - x0) * 0.3
 	# Rahmen aus drei Leisten, die Tuer sitzt dahinter: hinter ihr liegt nur die Hauswand (nichts flimmert)
@@ -200,6 +201,7 @@ static func _haus(n: RefCounted, x0: float, x1: float, v: float, h: float, farbe
 		n.fest_kiste(Vector3(tx, (Y + y1) * 0.5, v + 1.74 + i * 0.28), Vector3(1.6, y1 - Y, 0.28))
 	for x in [tx - 1.4, tx + 1.4]:
 		_k(n, x - 0.07, x + 0.07, boden, boden + 2.55, v + 1.4, v + 1.54, WEISS)
+		n.fest_duenn(Vector3(x, boden + 1.27, v + 1.47), Vector3(0.14, 2.55, 0.14))
 		_k(k, x - 0.03, x + 0.03, boden + 0.85, boden + 0.92, v + 0.05, v + 1.45, WEISS)
 	_k(n, tx - 1.7, tx + 1.7, boden + 2.55, boden + 2.72, v, v + 1.75, dach, Netz.DACH)
 
@@ -231,6 +233,8 @@ static func _garten(n: RefCounted, L: float, T: float, haus_ende: float, rng: Ra
 		_k(k, t.x + d - 0.25, t.x + d + 0.25, Y + 0.42, Y + 0.48, t.z - 0.25, t.z + 0.25, ZAUN_HOLZ, Netz.BRETTER)
 		_k(k, t.x + d + signf(d) * 0.2, t.x + d + signf(d) * 0.26, Y + 0.48, Y + 1.0, t.z - 0.25, t.z + 0.25, ZAUN_HOLZ, Netz.BRETTER)
 		_k(k, t.x + d - 0.2, t.x + d + 0.2, Y, Y + 0.42, t.z - 0.03, t.z + 0.03, ZAUN_HOLZ)
+		n.fest_duenn(Vector3(t.x + d, Y + 0.24, t.z), Vector3(0.5, 0.48, 0.5))
+		n.fest_duenn(Vector3(t.x + d + signf(d) * 0.23, Y + 0.5, t.z), Vector3(0.08, 1.0, 0.5))
 	if rng.randf() < 0.6:
 		# Waescheleine
 		var z := mitte + 1.5

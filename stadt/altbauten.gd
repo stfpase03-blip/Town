@@ -401,7 +401,6 @@ static func _stand(n: RefCounted, stoff: Color, nr: int, rng: RandomNumberGenera
 			_k(k, x - 0.05, x + 0.05, 0, 2.3 if z > 0.0 else 2.75, z - 0.05, z + 0.05, holz, Netz.BRETTER)
 	_k(n, -1.7, 1.7, 0.8, 0.9, -0.1, 0.95, holz, Netz.BRETTER)
 	_k(n, -1.65, 1.65, 0.05, 0.8, 0.8, 0.88, holz.darkened(0.15), Netz.BRETTER)
-	n.fest_duenn(Vector3(0, 0.45, 0.4), Vector3(3.4, 0.9, 1.1))
 	# gestreiftes Dach, von oben und unten zu sehen
 	for i in 8:
 		var x0 := -1.9 + i * 0.475
@@ -414,7 +413,10 @@ static func _stand(n: RefCounted, stoff: Color, nr: int, rng: RandomNumberGenera
 		var t := Vector3(0, -0.04, 0)
 		n.platte(d + t, c + t, b + t, a + t, f.darkened(0.2), Netz.STOFF)
 		k.platte(a + Vector3(0, -0.28, 0.01), b + Vector3(0, -0.28, 0.01), b + Vector3(0, 0, 0.01), a + Vector3(0, 0, 0.01), f, Netz.STOFF)
-	n.fest_huelle(Vector3(0, 2.6, 0.1), Vector3(3.8, 0.5, 2.3))
+	# ringsum fest, auch fuer die Arme (Ebene 8); aufs Stoffdach kann man sich stellen
+	n.fest_duenn(Vector3(0, 1.15, 0.0), Vector3(3.3, 2.3, 1.9))
+	n.fest_dach([Vector3(-1.9, 2.3, 1.25), Vector3(1.9, 2.3, 1.25), Vector3(-1.9, 2.85, -1.05), Vector3(1.9, 2.85, -1.05),
+			Vector3(-1.9, 2.2, 1.25), Vector3(1.9, 2.2, 1.25), Vector3(-1.9, 2.75, -1.05), Vector3(1.9, 2.75, -1.05)])
 	# Ware in flachen Kisten
 	for i in 4:
 		var x := -1.2 + i * 0.8
@@ -431,7 +433,8 @@ static func ziehbrunnen(n: RefCounted, p: Vector3) -> void:
 	var holz := Color(0.4, 0.28, 0.18)
 	n.rolle(p, 0.95, 0.9, 0.85, STEIN, Netz.STEINE, Netz.MATT, 10)
 	n.rolle(p + Vector3(0, 0.85, 0), 0.72, 0.72, 0.03, Color(0.06, 0.08, 0.09), Netz.GLATT, Netz.MATT, 10)
-	n.fest_duenn(p + Vector3(0, 0.45, 0), Vector3(1.6, 0.9, 1.6))
+	n.fest_duenn(p + Vector3(0, 1.1, 0), Vector3(1.75, 2.2, 1.6))
+	n.fest_dach([p + Vector3(-1.2, 2.15, 0.85), p + Vector3(1.2, 2.15, 0.85), p + Vector3(-1.2, 2.15, -0.85), p + Vector3(1.2, 2.15, -0.85), p + Vector3(-1.2, 2.85, 0), p + Vector3(1.2, 2.85, 0)])
 	for s in [-1.0, 1.0]:
 		_k(n, p.x + s * 0.85 - 0.07, p.x + s * 0.85 + 0.07, 0.5, 2.3, p.z - 0.07, p.z + 0.07, holz, Netz.BRETTER)
 	n.schlauch([p + Vector3(-0.9, 1.75, 0), p + Vector3(0.9, 1.75, 0)], 0.07, holz)
