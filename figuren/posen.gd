@@ -4,6 +4,7 @@ extends RefCounted
 
 const LOKO := ["stehen", "gehen", "laufen", "sprinten"]
 
+static var _kampf := {}   # Koerper -> urspruengliche Ruhehaltung (breiter Stand)
 static var _cache := {}   # "mann"/"frau" -> {lib, v: [Tempo je Stufe], lang: [Dauer]}
 
 
@@ -18,12 +19,12 @@ static func hole(art: String, modell: Node3D) -> Dictionary:
 		basis = (k as Node3D).transform.basis * basis
 		k = k.get_parent()
 	var zu_sk := basis.orthonormalized().inverse()      # Figur-Richtung -> Skelett
-	for name in ["stehen", "reden", "arme_verschraenkt", "telefonieren"]:
-		_entspannt(sk, anim.get_animation(name), zu_sk)
+	ruhig(art, modell)
+	var kampf: Animation = _kampf[art]                  # breiter Stand, Grundlage der Schlaege
 	var lib := AnimationLibrary.new()
 	var tempo: Array = [0.0]
 	var lang: Array = [anim.get_animation("stehen").length]
-	var grund_hoehe := _fuss_hoehe(sk, anim.get_animation("stehen"), 0.0, zu_sk)
+	var grund_hoehe := _fuss_hoehe(sk, kampf, 0.0, zu_sk)
 	for i in LOKO.size():
 		var a: Animation = anim.get_animation(LOKO[i])
 		var versatz := 0.0
@@ -37,7 +38,7 @@ static func hole(art: String, modell: Node3D) -> Dictionary:
 		if i > 0:
 			_erde(sk, n, grund_hoehe, zu_sk, 1.0 if i == 1 else 0.85)
 		lib.add_animation("g_" + LOKO[i], n)
-	var grund := anim.get_animation("stehen")
+	var grund := kampf
 	var faust := anim.get_animation("fahren")
 	var pfad := ""
 	for t in grund.get_track_count():
@@ -52,40 +53,113 @@ static func hole(art: String, modell: Node3D) -> Dictionary:
 	return aus
 
 
-## Die Ruhehaltung stand im halben Ausfallschritt: die Fuesse fast nebeneinander stellen.
-static func _entspannt(sk: Skeleton3D, a: Animation, zu_sk: Basis) -> void:
-	if a.has_meta("entspannt"):
+## Ruhig stehen: in den mitgelieferten Bewegungen stehen die Fuesse wie mitten im Schritt. Hier kommen
+## sie flach unter die Huefte, der Oberkoerper (Atmen, Arme) bleibt. Einmal je Koerper, vor dem ersten Abspielen.
+static func ruhig(art: String, modell: Node3D) -> void:
+	if _kampf.has(art):
 		return
-	a.set_meta("entspannt", true)
-	var vorn := (zu_sk * Vector3(0, 0, 1)).normalized()
+	var anim: AnimationPlayer = modell.find_children("*", "AnimationPlayer", true, false)[0]
+	var sk: Skeleton3D = modell.find_children("*", "Skeleton3D", true, false)[0]
+	_kampf[art] = anim.get_animation("stehen").duplicate(true)
+	for name in ["stehen", "reden", "arme_verschraenkt", "telefonieren"]:
+		_stelle(sk, anim.get_animation(name), 0.13 if name == "stehen" else 0.0)
+
+
+static func _stelle(sk: Skeleton3D, a: Animation, arme: float) -> void:
+	# das Skelett schaut nach +z, y ist oben, x links
 	var schritte := maxi(2, int(a.length * 12.0))
 	var werte := {}
+	var becken := sk.find_bone("pelvis")
+	var brust := sk.find_bone("spine_01")
+	var ruhe := sk.get_bone_global_rest(becken)
 	for k in schritte + 1:
 		var zeit: float = a.length * k / schritte
 		_setze(sk, a, zeit)
-		var fuesse := {}
-		for s in ["l", "r"]:
-			var f := sk.find_bone("foot_" + s)
-			fuesse[s] = sk.get_bone_global_pose(f)
-		var mitte: float = (fuesse.l.origin.dot(vorn) + fuesse.r.origin.dot(vorn)) * 0.5
-		for s in ["l", "r"]:
-			var ziel: Vector3 = fuesse[s].origin - vorn * ((fuesse[s].origin.dot(vorn) - mitte) * 0.75)
-			_greife(sk, "thigh_" + s, "calf_" + s, "foot_" + s, ziel, vorn + (zu_sk * Vector3.UP) * 0.2)
-			var f := sk.find_bone("foot_" + s)
-			var eltern := sk.get_bone_global_pose(sk.get_bone_parent(f)).basis.orthonormalized()
-			sk.set_bone_pose_rotation(f, (eltern.inverse() * (fuesse[s].basis as Basis).orthonormalized()).get_rotation_quaternion())
-			for name in ["thigh_" + s, "calf_" + s, "foot_" + s]:
-				werte.get_or_add(name, []).append([zeit, sk.get_bone_pose_rotation(sk.find_bone(name))])
-		sk.reset_bone_poses()
+		var oben := _kette(sk, brust).basis.orthonormalized()
+		# Huefte gerade und fast aufrecht, nur ganz leicht mitschwingen
+		var alt := _kette(sk, becken).origin
+		var ort := Vector3(alt.x * 0.6, ruhe.origin.y - 0.012 + (alt.y - _hoehe(sk, a, becken)) * 0.5, ruhe.origin.z)
+		var eltern := _kette(sk, sk.get_bone_parent(becken))
+		sk.set_bone_pose_position(becken, eltern.affine_inverse() * ort)
+		sk.set_bone_pose_rotation(becken, (eltern.basis.orthonormalized().inverse() * ruhe.basis.orthonormalized()).get_rotation_quaternion())
+		_drehe_auf(sk, brust, oben)
+		werte.get_or_add("_ort", []).append([zeit, sk.get_bone_pose_position(becken)])
+		for s in [["l", 1.0], ["r", -1.0]]:
+			var fuss := sk.find_bone("foot_" + s[0])
+			var stand := sk.get_bone_global_rest(fuss)
+			var aussen := Basis(Vector3.UP, 0.2 * s[1])        # Spitzen leicht nach aussen
+			var ziel := Vector3(0.125 * s[1], stand.origin.y, stand.origin.z + 0.03 * s[1])
+			_bein(sk, s[0], ziel, aussen * Vector3(0, 0, 1))
+			_drehe_auf(sk, fuss, aussen * stand.basis.orthonormalized())
+			var ballen := sk.find_bone("ball_" + s[0])
+			sk.set_bone_pose_rotation(ballen, sk.get_bone_rest(ballen).basis.get_rotation_quaternion())
+			for name in ["thigh_", "calf_", "foot_", "ball_"]:
+				werte.get_or_add(name + s[0], []).append([zeit, sk.get_bone_pose_rotation(sk.find_bone(name + s[0]))])
+			if arme > 0.0:                 # Arme locker naeher an den Koerper
+				var arm := sk.find_bone("upperarm_" + s[0])
+				_drehe_auf(sk, arm, Basis(Vector3.BACK, -arme * s[1]) * _kette(sk, arm).basis.orthonormalized())
+				werte.get_or_add("upperarm_" + s[0], []).append([zeit, sk.get_bone_pose_rotation(arm)])
+		for name in ["pelvis", "spine_01"]:
+			werte.get_or_add(name, []).append([zeit, sk.get_bone_pose_rotation(sk.find_bone(name))])
+	sk.reset_bone_poses()
 	for t in a.get_track_count():
-		if a.track_get_type(t) != Animation.TYPE_ROTATION_3D:
-			continue
 		var name := str(a.track_get_path(t).get_concatenated_subnames())
+		var dreht := a.track_get_type(t) == Animation.TYPE_ROTATION_3D
+		if a.track_get_type(t) == Animation.TYPE_POSITION_3D and name == "pelvis":
+			name = "_ort"
+		elif not dreht:
+			continue
 		if werte.has(name):
 			while a.track_get_key_count(t) > 0:
 				a.track_remove_key(t, 0)
 			for w in werte[name]:
-				a.rotation_track_insert_key(t, w[0], w[1])
+				if dreht:
+					a.rotation_track_insert_key(t, w[0], w[1])
+				else:
+					a.position_track_insert_key(t, w[0], w[1])
+
+
+## Hoehe des Beckens am Anfang der Bewegung (Bezug fuer das Atmen)
+static func _hoehe(sk: Skeleton3D, a: Animation, becken: int) -> float:
+	for t in a.get_track_count():
+		if a.track_get_type(t) == Animation.TYPE_POSITION_3D and str(a.track_get_path(t)).ends_with(":pelvis"):
+			return (_kette(sk, sk.get_bone_parent(becken)) * a.position_track_interpolate(t, 0.0)).y
+	return sk.get_bone_global_rest(becken).origin.y
+
+
+## Stellung eines Knochens, selbst gerechnet: ausserhalb der Welt liefert das Skelett veraltete Werte.
+static func _kette(sk: Skeleton3D, b: int) -> Transform3D:
+	var t := Transform3D()
+	while b >= 0:
+		t = sk.get_bone_pose(b) * t
+		b = sk.get_bone_parent(b)
+	return t
+
+
+static func _drehe_auf(sk: Skeleton3D, b: int, ziel: Basis) -> void:
+	var eltern := _kette(sk, sk.get_bone_parent(b)).basis.orthonormalized()
+	sk.set_bone_pose_rotation(b, (eltern.inverse() * ziel).get_rotation_quaternion())
+
+
+## Bein aus der Grundstellung so beugen, dass der Knoechel am Ziel liegt; das Knie zeigt nach "vorn".
+static func _bein(sk: Skeleton3D, s: String, ziel: Vector3, vorn: Vector3) -> void:
+	var namen := ["thigh_" + s, "calf_" + s, "foot_" + s]
+	var k: Array = namen.map(func(n): return sk.find_bone(n))
+	for i in 2:
+		sk.set_bone_pose_rotation(k[i], sk.get_bone_rest(k[i]).basis.get_rotation_quaternion())
+	var huefte := _kette(sk, k[0]).origin
+	var knie := _kette(sk, k[1]).origin
+	var l1 := huefte.distance_to(knie)
+	var l2 := knie.distance_to(_kette(sk, k[2]).origin)
+	var d := clampf(huefte.distance_to(ziel), absf(l1 - l2) + 0.001, (l1 + l2) * 0.9995)
+	var r := (ziel - huefte).normalized()
+	# erst das ganze Bein nach vorn/aussen drehen, dann Ober- und Unterschenkel richten
+	var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+	var neu := huefte + r * x + vorn.slide(r).normalized() * sqrt(maxf(0.0, l1 * l1 - x * x))
+	for p in [[k[0], k[1], neu], [k[1], k[2], huefte + r * d]]:
+		var t := _kette(sk, p[0])
+		var ist := (_kette(sk, p[1]).origin - t.origin).normalized()
+		_drehe_auf(sk, p[0], Basis(Quaternion(ist, (p[2] - t.origin).normalized())) * t.basis.orthonormalized())
 
 
 static func _setze(sk: Skeleton3D, a: Animation, zeit: float) -> void:

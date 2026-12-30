@@ -13,6 +13,7 @@ var figur: Node3D
 var _fest := {}           # Bein -> Weltpunkt, solange aufgesetzt
 var _rest := {}           # Bein -> Versatz beim Loslassen (klingt ab)
 var _heben := {}          # Bein -> muss erst abheben
+var _hub := {}            # Bein -> so hoch ist der Fuss dabei gerade (steigt und sinkt weich)
 var _ort := Vector3.ZERO
 var _steht := 0.0
 var lage := {}            # Bein -> [Knoechel in der Welt, aufgesetzt]  (fuer die Pruefung)
@@ -23,6 +24,7 @@ func _process_modification() -> void:
 	if sk == null or figur == null or figur.jetzt in AUS or not sk.is_visible_in_tree():
 		_fest.clear()
 		_rest.clear()
+		_hub.clear()
 		lage.clear()
 		return
 	var t := sk.global_transform
@@ -30,6 +32,7 @@ func _process_modification() -> void:
 	if kamera and kamera.global_position.distance_squared_to(t.origin) > NAH * NAH:
 		_fest.clear()
 		_rest.clear()
+		_hub.clear()
 		lage.clear()
 		return
 	var boden: float = figur.global_position.y
@@ -69,6 +72,7 @@ func _process_modification() -> void:
 			_fest[s] = ziel
 			_rest.erase(s)
 			_heben[s] = false
+		var hub := 0.0
 		if not _fest.has(s):
 			if _rest.has(s):
 				_rest[s] = (_rest[s] as Vector3).move_toward(Vector3.ZERO, d * 3.0)
@@ -78,9 +82,11 @@ func _process_modification() -> void:
 				if hoch > AB * massstab:
 					_heben[s] = false
 				else:
-					ziel.y += maxf(0.0, AB * massstab - hoch)
+					hub = maxf(0.0, AB * massstab - hoch)
 					if _rest.get(s, Vector3.ZERO).length() < 0.02 and tempo < 0.6:
 						_heben[s] = false
+		_hub[s] = move_toward(_hub.get(s, 0.0), hub, d * (1.8 if hub > 0.0 else 0.8))
+		ziel.y += _hub[s]
 		# im Laufen ist ein Fuss entweder fest oder sichtbar in der Luft
 		if not _fest.has(s) and tempo > 2.0:
 			var tief := ziel.y - boden - sk.get_bone_global_rest(fuss).origin.y * massstab

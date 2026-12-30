@@ -91,6 +91,7 @@ func _aufbau(s: Dictionary) -> void:
 		fuesse = Fuesse.new()
 		fuesse.figur = self
 		sk.add_child(fuesse)
+	Posen.ruhig(_art, sz)
 	spiele("stehen")
 	anim.seek(randf() * 2.0, true)
 
