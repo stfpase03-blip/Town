@@ -5,6 +5,7 @@ const Messung := preload("res://kern/messung.gd")
 
 var messung := Messung.new()
 var _takt := 0.0
+var regler: Node
 
 
 func _ready() -> void:
@@ -27,4 +28,6 @@ func _process(delta: float) -> void:
 	_takt -= delta
 	if _takt <= 0.0:
 		_takt = 0.5
-		text = "%d Bilder/s\nHänger %.0f ms (seit Start %.0f)" % [Engine.get_frames_per_second(), messung.jetzt, messung.schlimmst]
+		# Rechnen = Zeit des Prozessors je Bild; ist die klein und es ruckelt trotzdem, liegt es an der Grafik
+		var rechnen := (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
+		text = "%d Bilder/s\nHänger %.0f ms (seit Start %.0f)\nRechnen %.0f ms, Stufe %d" % [Engine.get_frames_per_second(), messung.jetzt, messung.schlimmst, rechnen, regler.stufe if regler else 0]

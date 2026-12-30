@@ -27,6 +27,7 @@ var ampeln: Array = []   # Lampen, die umschalten: [Ort der Mitte, Blickrichtung
 var baeume: Array = []   # Kronen: [Ort, Groesse, Drehung, Sorte]
 var schnitte: Array = [] # hier beginnt je ein neues Stueck: [Ecke, Index]
 var teile: Array = []    # Kleinteile in Stuecken (je ein Netz), jedes verschwindet fuer sich in der Ferne
+var schatten := PackedInt32Array()   # Dreiecke fuer den Schatten (leer = alle)
 var _nr := 0          # zaehlt die Kisten (siehe kiste)
 
 
@@ -76,6 +77,53 @@ func teilen() -> void:
 				t.idx[i] -= a[0]
 			teile.append(t)
 		a = b
+
+
+## Zerlegt das Netz in Felder (je_seite x je_seite) um "mitte": was hinter der Kamera oder fern liegt,
+## muss dann nicht gezeichnet werden. Zusammenhaengende Formen bleiben zusammen.
+func felder(mitte: Vector3, je_seite: int, seite: float) -> void:
+	var liste: Array = []
+	for i in je_seite * je_seite:
+		liste.append(get_script().new())
+	var von := 0              # erster Index und erste Ecke der laufenden Form
+	var ecke := 0
+	var hoch := -1
+	var i := 0
+	var zahl := idx.size()
+	while i < zahl:
+		hoch = maxi(hoch, maxi(idx[i], maxi(idx[i + 1], idx[i + 2])))
+		i += 3
+		if i >= zahl or mini(idx[i], mini(idx[i + 1], idx[i + 2])) > hoch:
+			var p := (v[ecke] + v[hoch]) * 0.5 - mitte
+			var x := clampi(int((p.x / seite + 0.5) * je_seite), 0, je_seite - 1)
+			var z := clampi(int((p.z / seite + 0.5) * je_seite), 0, je_seite - 1)
+			var t: RefCounted = liste[z * je_seite + x]
+			var neu: int = t.v.size() - ecke
+			t.v.append_array(v.slice(ecke, hoch + 1))
+			t.n.append_array(n.slice(ecke, hoch + 1))
+			t.c.append_array(c.slice(ecke, hoch + 1))
+			t.uv.append_array(uv.slice(ecke, hoch + 1))
+			t.uv2.append_array(uv2.slice(ecke, hoch + 1))
+			for k in range(von, i):
+				t.idx.append(idx[k] + neu)
+			von = i
+			ecke = hoch + 1
+	for t in liste:
+		if not t.idx.is_empty():
+			teile.append(t)
+
+
+## Merkt sich, welche Dreiecke Schatten werfen: Winziges (Fugen, Griffe) sieht man im Schatten nicht.
+func schatten_waehlen(kleinstes: float) -> void:
+	var q := kleinstes * kleinstes
+	for i in range(0, idx.size(), 3):
+		var a := v[idx[i]]
+		var b := v[idx[i + 1]]
+		var d := v[idx[i + 2]]
+		if a.distance_squared_to(b) > q or b.distance_squared_to(d) > q or d.distance_squared_to(a) > q:
+			schatten.append(idx[i])
+			schatten.append(idx[i + 1])
+			schatten.append(idx[i + 2])
 
 
 func fuer_klein() -> RefCounted:
@@ -393,4 +441,12 @@ func netz(material: Material) -> ArrayMesh:
 		return im.get_mesh()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	m.surface_set_material(0, material)
+	if not schatten.is_empty():
+		var b := []
+		b.resize(Mesh.ARRAY_MAX)
+		b[Mesh.ARRAY_VERTEX] = v
+		b[Mesh.ARRAY_INDEX] = schatten
+		var s := ArrayMesh.new()
+		s.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+		m.shadow_mesh = s
 	return m

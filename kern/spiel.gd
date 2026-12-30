@@ -18,6 +18,7 @@ var anzeige: Label
 var probe: Node3D
 var menschen: Node3D
 var verkehr: Node3D
+var regler: Node
 
 
 func _ready() -> void:
@@ -71,6 +72,11 @@ func _ready() -> void:
 	probe.welt = self
 	add_child(probe)
 
+	regler = preload("res://kern/regler.gd").new()
+	regler.welt = self
+	add_child(regler)
+	anzeige.regler = regler
+
 	get_viewport().size_changed.connect(_fenster)
 	_fenster()
 	_kamera(0.016)
@@ -121,7 +127,7 @@ func _rand() -> void:
 
 func _fenster() -> void:
 	var hoch := float(DisplayServer.window_get_size().y)
-	get_viewport().scaling_3d_scale = clampf(BILDHOEHE / maxf(hoch, 1.0), 0.6, 1.0)
+	get_viewport().scaling_3d_scale = clampf(BILDHOEHE * regler.STUFEN[regler.stufe][0] / maxf(hoch, 1.0), 0.4, 1.0)
 
 
 func _physics_process(delta: float) -> void:

@@ -7,7 +7,6 @@ const Mensch := preload("res://figuren/mensch.gd")
 const Figur := preload("res://figuren/figur.gd")
 
 const HOECHSTENS := 40
-const WENIGSTENS := 16
 const WEIT := 72.0              # bis hier werden sie hingestellt
 const WEG := 95.0               # ab hier woanders neu
 # Kleidung je Viertel: [Oberteile, Hosen]
@@ -22,11 +21,9 @@ var wege: Resource
 var liste: Array = []
 var besetzt := {}               # Platz -> true
 var soll := 0
-var regeln := true              # Zahl an die Bilder je Sekunde anpassen
+var regeln := true              # darf kern/regler.gd die Zahl aendern?
 var _nr := 0
 var _neu_t := 0.0
-var _mess_t := 0.0
-var _gut := 0
 var _paar := {}                 # der zweite eines Gespraechs: {ort, blick, punkt}
 
 
@@ -63,7 +60,6 @@ func _neuer(am_anfang := false) -> void:
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	_nr += 1
-	_regle(delta)
 	_neu_t -= delta
 	if liste.size() < soll and _neu_t <= 0.0:
 		_neu_t = 0.12
@@ -93,25 +89,6 @@ func _process(delta: float) -> void:
 				m.versteckt = 0
 			if not m.gehalten and (d > WEG or m.versteckt > 20):
 				_stelle(m, false)
-
-
-## Laeuft es nicht fluessig, werden es weniger; laeuft es lange gut, wieder mehr.
-func _regle(delta: float) -> void:
-	if not regeln:
-		return
-	_mess_t += delta
-	if _mess_t < 2.0:
-		return
-	_mess_t = 0.0
-	var b := Engine.get_frames_per_second()
-	if b < 50.0:
-		_gut = 0
-		soll = maxi(WENIGSTENS, soll - 4)
-	elif b > 57.0:
-		_gut += 1
-		if _gut >= 6 and soll < HOECHSTENS:
-			_gut = 3
-			soll += 2
 
 
 # ---------------------------------------------------------------- Hinstellen

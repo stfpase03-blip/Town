@@ -277,10 +277,11 @@ func _physics_process(delta: float) -> void:
 	var kam: Vector3 = welt.kamera.global_position
 	for i in range(autos.size() - 1, -1, -1):
 		var e: Dictionary = autos[i]
-		if (_nr + i) % 4 == 0:
-			_denke(e, delta * 4.0)
-		_fahre(e, delta)
 		var d := Vector2(e.ort.x - ich.x, e.ort.z - ich.z).length()
+		var takt := 4 if d < 70.0 else 7        # fern denken sie seltener
+		if (_nr + i) % takt == 0:
+			_denke(e, delta * takt)
+		_fahre(e, delta)
 		if (_nr + i) % 20 == 0:
 			var weg: bool = d > WEG or e.steht > 45.0 and not welt.kamera.is_position_in_frustum(e.ort) and d > 30.0
 			if weg:
@@ -495,7 +496,9 @@ func um_mich() -> void:
 	var p := sp.position
 	var tempo := Vector2(sp.velocity.x, sp.velocity.z).length()
 	var vor := Vector3(sp.velocity.x, 0, sp.velocity.z).normalized() if tempo > 0.5 else Vector3.ZERO
+	var nr := 0
 	for e in autos:
+		nr += 1
 		var w: Vector3 = e.ort - p
 		if absf(w.x) + absf(w.z) < 16.0:
 			# Rennen auf den Armen: rechtzeitig hoeher
@@ -508,7 +511,7 @@ func um_mich() -> void:
 				e.v *= 0.35
 				welt.klang.kurz("blech_mittel", -8.0, randf_range(0.85, 1.0))
 				welt.kamera.stoss(0.15)
-		if e.v > 3.0:
+		if e.v > 3.0 and (_nr + nr) % 3 == 0:
 			for m in welt.menschen.liste:
 				if m.position.y < 1.0 and m.steht() and absf(m.position.x - e.ort.x) + absf(m.position.z - e.ort.z) < 4.5 and _beruehrt(e, m.position, 0.3):
 					m.schlag(e.h * e.v * 0.8 + Vector3.UP * 3.0, true)
