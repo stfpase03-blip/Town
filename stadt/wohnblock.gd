@@ -167,10 +167,13 @@ static func _haus(n: RefCounted, x0: float, x1: float, v: float, h: float, farbe
 	_k(n, x1 - 1.6, x1 - 1.0, traufe, traufe + 2.6, mz - 1.5, mz - 0.9, Color(0.5, 0.25, 0.2), Netz.ZIEGEL)
 	# Tuer
 	var tx := x0 + (x1 - x0) * 0.3
-	_k(n, tx - 0.65, tx + 0.65, boden, boden + 2.4, v - 0.05, v + 0.05, WEISS)
+	# Rahmen aus drei Leisten, die Tuer sitzt dahinter: hinter ihr liegt nur die Hauswand (nichts flimmert)
+	for x in [tx - 0.65, tx + 0.5]:
+		_k(n, x, x + 0.15, boden, boden + 2.4, v - 0.05, v + 0.1, WEISS)
+	_k(n, tx - 0.5, tx + 0.5, boden + 2.25, boden + 2.4, v - 0.05, v + 0.09, WEISS)
 	var tuer := Color.from_hsv(rng.randf(), 0.55, 0.4)
-	n.platte(Vector3(tx - 0.5, boden, v + 0.07), Vector3(tx + 0.5, boden, v + 0.07), Vector3(tx + 0.5, boden + 2.25, v + 0.07), Vector3(tx - 0.5, boden + 2.25, v + 0.07), tuer, Netz.BRETTER)
-	_k(k, tx + 0.28, tx + 0.36, boden + 1.05, boden + 1.13, v + 0.08, v + 0.14, Color(0.8, 0.7, 0.4), Netz.GLATT, Netz.METALL)
+	n.platte(Vector3(tx - 0.52, boden, v + 0.05), Vector3(tx + 0.52, boden, v + 0.05), Vector3(tx + 0.52, boden + 2.27, v + 0.05), Vector3(tx - 0.52, boden + 2.27, v + 0.05), tuer, Netz.BRETTER)
+	_k(k, tx + 0.32, tx + 0.4, boden + 1.05, boden + 1.13, v + 0.03, v + 0.12, Color(0.8, 0.7, 0.4), Netz.GLATT, Netz.METALL)
 	# Fenster vorn, seitlich und hinten
 	for e in int(s.stock):
 		var y := boden + 0.8 + e * 3.0
@@ -209,7 +212,7 @@ static func _garten(n: RefCounted, L: float, T: float, haus_ende: float, rng: Ra
 	var wand: Color = [Color(0.75, 0.72, 0.66), Color(0.55, 0.32, 0.25), Color(0.45, 0.52, 0.55)][rng.randi() % 3]
 	_k(n, gx, gx + 5.0, Y, Y + 2.7, -T + 0.3, -T + 6.0, wand, Netz.BRETTER)
 	_k(n, gx - 0.25, gx + 5.25, Y + 2.7, Y + 2.95, -T + 0.15, -T + 6.2, Color(0.25, 0.26, 0.28), Netz.DACH)
-	n.platte(Vector3(gx + 4.5, Y, -T + 0.27), Vector3(gx + 0.5, Y, -T + 0.27), Vector3(gx + 0.5, Y + 2.3, -T + 0.27), Vector3(gx + 4.5, Y + 2.3, -T + 0.27), WEISS, Netz.BLECH)
+	n.platte(Vector3(gx + 4.5, Y, -T + 0.24), Vector3(gx + 0.5, Y, -T + 0.24), Vector3(gx + 0.5, Y + 2.3, -T + 0.24), Vector3(gx + 4.5, Y + 2.3, -T + 0.24), WEISS, Netz.BLECH)
 	n.fest_kiste(Vector3(gx + 2.5, Y + 1.35, -T + 3.15), Vector3(5.0, 2.7, 5.7))
 	var frei_x := L - 3.5 if links else 3.5
 	# Muelltonnen an der Gasse

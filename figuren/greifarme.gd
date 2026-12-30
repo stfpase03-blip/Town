@@ -151,7 +151,7 @@ func traegt_mich() -> bool:
 
 func umschalten() -> void:
 	an = not an
-	welt.klang.kurz("arm", -9.0, 0.95 if an else 1.15)
+	welt.klang.kurz("arm", -9.0, 0.95 if an else 0.85)
 	if not an:
 		lass_los()
 		if modus != "frei":
@@ -169,7 +169,7 @@ func boden_abstand() -> float:
 
 func abgesprungen() -> void:
 	_sprung_t = 0.0
-	welt.klang.kurz("arm", -11.0, 1.25)
+	welt.klang.kurz("arm", -13.0, 1.1)
 	welt.klang.kurz("aufsetzen", -9.0, 0.8)
 
 
@@ -241,7 +241,7 @@ func _wirf() -> void:
 	_wurf_t = 0.0
 	if modus == "frei" and sp.tempo_jetzt < 2.0:
 		sp.blick = atan2(vor.x, vor.z)
-	welt.klang.kurz("arm", -5.0, 0.72)
+	welt.klang.kurz("arm", -8.0, 0.85)
 
 
 func lass_los() -> void:
@@ -306,7 +306,7 @@ func zieh_los() -> void:
 	_zieh_dach = _punkt.get("dach")
 	var w: Vector3 = _zieh_ziel - welt.spieler.global_position
 	welt.spieler.blick = atan2(w.x, w.z)
-	welt.klang.kurz("arm", -6.0, 1.35)
+	welt.klang.kurz("arm", -9.0, 1.15)
 
 
 # ---------------------------------------------------------------- Bewegung, wenn die Arme mich fuehren
@@ -740,8 +740,8 @@ func _umgreifen(delta: float, k: Transform3D, klettert: bool) -> void:
 			# das Ziel wandert mit, bis die Hand zupackt
 			_anker[i] = _halt(heim + v * dauer * (1.0 - _zug[i]) + vor, klettert, _anker[i])
 			if _zug[i] >= 1.0 and _tritt_t <= 0.0:
-				_tritt_t = 0.13
-				welt.klang.kurz("aufsetzen", -19.0 if not klettert else -17.0, randf_range(0.85, 1.2))
+				_tritt_t = 0.26         # hoechstens knapp 4 je Sekunde, leise: sonst strengt es an
+				welt.klang.kurz("aufsetzen", randf_range(-23.0, -20.0), randf_range(0.88, 1.1))
 			continue
 		var weg := _anker[i] - heim
 		if not klettert:

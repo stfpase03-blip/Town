@@ -139,8 +139,8 @@ static func _zug(n: RefCounted, x0: float) -> void:
 			_k(k, x, x + 0.14, HOCH + 1.45, HOCH + 2.45, 0.66, 3.39, silber)
 			x += 1.55
 		for tx in [a + 2.6, a + 7.4]:
-			_k(k, tx, tx + 1.1, HOCH + 0.55, HOCH + 2.45, 3.3, 3.42, silber.darkened(0.3), Netz.BLECH)
-		_k(k, a, b, HOCH + 1.2, HOCH + 1.35, 0.63, 3.42, Color(0.75, 0.15, 0.1))
+			_k(k, tx, tx + 1.1, HOCH + 0.55, HOCH + 2.45, 3.3, 3.45, silber.darkened(0.3), Netz.BLECH)
+		_k(k, a, b, HOCH + 1.2, HOCH + 1.35, 0.58, 3.49, Color(0.75, 0.15, 0.1))
 		for rx in [a + 1.0, a + 8.6]:
 			_k(n, rx, rx + 1.4, HOCH + 0.09, HOCH + 0.55, 1.1, 2.9, Color(0.1, 0.1, 0.11))
 		n.fest_kiste(Vector3((a + b) * 0.5, HOCH + 1.85, 2.02), Vector3(11.0, 2.6, 2.75))

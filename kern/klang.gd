@@ -1,5 +1,5 @@
 extends Node
-## Stadtgeraeusch im Hintergrund, Schritte, Greifarme und Aufprall (Aufnahmen aus Trailerpark, CC0: Kenney, OpenGameArt).
+## Stadtgeraeusch im Hintergrund und Schritte (Trailerpark, CC0: Kenney, OpenGameArt), Greifarme und Blech (tools/ton/bauen.py).
 
 const SCHRITT := 1.45            # Meter je Schritt
 const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_schwer": 3, "holz_krach": 3}
