@@ -29,10 +29,7 @@ static func laterne(n: RefCounted, x: float) -> void:
 
 
 static func muelleimer(n: RefCounted, x: float) -> void:
-	var p := Vector3(x, Y, -0.6)
-	n.rolle(p, 0.28, 0.32, 0.95, Color(0.16, 0.3, 0.22), Netz.BLECH, Netz.MATT, 10)
-	n.fuer_klein().rolle(p + Vector3(0, 0.95, 0), 0.35, 0.18, 0.15, EISEN, Netz.GLATT, Netz.METALL, 10)
-	n.fest_duenn(p + Vector3(0, 0.55, 0), Vector3(0.66, 1.1, 0.66))
+	n.ding("muelleimer", Vector3(x, Y + 0.55, -0.6))
 
 
 static func bank(n: RefCounted, x: float, z := -1.3) -> void:
@@ -91,11 +88,7 @@ static func briefkasten(n: RefCounted, x: float) -> void:
 static func zeitungen(n: RefCounted, x: float, rng: RandomNumberGenerator) -> void:
 	for i in rng.randi_range(2, 4):
 		var f := Color.from_hsv(rng.randf(), 0.65, 0.6)
-		var p := Vector3(x + i * 0.55, Y, -0.7)
-		_k(n, p + Vector3(0, 0.62, 0), Vector3(0.45, 0.8, 0.4), f, Netz.BLECH)
-		_k(n.fuer_klein(), p + Vector3(0, 0.75, 0.21), Vector3(0.34, 0.34, 0.02), Color(0.85, 0.87, 0.88))
-		_k(n, p + Vector3(0, 0.11, 0), Vector3(0.12, 0.22, 0.12), EISEN)
-		n.fest_duenn(p + Vector3(0, 0.52, 0), Vector3(0.45, 1.04, 0.4))
+		n.ding("zeitung", Vector3(x + i * 0.55, Y + 0.51, -0.7), 0.0, f)
 
 
 static func radstaender(n: RefCounted, x: float, rng: RandomNumberGenerator) -> void:
@@ -250,11 +243,7 @@ static func gasse(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) -> void
 			var wurf := rng.randf()
 			if wurf < 0.5:
 				var f: Color = [Color(0.15, 0.3, 0.22), Color(0.16, 0.24, 0.42), Color(0.42, 0.18, 0.12)][rng.randi() % 3]
-				_k(n, Vector3(x, 0.75, z), Vector3(1.1, 1.2, 2.2), f, Netz.BLECH)
-				_k(n, Vector3(x - seite * 0.03, 1.4, z), Vector3(1.16, 0.1, 2.28), f.darkened(0.35), Netz.BLECH)
-				for dz in [-0.9, 0.9]:
-					_k(k, Vector3(x, 0.08, z + dz), Vector3(0.9, 0.16, 0.14), EISEN)
-				n.fest_duenn(Vector3(x, 0.72, z), Vector3(1.1, 1.45, 2.25))
+				n.ding("container", Vector3(x, 0.725, z), 0.0 if seite > 0 else PI, f)
 			elif wurf < 0.72:
 				for i in rng.randi_range(3, 6):
 					var p := Vector3(x + rng.randf_range(-0.2, 0.3) * seite, 0.24, z + rng.randf_range(-0.8, 0.8))
@@ -262,7 +251,6 @@ static func gasse(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) -> void
 				n.fest_duenn(Vector3(x, 0.3, z), Vector3(0.9, 0.6, 1.8))
 			else:
 				for i in rng.randi_range(2, 4):
-					var gr := rng.randf_range(0.55, 0.8)
-					_k(n, Vector3(x, gr * 0.5 + (0.62 if i == 3 else 0.0), z - 0.8 + i * 0.75 - (1.1 if i == 3 else 0.0)), Vector3(gr, gr, gr), Color(0.6, 0.45, 0.26), Netz.BRETTER)
-				n.fest_duenn(Vector3(x, 0.4, z), Vector3(0.85, 0.8, 2.3))
+					# die vierte steht oben auf den ersten beiden
+					n.ding("kiste", Vector3(x, 0.35 + (0.7 if i == 3 else 0.0), z - 0.8 + i * 0.75 - (1.9 if i == 3 else 0.0)), rng.randf_range(-0.06, 0.06))
 			z += rng.randf_range(9.0, 17.0)

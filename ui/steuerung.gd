@@ -2,14 +2,19 @@ extends Control
 
 const Kreise := preload("res://ui/kreise.gd")
 ## Touch-Steuerung: links ein Stick (laufen), rechts wischen zum Umsehen.
-## Knopf: Sprung. (Am Rechner zum Testen: WASD, Leertaste, Umschalt.)
+## Knoepfe: Sprung, Arme (aus- und einfahren), Greifen/Werfen, Ziehen.
+## (Am Rechner zum Testen: WASD, Leertaste, Umschalt, Q = Arme, E = Greifen, F = Ziehen.)
 
 const TOT := 0.12
 
 var stick := Vector2.ZERO
 var wischen := Vector2.ZERO
 var gehalten := {}                 # Name -> bool
+var gedrueckt := {}                # Name -> true, einmal je Druck (kern/spiel.gd leert es)
 var groesse := 1.0
+var _arme := false
+var _greif := ""                    # Text auf dem Greifknopf, leer = kein Knopf
+var _zieh := false
 
 var _stick_finger := -1
 var _stick_mitte := Vector2.ZERO
@@ -42,6 +47,7 @@ func leeren() -> void:
 	stick = Vector2.ZERO
 	wischen = Vector2.ZERO
 	gehalten = {}
+	gedrueckt = {}
 	_stick_finger = -1
 	_blick_finger = -1
 	_knopf_finger = {}
@@ -74,12 +80,31 @@ func _ecke(x: float, y: float) -> Vector2:
 func _liste() -> Array:
 	var aus: Array = []
 	aus.append({"name": "sprung", "text": "Sprung", "ort": _ecke(-90, -90), "r": 54.0 * groesse})
+	aus.append({"name": "arme", "text": "Arme", "ort": _ecke(-78, -212), "r": 44.0 * groesse, "an": _arme})
+	if _arme:
+		aus.append({"name": "ziehen", "text": "Ziehen", "ort": _ecke(-188, -168), "r": 46.0 * groesse, "matt": not _zieh})
+		if _greif != "":
+			aus.append({"name": "greifen", "text": _greif, "ort": _ecke(-212, -58), "r": 46.0 * groesse})
 	return aus
+
+
+## Welche Knoepfe gerade etwas tun koennen.
+func zeige(arme: bool, greif: String, zieh: bool) -> void:
+	if arme != _arme or greif != _greif or zieh != _zieh:
+		_arme = arme
+		_greif = greif
+		_zieh = zieh
+		queue_redraw()
 
 
 func _input(ev: InputEvent) -> void:
 	if not visible:
 		return
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		match ev.physical_keycode:
+			KEY_Q: gedrueckt["arme"] = true
+			KEY_E: gedrueckt["greifen"] = true
+			KEY_F: gedrueckt["ziehen"] = true
 	if ev is InputEventScreenTouch:
 		var p: Vector2 = ev.position
 		if ev.pressed:
@@ -90,6 +115,7 @@ func _input(ev: InputEvent) -> void:
 				if p.distance_to(k.ort) < k.r * 1.15:
 					_knopf_finger[ev.index] = k.name
 					gehalten[k.name] = true
+					gedrueckt[k.name] = true
 					queue_redraw()
 					return
 			if p.x < size.x * 0.42 and p.y > size.y * 0.28:
@@ -153,18 +179,19 @@ func _schreib(p: Vector2, text: String, gr: int, weit := 0.0) -> void:
 			gr -= 1
 	for i in zeilen.size():
 		var b := _schrift.get_string_size(zeilen[i], HORIZONTAL_ALIGNMENT_LEFT, -1, gr)
-		_texte.append([p + Vector2(-b.x / 2, gr * 0.35 + (i - (zeilen.size() - 1) * 0.5) * gr * 1.15), zeilen[i], gr])
+		_texte.append([p + Vector2(-b.x / 2, gr * 0.35 + (i - (zeilen.size() - 1) * 0.5) * gr * 1.15), zeilen[i], gr, 0.45 if _blass else 1.0])
 
 
 func _schreibe_alles() -> void:
 	for t in _texte:
-		draw_string_outline(_schrift, t[0], t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, t[2], 5, Color(0.04, 0.03, 0.06, 0.8))
+		draw_string_outline(_schrift, t[0], t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, t[2], 5, Color(0.04, 0.03, 0.06, 0.8 * t[3]))
 	for t in _texte:
-		draw_string(_schrift, t[0], t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, t[2], Color(1, 0.97, 0.92))
+		draw_string(_schrift, t[0], t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, t[2], Color(1, 0.97, 0.92, t[3]))
 	_texte.clear()
 
 
 var _texte: Array = []
+var _blass := false
 
 
 func _draw() -> void:
@@ -176,7 +203,9 @@ func _draw() -> void:
 		_kreis(p, 72.0, false)
 		Kreise.scheibe(self, p, 26.0, Color(1, 1, 1, 0.3))
 	for k in _liste():
-		_kreis(k.ort, k.r, gehalten.has(k.name))
+		_kreis(k.ort, k.r, gehalten.has(k.name) or k.get("an", false))
+		_blass = k.get("matt", false)
 		var gr := 17 if (k.text as String).length() > 8 else 20
 		_schreib(k.ort, k.text, gr, k.r * 1.75)
+	_blass = false
 	_schreibe_alles()

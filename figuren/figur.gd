@@ -16,6 +16,7 @@ var _art := "mann"
 var _modell: Node3D
 var _baum: AnimationTree
 var _loko: Dictionary
+const ZUSTAND := ["springen", "x/getragen", "x/haengt", "x/fliegt"]
 const Posen := preload("res://figuren/posen.gd")
 const Fuesse := preload("res://figuren/fuesse.gd")
 var fuesse: SkeletonModifier3D
@@ -114,7 +115,21 @@ func laufe(v: float) -> void:
 		b.add_node("raum", raum)
 		b.add_node("takt", AnimationNodeTimeScale.new())
 		b.connect_node("takt", 0, "raum")
-		b.connect_node("output", 0, "takt")
+		# Laufen, Springen und die Haltungen an den Greifarmen gehen weich ineinander ueber
+		var wahl := AnimationNodeTransition.new()
+		wahl.xfade_time = 0.16
+		b.add_node("wahl", wahl)
+		wahl.add_input("lauf")
+		b.connect_node("wahl", 0, "takt")
+		for i in ZUSTAND.size():
+			var k := AnimationNodeAnimation.new()
+			k.animation = ZUSTAND[i]
+			b.add_node("z%d" % i, k)
+			b.add_node("t%d" % i, AnimationNodeTimeScale.new())
+			b.connect_node("t%d" % i, 0, "z%d" % i)
+			wahl.add_input("z%d" % i)
+			b.connect_node("wahl", i + 1, "t%d" % i)
+		b.connect_node("output", 0, "wahl")
 		_baum = AnimationTree.new()
 		_baum.tree_root = b
 		anim.get_parent().add_child(_baum)
@@ -123,7 +138,10 @@ func laufe(v: float) -> void:
 		_baum.active = false
 	if not _baum.active:
 		_baum.active = true
+		jetzt = "?"
+	if jetzt != "":
 		jetzt = ""
+		_baum.set("parameters/wahl/transition_request", "lauf")
 	var stufen: Array = _loko.v
 	v = minf(v, stufen[-1] * 1.15)
 	_baum.set("parameters/raum/blend_position", minf(v, stufen[-1]))
@@ -136,6 +154,17 @@ func laufe(v: float) -> void:
 			takt = lerpf(a, v / (stufen[i] * _loko.lang[i]) if i == stufen.size() - 1 and v > stufen[i] else 1.0 / _loko.lang[i], t)
 			break
 	_baum.set("parameters/takt/scale", takt)
+
+
+## Springen, fliegen, haengen, getragen werden: weich aus dem Laufen heraus. tempo = wie schnell bewegt.
+func zustand(name: String, tempo := 1.0) -> void:
+	if _baum == null or not _baum.active:
+		laufe(0.0)
+	var i := ZUSTAND.find(name)
+	_baum.set("parameters/t%d/scale" % i, tempo)
+	if jetzt != name:
+		jetzt = name
+		_baum.set("parameters/wahl/transition_request", "z%d" % i)
 
 
 ## Gehen oder Rennen im wahren Tempo (m/s), passend zur Schrittlaenge.

@@ -162,6 +162,7 @@ static func _erdgeschoss(n: RefCounted, breit: float, farbe: Color, s: Dictionar
 			_f(klein, x, x + 0.08, 0.55, 4.7, -TIEF + 0.06, METALL, Netz.GLATT, Netz.METALL)
 		_k(klein, a, b, 3.35, 3.45, -TIEF, -TIEF + 0.09, METALL, Netz.GLATT, Netz.METALL)
 		if mit_markise:
+			n.fest_huelle(Vector3(m, 3.35, 0.5), Vector3(b - a, 1.2, 1.05))
 			var o := Vector3(a, 3.9, -TIEF + 0.1)
 			var p := Vector3(b, 3.9, -TIEF + 0.1)
 			var q := Vector3(b, 3.1, 1.0)
@@ -192,6 +193,7 @@ static func _tuer(n: RefCounted, a: float, b: float, farbe: Color, haupt: bool) 
 		_k(klein, x - 0.04 + (w - 0.12) * signf(m - x), x + 0.04 + (w - 0.12) * signf(m - x), 1.0, 1.5, z + 0.03, z + 0.1, Color(0.75, 0.65, 0.4), Netz.GLATT, Netz.METALL)
 	if haupt:
 		# Vordach mit Zugstangen und Lampen
+		n.fest_huelle(Vector3(m, 3.5, 0.85), Vector3(halb * 2.0 + 0.8, 0.4, 1.7))
 		_k(n, m - halb - 0.4, m + halb + 0.4, 3.35, 3.6, -0.3, 1.7, METALL, Netz.BLECH)
 		for x in [m - halb, m + halb]:
 			klein.schlauch([Vector3(x, 3.6, 1.5), Vector3(x, 4.65, 0.1)], 0.025, METALL, Netz.METALL)
@@ -260,6 +262,10 @@ static func _zierde(n: RefCounted, breit: float, unten: float, oben: float, farb
 	if s.get("balkone", false) and strasse and zahl >= 3:
 		for i in range(1, zahl - 1, 3 if m == 4 else 2):
 			var x := start + i * achse
+			var bis := unten + (mini(etagen, 14) - 1) * STOCK + STOCK * UNTEN[m] + 1.0
+			if etagen > 1:
+				var von := unten + STOCK * (1.0 + UNTEN[m]) - 0.2
+				n.fest_huelle(Vector3(x + achse * 0.5, (von + bis) * 0.5, 0.55), Vector3(achse, bis - von, 1.1))
 			for e in range(1, mini(etagen, 14)):
 				var y := unten + e * STOCK + STOCK * UNTEN[m]
 				_k(n, x + 0.1, x + achse - 0.1, y - 0.18, y, 0.0, 1.1, hell)
@@ -305,6 +311,8 @@ static func _feuerleiter(n: RefCounted, breit: float, oben: float, m: int, rng: 
 				_k(klein, q.x - 0.13, q.x + 0.13, q.y - 0.02, q.y + 0.02, 0.45, 1.05, eisen, Netz.GLATT, Netz.METALL)
 	# Leiter nach unten, endet ueber Kopfhoehe
 	var fuss := SOCKEL + STOCK * UNTEN[m] - 0.1
+	var ende := fuss + (mini(etagen, 15) - 1) * STOCK + 1.0
+	n.fest_huelle(Vector3(x + w * 0.5, (3.0 + ende) * 0.5, 0.58), Vector3(w, ende - 3.0, 1.16))
 	for lx in [x + 0.5, x + 1.0]:
 		n.schlauch([Vector3(lx, 3.0, 1.05), Vector3(lx, fuss, 1.05)], 0.035, eisen, Netz.METALL)
 	var y2 := 3.2
@@ -319,6 +327,7 @@ static func _dachflaeche(n: RefCounted, x0: float, z0: float, x1: float, z1: flo
 	var r := farbe.darkened(0.1)
 	for k in [[x0, z0, x1, z0 + 0.3], [x0, z1 - 0.3, x1, z1], [x0, z0 + 0.3, x0 + 0.3, z1 - 0.3], [x1 - 0.3, z0 + 0.3, x1, z1 - 0.3]]:
 		_k(n, k[0], k[2], y, y + 0.95, k[1], k[3], r)
+		n.fest_duenn(Vector3((k[0] + k[2]) * 0.5, y + 0.48, (k[1] + k[3]) * 0.5), Vector3(k[2] - k[0], 0.96, k[3] - k[1]))
 
 
 ## Treppenhaus, Klimageraete, Rohre, Wassertank oder Antennen.
@@ -332,6 +341,7 @@ static func _aufbauten(n: RefCounted, x0: float, z0: float, x1: float, z1: float
 	for i in rng.randi_range(3, 6):
 		var p := m + Vector3(rng.randf_range(-0.38, 0.38) * bx, 0.6, rng.randf_range(0.02, 0.38) * bz)
 		n.kiste(p, Vector3(1.8, 1.2, 1.4), grau, Netz.BLECH, Netz.MATT, 0.0)
+		n.fest_duenn(p, Vector3(1.8, 1.2, 1.4))
 		n.rolle(p + Vector3(0, 0.6, 0), 0.5, 0.45, 0.2, METALL, Netz.GLATT, Netz.METALL, 8)
 	if rng.randf() < 0.55:
 		# Wassertank aus Holz auf Stahlbeinen
@@ -339,6 +349,7 @@ static func _aufbauten(n: RefCounted, x0: float, z0: float, x1: float, z1: float
 		for dx in [-1.3, 1.3]:
 			for dz in [-1.3, 1.3]:
 				n.schlauch([p + Vector3(dx, 0, dz), p + Vector3(dx, 3.2, dz)], 0.11, METALL, Netz.METALL)
+		n.fest_kiste(p + Vector3(0, 5.0, 0), Vector3(3.8, 3.6, 3.8))
 		n.rolle(p + Vector3(0, 3.2, 0), 2.1, 2.1, 3.4, Color(0.47, 0.32, 0.22), Netz.PUTZ, Netz.MATT, 12)
 		for h in [3.5, 4.9, 6.3]:
 			n.rolle(p + Vector3(0, h, 0), 2.14, 2.14, 0.12, METALL, Netz.GLATT, Netz.METALL, 12)
@@ -346,5 +357,6 @@ static func _aufbauten(n: RefCounted, x0: float, z0: float, x1: float, z1: float
 	else:
 		var hoch := rng.randf_range(8.0, 22.0)
 		var p := m + Vector3(bx * 0.2, 0, -bz * 0.2)
+		n.fest_duenn(p + Vector3(0, hoch * 0.5, 0), Vector3(0.4, hoch, 0.4))
 		n.rolle(p, 0.35, 0.08, hoch, Color(0.75, 0.75, 0.77), Netz.GLATT, Netz.METALL, 6)
 		n.kiste(p + Vector3(0, hoch * 0.7, 0), Vector3(2.4, 0.1, 0.1), grau, Netz.GLATT, Netz.METALL, 0.0)

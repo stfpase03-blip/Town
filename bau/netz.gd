@@ -19,6 +19,9 @@ var klein: RefCounted       # Ziel fuer Kleinteile (nur in der Naehe sichtbar); 
 var grob := false           # Kleinkram: weniger Seiten an runden Formen
 var mit_lod := false
 var duenn: Array = []    # Kollision fuer Schmales (Masten, Zaeune): haelt die Figur auf, nicht die Kamera
+var dinge: Array = []    # Greifbares: [Art, Lage (Transform3D, Mitte), Farbe] -> stadt/dinge.gd
+var huelle: Array = []   # Vorspruenge (Balkone, Feuerleitern): nur die kletternden Arme weichen ihnen aus
+var daecher: Array = []  # schraege Daecher zum Draufstehen: je eine Liste von Eckpunkten
 var baeume: Array = []   # Kronen: [Ort, Groesse, Drehung, Sorte]
 var _nr := 0          # zaehlt die Kisten (siehe kiste)
 
@@ -186,6 +189,22 @@ func fest_kiste(mitte: Vector3, gr: Vector3, dreh := 0.0) -> void:
 
 func fest_duenn(mitte: Vector3, gr: Vector3, dreh := 0.0) -> void:
 	duenn.append([basis * mitte, gr, dreh + basis.basis.get_euler().y])
+
+
+## Etwas zum Packen und Werfen (siehe stadt/dinge.gd). mitte = Mitte des Gegenstands.
+func ding(art: String, mitte: Vector3, dreh := 0.0, farbe := Color.WHITE) -> void:
+	dinge.append([art, basis * Transform3D(Basis(Vector3.UP, dreh), mitte), farbe])
+
+
+func fest_huelle(mitte: Vector3, gr: Vector3) -> void:
+	huelle.append([basis * mitte, gr, basis.basis.get_euler().y])
+
+
+func fest_dach(ecken: Array) -> void:
+	var p := PackedVector3Array()
+	for e: Vector3 in ecken:
+		p.append(basis * e)
+	daecher.append(p)
 
 
 ## Schraege begehbare Flaeche (Treppe): kipp dreht um die Querachse.

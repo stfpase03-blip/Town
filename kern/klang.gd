@@ -1,11 +1,15 @@
 extends Node
-## Stadtgeraeusch im Hintergrund und Schritte (Aufnahmen aus Trailerpark, CC0).
+## Stadtgeraeusch im Hintergrund, Schritte, Greifarme und Aufprall (Aufnahmen aus Trailerpark, CC0: Kenney, OpenGameArt).
 
 const SCHRITT := 1.45            # Meter je Schritt
+const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_schwer": 3, "holz_krach": 3}
 
 var _schritte: Array = []
 var _fuss: AudioStreamPlayer
 var _weg := 0.0
+var _kurz := {}                  # Name -> Aufnahmen
+var _spieler: Array = []
+var _naechster := 0
 
 
 func _ready() -> void:
@@ -21,6 +25,26 @@ func _ready() -> void:
 	_fuss = AudioStreamPlayer.new()
 	_fuss.volume_db = -8.0
 	add_child(_fuss)
+	for name in KURZ:
+		_kurz[name] = []
+		for i in int(KURZ[name]):
+			_kurz[name].append(load("res://ton/%s_%d.ogg" % [name, i + 1]))
+	for i in 8:
+		var a := AudioStreamPlayer.new()
+		add_child(a)
+		_spieler.append(a)
+
+
+## Kurzes Geraeusch (eine der Aufnahmen), hoehe 1.0 = wie aufgenommen.
+func kurz(name: String, laut := -10.0, hoehe := 1.0) -> void:
+	if laut < -40.0:
+		return
+	var a: AudioStreamPlayer = _spieler[_naechster]
+	_naechster = (_naechster + 1) % _spieler.size()
+	a.stream = _kurz[name].pick_random()
+	a.volume_db = laut
+	a.pitch_scale = maxf(0.05, hoehe)
+	a.play()
 
 
 func schritt(delta: float, tempo: float, am_boden: bool) -> void:

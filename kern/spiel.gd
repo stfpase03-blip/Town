@@ -10,6 +10,7 @@ const BILDHOEHE := 900.0     # 3D-Bild wird hoechstens so hoch gerechnet (spart 
 var stadt: Node3D
 var spieler: CharacterBody3D
 var klang: Node
+var arme: Node3D
 var kamera: Camera3D
 var steuerung: Control
 var anzeige: Label
@@ -36,6 +37,11 @@ func _ready() -> void:
 	add_child(spieler)
 	spieler.figur.rotation.y = PI
 	stadt.sofort(spieler.position)
+
+	arme = preload("res://figuren/greifarme.gd").new()
+	arme.welt = self
+	add_child(arme)
+	spieler.arme = arme
 
 	kamera = preload("res://spieler/kamera.gd").new()
 	add_child(kamera)
@@ -67,6 +73,7 @@ func _rand() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	var fest := StaticBody3D.new()
+	fest.collision_layer = 64
 	fest.collision_mask = 0
 	for k in n.kisten:
 		var form := CollisionShape3D.new()
@@ -75,7 +82,10 @@ func _rand() -> void:
 		form.shape = b
 		form.position = k[0]
 		fest.add_child(form)
+	add_child(fest)
 	# der Boden selbst: eine Ebene bei y = 0
+	fest = StaticBody3D.new()
+	fest.collision_mask = 0
 	var ebene := CollisionShape3D.new()
 	ebene.shape = WorldBoundaryShape3D.new()
 	fest.add_child(ebene)
@@ -91,8 +101,20 @@ func _physics_process(delta: float) -> void:
 	var r: Vector2 = steuerung.richtung()
 	var richtung: Vector3 = kamera.vorwaerts() * r.y + kamera.rechts() * r.x
 	var sprung: bool = steuerung.gehalten.has("sprung") or Input.is_physical_key_pressed(KEY_SPACE)
-	spieler.schritt(delta, richtung, sprung)
-	klang.schritt(delta, Vector2(spieler.velocity.x, spieler.velocity.z).length(), spieler.am_boden)
+	for name in steuerung.gedrueckt:
+		match name:
+			"arme": arme.umschalten()
+			"greifen": arme.greif_knopf()
+			"ziehen": arme.zieh_los()
+	steuerung.gedrueckt.clear()
+	if arme.steuert():
+		arme.bewege(delta, r, sprung)
+	else:
+		spieler.schritt(delta, richtung, sprung)
+		arme.pruefe_wand(richtung)
+	arme.takt(delta, r.length())
+	steuerung.zeige(arme.draussen(), arme.knopf_text(), arme.kann_ziehen())
+	klang.schritt(delta, Vector2(spieler.velocity.x, spieler.velocity.z).length(), spieler.am_boden and not arme.traegt_mich())
 
 
 func _process(delta: float) -> void:
@@ -105,5 +127,12 @@ func _process(delta: float) -> void:
 
 
 func _kamera(delta: float) -> void:
-	kamera.folge(delta, spieler.get_global_transform_interpolated().origin + Vector3(0, 1.55, 0),
-		[spieler.get_rid()], Vector3(spieler.velocity.x, 0, spieler.velocity.z))
+	var wand: Variant = null
+	var weit := 5.2
+	if arme.modus == "klettern":
+		wand = atan2(-arme.normale.x, -arme.normale.z)
+		weit = 7.0
+	elif arme.modus != "frei" or arme.traegt_mich() or not spieler.am_boden and arme.draussen():
+		weit = 7.0
+	kamera.folge(delta, spieler.get_global_transform_interpolated().origin + Vector3(0, 1.55 + spieler.hoch * 0.7, 0),
+		[spieler.get_rid()], spieler.velocity, weit, wand)

@@ -17,13 +17,13 @@ static func baue(n: RefCounted) -> void:
 			Rect2(a.x - w, a.y, w, r.size.y), Rect2(b.x, a.y, w, r.size.y)]:
 		var q: Rect2 = f
 		n.platte(Vector3(q.position.x, 0, q.end.y), Vector3(q.end.x, 0, q.end.y), Vector3(q.end.x, 0, q.position.y), Vector3(q.position.x, 0, q.position.y), boden, Netz.GRAS)
-	# Betonsperre ringsum, darueber eine unsichtbare Wand
+	# Betonsperre ringsum, darueber eine unsichtbare Wand (eigene Ebene: haelt nur die Figur)
 	for s in [[Vector3((a.x + b.x) * 0.5, 0, a.y), Vector3(r.size.x, 1.0, 0.6)], [Vector3((a.x + b.x) * 0.5, 0, b.y), Vector3(r.size.x, 1.0, 0.6)],
 			[Vector3(a.x, 0, (a.y + b.y) * 0.5), Vector3(0.6, 1.0, r.size.y)], [Vector3(b.x, 0, (a.y + b.y) * 0.5), Vector3(0.6, 1.0, r.size.y)]]:
 		var p: Vector3 = s[0]
 		var g: Vector3 = s[1]
 		n.kiste(p + Vector3(0, 0.5, 0), g, Color(0.7, 0.69, 0.65), Netz.BETON, Netz.MATT, 0.0)
-		n.fest_kiste(p + Vector3(0, 6, 0), Vector3(g.x, 12, g.z))
+		n.fest_kiste(p + Vector3(0, 300, 0), Vector3(g.x, 600, g.z))
 	# hinter der Sperre: Haeuschen und Baeume, damit nichts leer ist
 	var g := RandomNumberGenerator.new()
 	g.seed = 7

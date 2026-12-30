@@ -45,6 +45,7 @@ static func hole(art: String, modell: Node3D) -> Dictionary:
 			pfad = s.get_slice(":", 0)
 	var bauer := _Bauer.new(sk, grund, faust, zu_sk, pfad)
 	_schlaege(bauer, lib)
+	_getragen(bauer, lib)
 	var aus := {"lib": lib, "v": tempo, "lang": lang}
 	_cache[art] = aus
 	return aus
@@ -345,6 +346,26 @@ class _Bauer:
 				a.rotation_track_insert_key(spur[n], t[0], h[n])
 		sk.reset_bone_poses()
 		return a
+
+
+## Haltungen, waehrend die Greifarme mich tragen: rennen, an der Wand haengen, fliegen.
+static func _getragen(b: _Bauer, lib: AnimationLibrary) -> void:
+	var trag := {"neig": 0.16, "kopf": -0.1, "al": [Vector3(0.42, -0.85, -0.15), Vector3(0.15, -0.85, 0.35)], "ar": [Vector3(-0.42, -0.85, -0.15), Vector3(-0.15, -0.85, 0.35)],
+		"bl": [Vector3(0.1, -1, 0.30), Vector3(0.02, -0.85, -0.6)], "br": [Vector3(-0.1, -1, 0.05), Vector3(-0.02, -0.8, -0.75)]}
+	var trag2 := {"neig": 0.2, "kopf": -0.14, "al": [Vector3(0.48, -0.82, -0.22), Vector3(0.2, -0.85, 0.28)], "ar": [Vector3(-0.38, -0.88, -0.08), Vector3(-0.12, -0.85, 0.42)],
+		"bl": [Vector3(0.1, -1, 0.12), Vector3(0.02, -0.82, -0.7)], "br": [Vector3(-0.1, -1, 0.24), Vector3(-0.02, -0.86, -0.6)]}
+	var haengt := {"neig": 0.1, "kopf": -0.3, "al": [Vector3(0.55, 0.45, 0.7), Vector3(0.05, 0.75, 0.65)], "ar": [Vector3(-0.6, -0.35, 0.65), Vector3(-0.05, 0.35, 0.9)],
+		"bl": [Vector3(0.3, -0.45, 0.85), Vector3(0.05, -1, -0.15)], "br": [Vector3(-0.25, -0.95, 0.3), Vector3(-0.05, -0.85, -0.5)]}
+	var haengt2 := {"neig": 0.1, "kopf": -0.3, "al": [Vector3(0.6, -0.3, 0.65), Vector3(0.05, 0.4, 0.9)], "ar": [Vector3(-0.55, 0.45, 0.7), Vector3(-0.05, 0.75, 0.65)],
+		"bl": [Vector3(0.25, -0.95, 0.3), Vector3(0.05, -0.85, -0.5)], "br": [Vector3(-0.3, -0.45, 0.85), Vector3(-0.05, -1, -0.15)]}
+	var fliegt := {"neig": 0.3, "kopf": -0.3, "al": [Vector3(0.75, -0.4, -0.45), Vector3(0.5, -0.6, -0.3)], "ar": [Vector3(-0.75, -0.4, -0.45), Vector3(-0.5, -0.6, -0.3)],
+		"bl": [Vector3(0.1, -0.8, 0.65), Vector3(0.0, -0.75, -0.75)], "br": [Vector3(-0.1, -1, -0.25), Vector3(0.0, -0.7, -0.75)]}
+	var fliegt2 := fliegt.duplicate()
+	fliegt2.merge({"al": [Vector3(0.8, -0.25, -0.4), Vector3(0.6, -0.45, -0.3)], "ar": [Vector3(-0.8, -0.25, -0.4), Vector3(-0.6, -0.45, -0.3)]}, true)
+	for e in [["getragen", trag, trag2, 0.8], ["haengt", haengt, haengt2, 0.6], ["fliegt", fliegt, fliegt2, 0.7]]:
+		var a := b.animation([[0.0, e[1]], [e[3], e[2]], [e[3] * 2.0, e[1]]])
+		a.loop_mode = Animation.LOOP_LINEAR
+		lib.add_animation(e[0], a)
 
 
 # Richtungen: +z nach vorn, -x ist die rechte Seite der Figur

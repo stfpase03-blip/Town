@@ -143,6 +143,7 @@ static func _haus(n: RefCounted, x0: float, x1: float, v: float, h: float, farbe
 			var fh := Vector3(mx, first, h - u)
 			n.platte(lh, lv, fv, fh, dach, Netz.DACH)
 			n.platte(rv, rh, fh, fv, dach, Netz.DACH)
+			n.fest_dach([lv, lh, rv, rh, fv, fh])
 			# Giebeldreiecke
 			n.platte(Vector3(x0, traufe, v), Vector3(x1, traufe, v), Vector3(mx, first - 0.15, v), Vector3(mx, first - 0.15, v), farbe, s.schicht)
 			n.platte(Vector3(x1, traufe, h), Vector3(x0, traufe, h), Vector3(mx, first - 0.15, h), Vector3(mx, first - 0.15, h), farbe, s.schicht)
@@ -157,6 +158,7 @@ static func _haus(n: RefCounted, x0: float, x1: float, v: float, h: float, farbe
 			var lh := Vector3(x0 - u, traufe - 0.1, h - u)
 			var fv := Vector3(mx, first, v - ein)
 			var fh := Vector3(mx, first, h + ein)
+			n.fest_dach([lv, lh, rv, rh, fv, fh])
 			n.platte(lv, rv, fv, fv, dach, Netz.DACH)
 			n.platte(rh, lh, fh, fh, dach, Netz.DACH)
 			n.platte(rv, rh, fh, fv, dach, Netz.DACH)
@@ -213,8 +215,7 @@ static func _garten(n: RefCounted, L: float, T: float, haus_ende: float, rng: Ra
 	# Muelltonnen an der Gasse
 	for i in 2:
 		var x := frei_x - 0.5 + i * 0.9
-		_k(n, x - 0.3, x + 0.3, Y, Y + 1.05, -T + 0.5, -T + 1.1, [Color(0.15, 0.3, 0.2), Color(0.2, 0.22, 0.25)][i], Netz.BLECH)
-		n.fest_duenn(Vector3(x, Y + 0.52, -T + 0.8), Vector3(0.6, 1.05, 0.6))
+		n.ding("haustonne", Vector3(x, Y + 0.525, -T + 0.8), 0.0, [Color(0.15, 0.3, 0.2), Color(0.2, 0.22, 0.25)][i])
 	var mitte := (haus_ende - T + 7.0) * 0.5
 	if rng.randf() < 0.7:
 		Baum.pflanze(n, Vector3(rng.randf_range(2.0, L - 2.0), Y, mitte - rng.randf_range(1.0, 4.0)), rng.randf_range(4.5, 7.5), rng)

@@ -27,6 +27,8 @@ Neues Spiel in **Godot 4 (4.7) für Xogot**, gespielt auf dem iPhone 16, Querfor
 - Straßenleben: `stadt/moebel.gd` (Gehwege, Gassen), `baum.gd` (Kronen als MultiMesh), `wohnblock.gd` (Viertel „wohnrand“), `hochbahn.gd` (Reihe und Bahnhof in `plan.gd`), `bau/schrift.gd`, `kern/klang.gd`.
 - Schmales (Masten, Zäune) mit `n.fest_duenn` (Ebene 8: hält die Figur, nicht die Kamera).
 - Seine anderen Projekte darf man lesen und Passendes übernehmen (Liste in `AUFGABEN.md`); dort nichts ändern, private Unterlagen nicht öffnen.
-- Greifarme kommen erst bei Aufgabe 5 (`trailerpark`: `figuren/greifarme.gd`).
+- Figur: `figuren/ich.gd` (Kopf, Schuhe, Gerät aus `tools/figur/bauen.py`), Haare wippen über `figuren/haar.gd` + `shader/haar.gdshader`. Haltungen an den Armen: `posen.gd` `_getragen`, umschalten mit `figur.zustand()`.
+- Greifarme: `figuren/greifarme.gd` (Modus frei/klettern/ziehen/schwung), Tempo und Sprung in `spieler/spieler.gd`. Greifbares: `n.ding(art, …)`, Arten in `stadt/dinge.gd`, fliegend `stadt/wurfding.gd`.
+- Kollisionsebenen: 1 Häuser/Boden, 2 Figur, 8 Schmales, 16 Niedriges (Arme tragen darüber), 32 Vorsprünge (`n.fest_huelle`, nur Klettern), 64 Stadtgrenze. Neue Balkone/Vordächer immer mit `fest_huelle`, schräge Dächer mit `fest_dach`.
 - Nie zwei sichtbare Flächen genau aufeinander (flimmert). Nach Änderungen an der Stadt `tools/flimmern.gd` laufen lassen (Stand: ~500 winzige Stellen).
-- Prüfen: `godot --headless --import`, dann `godot --headless --fixed-fps 60 -s tools/laufen.gd`; Bilder: `xvfb-run godot --rendering-method mobile -s tools/bilder.gd` (in `OUT`-Ordner). Außerdem `tools/treppe.gd` und `tools/wischen.gd`.
+- Prüfen: `godot --headless --import`, dann `godot --headless --fixed-fps 60 -s tools/laufen.gd`; Bilder: `xvfb-run godot --rendering-method mobile -s tools/bilder.gd` (in `OUT`-Ordner). Außerdem `tools/treppe.gd`, `wischen.gd`, `arme.gd` (Greifarme) und `toben.gd` (SAAT=1…, drückt wild alles).

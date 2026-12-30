@@ -9,6 +9,8 @@ var _ruhe := 0.0
 var _ziel := Vector3.ZERO
 var _neu := true
 var _arm: SpringArm3D
+var _wackel := 0.0       # kurzer Stoss beim Aufprall
+var _zeit := 0.0
 
 
 func _ready() -> void:
@@ -43,10 +45,26 @@ func rechts() -> Vector3:
 	return Vector3(-cos(gier), 0, sin(gier))
 
 
-## bewegt: Richtung, in die ich gerade laufe, sonst Vector3.ZERO.
-func folge(delta: float, ziel: Vector3, ausser: Array, bewegt := Vector3.ZERO) -> void:
+## Kurzer Ruck bei Landung und Aufprall (Meter).
+func stoss(staerke: float) -> void:
+	_wackel = maxf(_wackel, minf(staerke, 0.25))
+
+
+## bewegt: Geschwindigkeit der Figur. weit: Abstand. wand: Blickrichtung zur Wand beim Klettern oder null.
+func folge(delta: float, ziel: Vector3, ausser: Array, bewegt := Vector3.ZERO, weit := 5.2, wand: Variant = null) -> void:
 	_ruhe -= delta
-	if _ruhe <= 0.0 and bewegt.length() > 0.8:
+	_zeit += delta
+	_wackel = move_toward(_wackel, 0.0, delta * 0.9)
+	abstand = lerpf(abstand, weit, minf(1.0, delta * 3.5))
+	# schnell = weiterer Blick, das fuehlt sich nach Tempo an
+	fov = lerpf(fov, 66.0 + 12.0 * smoothstep(8.0, 26.0, bewegt.length()), minf(1.0, delta * 4.0))
+	var hoch_v := bewegt.y
+	bewegt.y = 0.0
+	if _ruhe <= 0.0 and wand != null:
+		# an der Wand: auf die Wand schauen und dorthin, wo es hingeht
+		gier = lerp_angle(gier, wand, minf(1.0, delta * 3.0))
+		neigung = lerpf(neigung, -0.25 if hoch_v > 1.0 else (0.75 if hoch_v < -1.0 else 0.15), minf(1.0, delta * 1.6))
+	elif _ruhe <= 0.0 and bewegt.length() > 0.8:
 		# sanft hinter mich; nicht, wenn ich auf die Kamera zulaufe
 		var w := atan2(bewegt.x, bewegt.z)
 		var ab := absf(angle_difference(gier, w))
@@ -79,4 +97,6 @@ func folge(delta: float, ziel: Vector3, ausser: Array, bewegt := Vector3.ZERO) -
 	p.y = maxf(p.y, 0.45)
 	global_position = p
 	look_at(_ziel + vorwaerts() * 0.6, Vector3.UP)
+	if _wackel > 0.0:
+		global_position += Vector3.UP * sin(_zeit * 55.0) * _wackel
 	rotate_object_local(Vector3.RIGHT, -hoch * 1.3)

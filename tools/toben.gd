@@ -1,0 +1,81 @@
+extends SceneTree
+## Haertetest: drueckt SAAT=zahl zufaellig alles (WOHNEN=1: im Wohnviertel) und meldet, wenn die Figur in einem Haus steckt,
+## aus der Stadt faellt oder nicht mehr wegkommt. godot --headless --fixed-fps 60 -s tools/toben.gd
+
+var spiel: Node
+var bild := 0
+var rng := RandomNumberGenerator.new()
+var stick := Vector2.ZERO
+var fehler := 0
+var drin := 0
+var letzter := Vector3.ZERO
+var fest_seit := 0
+var modi := {}
+var weg := 0.0
+var vorher := Vector3.ZERO
+var arm_us := 0
+var groesst := 0
+
+
+func _initialize() -> void:
+	spiel = load("res://start.tscn").instantiate()
+	root.add_child(spiel)
+	rng.seed = int(OS.get_environment("SAAT"))
+
+
+func _melde(was: String) -> void:
+	fehler += 1
+	if fehler < 12:
+		var s = spiel.spieler
+		print("  FEHLER bei Bild %d: %s  Ort %s  Modus %s  v %s" % [bild, was, s.position, spiel.arme.modus, s.velocity])
+
+
+func _process(_d: float) -> bool:
+	bild += 1
+	if bild < 10:
+		return false
+	var s = spiel.spieler
+	var st = spiel.steuerung
+	if bild == 9 + 1 and OS.get_environment("WOHNEN") != "":
+		s.position = Vector3(-186.0 + 62.0 - 124.0, 0.3, 40.0)
+		spiel.stadt.sofort(s.position)
+	if bild == 10:
+		st.gedrueckt["arme"] = true
+		vorher = s.position
+		letzter = s.position
+	if rng.randf() < 0.02:
+		stick = Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 1.0) if rng.randf() < 0.35 else Vector2(rng.randf_range(-0.3, 0.3), -1)
+	st.stick = stick.limit_length(1.0)
+	if rng.randf() < 0.012: st.wischen += Vector2(rng.randf_range(-500, 500), rng.randf_range(-120, 120))
+	if rng.randf() < 0.02: st.gehalten["sprung"] = true
+	if rng.randf() < 0.08: st.gehalten.erase("sprung")
+	if rng.randf() < 0.006: st.gedrueckt["ziehen"] = true
+	if rng.randf() < 0.012: st.gedrueckt["greifen"] = true
+	if rng.randf() < 0.0008 or (not spiel.arme.an and rng.randf() < 0.01): st.gedrueckt["arme"] = true
+	modi[spiel.arme.modus] = modi.get(spiel.arme.modus, 0) + 1
+	var p: Vector3 = s.position
+	weg += p.distance_to(vorher)
+	if p.distance_to(vorher) > 3.0 and bild > 12:
+		_melde("Satz von %.1f m" % p.distance_to(vorher))
+	vorher = p
+	# steckt die Mitte der Figur in einem Haus?
+	var f := PhysicsPointQueryParameters3D.new()
+	f.position = p + Vector3.UP * 0.9
+	f.collision_mask = 1
+	drin = drin + 1 if not spiel.get_world_3d().direct_space_state.intersect_point(f, 1).is_empty() else 0
+	if drin == 20:
+		_melde("steckt im Haus")
+	if p.y < -0.2 or not p.is_finite():
+		_melde("unter dem Boden")
+	# kommt er noch weg?
+	if p.distance_to(letzter) > 1.5:
+		letzter = p
+		fest_seit = 0
+	elif stick.length() > 0.6:
+		fest_seit += 1
+		if fest_seit == 900:
+			_melde("kommt seit 15 s nicht weg")
+	if bild >= 60 * 150:
+		print("Toben %d: %d Fehler, %.0f m Weg, %s, Wurfdinge %d" % [rng.seed, fehler, weg, modi, get_nodes_in_group("wurfding").size()])
+		return true
+	return false
