@@ -806,6 +806,8 @@ func _arm(i: int, delta: float, k: Transform3D, soll: Vector3) -> void:
 		# am Geraet kurze Glieder, weiter aussen laengere
 		var t := pow(float(j + 1) / GLIEDER, 1.12)
 		var q := a.bezier_interpolate(p1, p2, b, t)
+		if modus == "frei":
+			q.y = minf(q.y, welt.spieler.decke - 0.12)      # unter Bruecken nicht durch die Decke
 		var d := q - vorher
 		var l := d.length()
 		var basis_ := Basis().scaled(Vector3.ONE * 0.001)

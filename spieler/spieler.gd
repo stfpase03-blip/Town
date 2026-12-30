@@ -15,6 +15,7 @@ var _neige := 0.0
 var _form: CollisionShape3D
 var arme: Node3D            # die Greifarme
 var getragen := 0.0         # > 0: die Arme tragen mich in diesem Tempo
+var decke := INF            # Hoehe der Decke ueber mir (Bruecke), sonst INF
 var hoch := 0.0             # so hoch heben sie mich
 var tempo_vor := 0.0        # Tempo vor einem Aufprall
 var _seite := 1.0           # an welcher Seite an Masten vorbei
@@ -148,7 +149,9 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	var v := Vector2(velocity.x, velocity.z).length()
 	tempo_jetzt = v
 	figur.rotation.y = blick
-	hoch = move_toward(hoch, 1.15 if getragen > 0.0 and v > 3.0 else 0.0, delta * 5.0)
+	var platz := _platz_oben() if kraft else 9.0
+	var soll_hoch := minf(1.15, platz) if getragen > 0.0 and v > 3.0 else 0.0
+	hoch = move_toward(hoch, soll_hoch, delta * (9.0 if soll_hoch < hoch and getragen > 0.0 else 5.0))
 	figur.position.y = hoch
 	if not am_boden and kraft and velocity.length() > 9.0:
 		figur.zustand("x/fliegt")
@@ -161,6 +164,21 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 
 
 ## Steckt die Figur noch in etwas Niedrigem? (Dann bleibt es durchlaessig, bis sie draussen ist.)
+## So hoch duerfen mich die Arme heben, ohne dass Kopf und Arme in einer Decke stecken (Bruecken).
+func _platz_oben() -> float:
+	var raum := get_world_3d().direct_space_state
+	var frei := 9.0
+	var vor := Vector3(velocity.x, 0, velocity.z)
+	var quer := Vector3(-vor.z, 0, vor.x).normalized() * 0.4
+	for w: Vector3 in [Vector3.ZERO, vor * 0.12, vor * 0.25, quer, -quer]:
+		var von := position + w + Vector3.UP * 0.9
+		var h := raum.intersect_ray(PhysicsRayQueryParameters3D.create(von, von + Vector3.UP * 2.6, 1, [get_rid()]))
+		if not h.is_empty() and h.normal.y < -0.3:
+			frei = minf(frei, h.position.y - position.y)
+	decke = position.y + frei if frei < 9.0 else INF
+	return clampf(frei - 2.05, 0.0, 9.0)
+
+
 func _steckt() -> bool:
 	var frage := PhysicsShapeQueryParameters3D.new()
 	frage.shape = _form.shape

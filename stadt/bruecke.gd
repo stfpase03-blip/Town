@@ -46,7 +46,7 @@ static func _lampen(n: RefCounted, stellen: Array, rand: float) -> void:
 
 ## Steinbruecke: drei flache Boegen im Wasser, einer ueber dem unteren Kai.
 static func _stein(n: RefCounted) -> void:
-	var felder := [[A, Plan.KAI_W, -2.5]]
+	var felder := [[A, Plan.KAI_W, -1.9]]
 	var w := (B - Plan.KAI_W) / 3.0
 	for i in 3:
 		felder.append([Plan.KAI_W + i * w, Plan.KAI_W + (i + 1) * w, -4.1])
@@ -67,12 +67,15 @@ static func _stein(n: RefCounted) -> void:
 			var y0 := ys + (-0.75 - ys) * sqrt(maxf(0.0, 1.0 - u0 * u0))
 			var y1 := ys + (-0.75 - ys) * sqrt(maxf(0.0, 1.0 - u1 * u1))
 			_seiten(n, x0, y0, x1, y1)
-			# Gewoelbe von unten
+			# Gewoelbe von unten (fest, damit nichts hineinragt)
+			var unten := (y0 + y1) * 0.5
+			if unten < -0.8:
+				n.fest_kiste(Vector3((x0 + x1) * 0.5, (unten - 0.7) * 0.5, S * 0.5), Vector3(x1 - x0, -0.7 - unten, S))
 			n.platte(Vector3(x0, y0, 0), Vector3(x1, y1, 0), Vector3(x1, y1, S), Vector3(x0, y0, S), STEIN.darkened(0.35), Netz.STEINE)
 	for i in 3:
 		var x: float = Plan.KAI_W + i * w
 		if i == 0:
-			_kf(n, x - 1.0, x + 1.0, Plan.GRUND, -2.45, 0.1, S - 0.1, STEIN.darkened(0.15), Netz.STEINE)
+			_kf(n, x - 1.0, x + 1.0, Plan.GRUND, -1.85, 0.1, S - 0.1, STEIN.darkened(0.15), Netz.STEINE)
 			continue
 		_kf(n, x - 1.0, x + 1.0, Plan.GRUND, -4.05, 0.1, S - 0.1, STEIN.darkened(0.15), Netz.STEINE)
 		for z in [-0.1, S + 0.1]:
@@ -101,6 +104,7 @@ static func _seiten(n: RefCounted, x0: float, y0: float, x1: float, y1: float) -
 static func _stahldeck(n: RefCounted, farbe: Color, pfeiler: Array) -> void:
 	var k: RefCounted = n.fuer_klein()
 	n.platte(Vector3(A, -0.6, 0), Vector3(B, -0.6, 0), Vector3(B, -0.6, S), Vector3(A, -0.6, S), Color(0.25, 0.26, 0.27), Netz.BETON)
+	n.fest_kiste(Vector3((A + B) * 0.5, -0.9, S * 0.5), Vector3(B - A, 0.4, S + 0.4))
 	var x := A + 3.0
 	while x < B - 1.0:
 		_k(n, x - 0.15, x + 0.15, -1.05, -0.55, 0.3, S - 0.3, farbe.darkened(0.4), Netz.GLATT)

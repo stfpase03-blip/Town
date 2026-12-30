@@ -325,13 +325,17 @@ static func _speicher(n: RefCounted, t: Transform3D, z0: float, z1: float, stock
 	var laden := Color.html(["#2f4f45", "#5b2f25", "#2e4257", "#5a4a2c"][rng.randi() % 4])
 	_setze(n, t)
 	_fest(n, x0, x1, Y, trauf, z0, z1)
-	# Seitenwaende (ueber dem Nachbarn sichtbar) und Dach
-	n.platte(Vector3(x0, 0, z1), Vector3(x1, 0, z1), Vector3(x1, trauf, z1), Vector3(x0, trauf, z1), farbe.darkened(0.1), Netz.ZIEGEL)
-	n.platte(Vector3(x1, 0, z0), Vector3(x0, 0, z0), Vector3(x0, trauf, z0), Vector3(x1, trauf, z0), farbe.darkened(0.1), Netz.ZIEGEL)
+	# Seitenwaende (ueber dem Nachbarn sichtbar; an der Strasse mit Fenstern) und Dach
+	if nr != 7:
+		n.platte(Vector3(x0, 0, z1), Vector3(x1, 0, z1), Vector3(x1, trauf, z1), Vector3(x0, trauf, z1), farbe.darkened(0.1), Netz.ZIEGEL)
+	if nr != 0:
+		n.platte(Vector3(x1, 0, z0), Vector3(x0, 0, z0), Vector3(x0, trauf, z0), Vector3(x1, trauf, z0), farbe.darkened(0.1), Netz.ZIEGEL)
 	var dach := Color.html(["#5a3b33", "#4a4038", "#6a4236"][nr % 3])
 	n.platte(Vector3(x0, trauf, z1), Vector3(x1, trauf, z1), Vector3(x1, first, mz), Vector3(x0, first, mz), dach, Netz.DACH)
 	n.platte(Vector3(x1, trauf, z0), Vector3(x0, trauf, z0), Vector3(x0, first, mz), Vector3(x1, first, mz), dach, Netz.DACH)
 	n.fest_dach([Vector3(x0, trauf, z0), Vector3(x0, trauf, z1), Vector3(x1, trauf, z0), Vector3(x1, trauf, z1), Vector3(x0, first, mz), Vector3(x1, first, mz)])
+	if nr == 0 or nr == 7:
+		_seitenwand(n, t * (Transform3D(Basis(Vector3.UP, PI), Vector3(x1, 0, z0)) if nr == 0 else Transform3D(Basis(), Vector3(x0, 0, z1))), x1 - x0, trauf, farbe, stein, laden)
 	var klein: RefCounted = n.fuer_klein()
 	for seite in 2:
 		# Wand-Koordinaten: x entlang, z nach vorn. 0 = Wasser, 1 = Strasse
@@ -388,6 +392,33 @@ static func _speicher(n: RefCounted, t: Transform3D, z0: float, z1: float, stock
 				_k(n, fx - 0.6, fx + 0.6, 1.65, 3.25, 0.0, 0.13, Color(0.12, 0.17, 0.22), Netz.GLATT, Netz.METALL)
 				for d in [-0.2, 0.2]:
 					_k(klein, fx + d - 0.02, fx + d + 0.02, 1.58, 3.32, 0.1, 0.19, EISEN)
+
+
+## Die Seite eines Eckhauses zur Querstrasse: Fenster, Simse, Pfeiler, unten kleine Fenster und ein Tor.
+static func _seitenwand(n: RefCounted, t: Transform3D, b: float, trauf: float, farbe: Color, stein: Color, laden: Color) -> void:
+	_setze(n, t)
+	var k: RefCounted = n.fuer_klein()
+	n.platte(Vector3(0, 0, 0), Vector3(b, 0, 0), Vector3(b, 6.0, 0), Vector3(0, 6.0, 0), farbe.darkened(0.12), Netz.ZIEGEL)
+	n.fassade(Vector3.ZERO, Vector3(b, 0, 0), 6.0, trauf, farbe, Netz.ZIEGEL, 6, 6.0, 3.8)
+	_k(n, 0.05, b - 0.05, 0.0, 0.7, -0.1, 0.1, stein.darkened(0.25), Netz.STEINE)
+	_k(n, 0.05, b - 0.05, 5.55, 5.9, -0.1, 0.18, stein, Netz.BETON)
+	_k(n, 0.05, b - 0.05, trauf - 0.4, trauf - 0.05, -0.1, 0.22, stein, Netz.BETON)
+	for x in [0.03, b - 0.45]:
+		_k(n, x, x + 0.42, 0.7, trauf - 0.4, -0.1, 0.12, farbe.darkened(0.22), Netz.ZIEGEL)
+	# Mitte: Tor mit Vordach, links und rechts Fenster mit Laeden
+	var m := b * 0.5
+	_k(n, m - 1.6, m + 1.6, 0.05, 3.9, -0.05, 0.14, stein.darkened(0.15), Netz.BETON)
+	for s in [-1.0, 1.0]:
+		_k(n, m + s * 0.68 - 0.65, m + s * 0.68 + 0.65, 0.08, 3.4, 0.0, 0.2, laden, Netz.BRETTER)
+		_k(k, m + s * 0.68 - 0.6, m + s * 0.68 + 0.6, 1.0, 1.12, 0.15, 0.27, EISEN, Netz.GLATT, Netz.METALL)
+	_k(n, m - 2.0, m + 2.0, 4.1, 4.25, -0.1, 1.3, EISEN, Netz.BLECH)
+	n.fest_huelle(Vector3(m, 4.17, 0.6), Vector3(4.0, 0.15, 1.4))
+	for fx: float in [2.6, 6.2, b - 6.2, b - 2.6]:
+		_k(n, fx - 0.75, fx + 0.75, 1.5, 3.6, -0.05, 0.08, stein, Netz.BETON)
+		_k(n, fx - 0.6, fx + 0.6, 1.65, 3.45, 0.0, 0.13, Color(0.12, 0.17, 0.22), Netz.GLATT, Netz.METALL)
+		_k(k, fx - 0.03, fx + 0.03, 1.58, 3.52, 0.1, 0.19, WEISS)
+		for s in [-1.0, 1.0]:
+			_k(k, fx + s * 1.08 - 0.29, fx + s * 1.08 + 0.29, 1.55, 3.55, 0.0, 0.12, laden, Netz.BRETTER)
 
 
 ## Alter Hafenkran auf Schienen, Ausleger ueber dem Wasser.

@@ -26,7 +26,9 @@ Fertig und im Spiel.
 
 ## 6 Stadt vergrößern
 - [ ] Immer nur ein neues Viertel, dann melden. Jedes mit eigenem Charakter (z. B. Fluss mit Brücken, Hafen, Altstadt, reiche Gegend, arme Gegend). So oft wiederholen, bis er sagt, dass die Stadt groß genug ist.
-- [x] Flussviertel (Osten): Fluss mit Ufermauern, 3 Brücken (Stein, Hängebrücke, Stahlbogen mit Hochbahn), Promenade, unterer Kai, Boote, Kran, Backstein-Speicher. Wartet auf seinen Test.
+- [x] Flussviertel (Osten): Fluss mit Ufermauern, 3 Brücken (Stein, Hängebrücke, Stahlbogen mit Hochbahn), Promenade, unterer Kai, Boote, Kran, Backstein-Speicher. Getestet: „alles perfekt“, nur unter der Brücke steckte er in der Decke (behoben, wartet auf Test).
+- Vorschlag an ihn: EINE große Stadt (ca. 2 x 2 km, 8–12 Viertel) statt mehrerer. Vorher Belastungsprobe auf dem iPhone mit vielen Menschen und Autos (nur Test-Figuren). Er muss noch entscheiden.
+- Wenn die Stadt viel größer wird: `Plan.alle()` in `stadt.schritt` nicht mehr jedes Bild durchgehen.
 
 ## ERST SPÄTER, nur wenn er es sagt
 - [ ] 7 Unterschlupf: geheime Höhle unter der Stadt, selbst gestaltbar
@@ -34,11 +36,14 @@ Fertig und im Spiel.
 - [ ] 9 Verkehr
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 
+- [ ] Seine Wünsche dazu: in Läden hineingehen; Autos bekommen Schaden (Würfe, Draufspringen); Boden bricht auf bei Sprung aus großer Höhe; andere Outfits; Menschen und Verkehr müssen Sinn ergeben, nicht nur dastehen.
+
 ## Gute Stände
 - `eadb161`: Aufgabe 1 („soweit ganz gut“)
 - `8e52528`: Aufgabe 3 („Das ist top“)
 - `3301b42`: Aufgabe 4, Aussehen der Figur („Diese Figur einbauen“)
 - `5e69ad6`: Aufgabe 5 („An sich perfekt“, danach „weiter“), Stand vor dem Fluss
+- `c9001fe`: Flussviertel („alles perfekt“)
 
 ## Teile aus meinen anderen Projekten
 Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:

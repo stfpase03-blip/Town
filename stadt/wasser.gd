@@ -39,18 +39,25 @@ func _ready() -> void:
 	add_child(mi)
 	# Tropfen: zwei Wolken im Wechsel
 	var tropfen := SphereMesh.new()
-	tropfen.radius = 0.07
-	tropfen.height = 0.14
-	tropfen.radial_segments = 5
-	tropfen.rings = 2
+	tropfen.radius = 0.035
+	tropfen.height = 0.07
+	tropfen.radial_segments = 8
+	tropfen.rings = 4
 	var weiss := StandardMaterial3D.new()
 	weiss.albedo_color = Color(0.82, 0.92, 0.95)
 	weiss.roughness = 0.2
+	# dicht vor der Kamera ausblenden, sonst fliegen dort grosse Klumpen
+	weiss.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	weiss.distance_fade_min_distance = 1.0
+	weiss.distance_fade_max_distance = 3.0
+	var kleiner := Curve.new()
+	kleiner.add_point(Vector2(0, 1))
+	kleiner.add_point(Vector2(1, 0.2))
 	tropfen.material = weiss
 	for i in 2:
 		var p := CPUParticles3D.new()
 		p.mesh = tropfen
-		p.amount = 36
+		p.amount = 44
 		p.lifetime = 0.9
 		p.one_shot = true
 		p.explosiveness = 0.95
@@ -62,6 +69,7 @@ func _ready() -> void:
 		p.initial_velocity_max = 6.0
 		p.scale_amount_min = 0.5
 		p.scale_amount_max = 1.5
+		p.scale_amount_curve = kleiner
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(p)
 		_spritzer.append(p)
