@@ -13,7 +13,10 @@ static func baue() -> Node3D:
 	for mi in f.find_children("*", "MeshInstance3D", true, false):
 		var mat: Material = mi.get_surface_override_material(0)
 		if mat is ShaderMaterial:
+			# eigener Shader: Kleidung mit geraden Raendern
+			mat.shader = load("res://shader/ich.gdshader")
 			mat.set_shader_parameter("haut", load("res://modelle/figuren/kopf_haut.jpg"))
+			mi.mesh = _mit_ruhelage(mi.mesh)
 	var kopf: Node3D = (load("res://modelle/figuren/kopf.glb") as PackedScene).instantiate()
 	for mi in kopf.find_children("*", "MeshInstance3D", true, false):
 		mi.get_parent().remove_child(mi)
@@ -27,3 +30,23 @@ static func baue() -> Node3D:
 			mi.set_surface_override_material(0, haar)
 	kopf.free()
 	return f
+
+
+static var _netz: ArrayMesh
+
+
+## Gibt jedem Eckpunkt seinen Ort in Ruhehaltung mit (CUSTOM0), daran schneidet der Shader die Kleidung.
+static func _mit_ruhelage(alt: Mesh) -> ArrayMesh:
+	if _netz == null:
+		_netz = ArrayMesh.new()
+		for i in alt.get_surface_count():
+			var a := alt.surface_get_arrays(i)
+			var ort := PackedFloat32Array()
+			for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
+				ort.append_array([p.x, p.y, p.z])
+			a[Mesh.ARRAY_CUSTOM0] = ort
+			var art: int = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+			art |= (alt as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+			_netz.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, art)
+			_netz.surface_set_material(i, alt.surface_get_material(i))
+	return _netz

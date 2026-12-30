@@ -1,6 +1,6 @@
 extends SceneTree
 ## Die Figur im Spiel (Licht und Stadt wie beim Spielen): OUT=ordner xvfb-run godot --rendering-method mobile -s tools/figur_spiel.gd
-## KOPF=1: Kopf aus vier Richtungen.
+## KOPF=1: Kopf aus sechs Richtungen. LAUF=1: beim Rennen. Mit --fixed-fps 60 starten.
 ## ALT=1 zeigt die bisherige Spielfigur zum Vergleich.
 
 const Ich := preload("res://figuren/ich.gd")
@@ -9,6 +9,7 @@ var bilder := [["vorne", 0.0, 0.88, 3.2], ["seite", PI * 0.5, 0.88, 3.2], ["hint
 var spiel: Node
 var cam: Camera3D
 var takt := 0
+var laeufer: Node3D
 
 
 func _initialize() -> void:
@@ -17,6 +18,10 @@ func _initialize() -> void:
 
 
 func _process(_d: float) -> bool:
+	# Nur die Bilder kurz vor der Aufnahme zeichnen (braucht --fixed-fps 60; nicht mit GPU-Partikeln)
+	RenderingServer.render_loop_enabled = takt < 3 or (takt >= 40 and (takt - 40) % 12 >= 7)
+	if laeufer:
+		laeufer.laufe(6.0)
 	if takt == 30:
 		var sp: Node3D = spiel.spieler
 		if OS.get_environment("ALT") == "":
@@ -26,7 +31,10 @@ func _process(_d: float) -> bool:
 			neu.position = alt.position
 			neu.rotation = alt.rotation
 			alt.visible = false
-			sp.figur = neu
+			if OS.get_environment("LAUF") == "":
+				sp.figur = neu
+			else:                                       # LAUF=1: rennt auf der Stelle
+				laeufer = neu
 			if OS.get_environment("KOPF") != "":     # gerade Kopfhaltung zum Vergleichen
 				neu.anim.active = false
 				for sk in neu.find_children("*", "Skeleton3D", true, false):

@@ -134,6 +134,72 @@ naht = np.array([wand(RG + .0098, .0052), wand(RG + .0088, .0062), wand(RG + .00
 naht_P, naht_F = gitter(naht, True)
 naht_F = richte(naht_P, naht_F, nach_hinten)
 
+# ============ Schuhe ============
+def schuh(s):
+    fuss = koerper.P[(koerper.P[:, 0] * s > 0) & (koerper.P[:, 1] < .13) & (koerper.P[:, 0] * s < .3)]
+    tief_ = fuss[fuss[:, 1] < .07]
+    z0, z1 = tief_[:, 2].min() - .008, tief_[:, 2].max() + .012
+    n = 22
+    zs = np.linspace(z0, z1, n)
+    links = []; rechts = []; top = []
+    for z in zs:
+        m = tief_[np.abs(tief_[:, 2] - z) < .022]
+        if len(m) == 0:
+            m = tief_[np.argsort(np.abs(tief_[:, 2] - z))[:6]]
+        links.append(m[:, 0].min()); rechts.append(m[:, 0].max())
+        mm = fuss[np.abs(fuss[:, 2] - z) < .02]
+        top.append(mm[:, 1].max() if len(mm) else m[:, 1].max())
+    def gl(a, k=3):
+        a = np.array(a)
+        for _ in range(k):
+            a[1:-1] = (a[:-2] + 2 * a[1:-1] + a[2:]) / 4
+        return a
+    links, rechts, top = gl(links), gl(rechts), gl(top)
+    hinten_mitte = G['foot_l'][2]
+    top = np.minimum(top + .012, .118)
+    top = np.where(zs < hinten_mitte + .03, np.maximum(top, .112 - .5 * np.maximum(zs - hinten_mitte, 0)), top)
+    top = gl(top, 2)
+    cx = (links + rechts) / 2; hw = (rechts - links) / 2 + .010
+    ende = np.minimum(np.clip((zs - z0) / .035, 0, 1), np.clip((z1 - zs) / .05, 0, 1))
+    hw = hw * (.45 + .55 * np.sqrt(ende))
+    top = .028 + (top - .028) * (.55 + .45 * np.sqrt(ende))
+    winkel = np.linspace(0, np.pi, 17)
+    ober = np.array([np.column_stack([cx[i] + hw[i] * np.sign(np.cos(winkel)) * np.abs(np.cos(winkel)) ** .65,
+                                     .027 + (top[i] - .027) * np.abs(np.sin(winkel)) ** .8,
+                                     np.full(len(winkel), zs[i])]) for i in range(n)])
+    wk = np.linspace(0, 2 * np.pi, 33)[:-1]
+    sohle = []
+    for i in range(n):
+        h = hw[i] + .0045
+        xr = cx[i] + h * np.sign(np.cos(wk)) * np.abs(np.cos(wk)) ** .3
+        yr = .015 + .0145 * np.sign(np.sin(wk)) * np.abs(np.sin(wk)) ** .35
+        yr = yr + .008 * stufe(z1 - .05, z1, zs[i])          # Spitze hebt sich
+        sohle.append(np.column_stack([xr, yr, np.full(len(wk), zs[i])]))
+    ober[:, :, 1] += (.008 * stufe(z1 - .05, z1, zs))[:, None]
+    def zu_(G_):
+        P_, F_ = gitter(G_, zu=False if G_.shape[1] == 17 else True)
+        P_ = list(P_); F_ = list(F_); b = G_.shape[1]
+        for reihe, um_ in ((0, False), (G_.shape[0] - 1, True)):
+            c = len(P_); P_.append(G_[reihe].mean(0))
+            for k in range(b if b != 17 else b - 1):
+                p, q = reihe * b + k, reihe * b + (k + 1) % b
+                F_.append([c, p, q] if um_ else [c, q, p])
+        return np.array(P_), np.array(F_)
+    OP, OF = zu_(ober); SP, SF = zu_(np.array(sohle))
+    OF = richte(OP, OF, lambda m: m - np.column_stack([np.interp(m[:, 2], zs, cx), np.full(len(m), .04), m[:, 2]]))
+    SF = richte(SP, SF, lambda m: m - np.column_stack([np.interp(m[:, 2], zs, cx), np.full(len(m), .015), m[:, 2]]))
+    # Schnuersenkel und Kragen am Einstieg
+    band = []; BF = []
+    for k in range(5):
+        i = 9 + k * 2
+        for dz in (0,):
+            z = zs[i]; h = top[i] + .0015 + .008 * stufe(z1 - .05, z1, z)
+            a = len(band)
+            for xx, yy in ((-.6, -.004), (0, .0015), (.6, -.004)):
+                band += [[cx[i] + hw[i] * xx, h + yy, z - .004], [cx[i] + hw[i] * xx, h + yy, z + .004]]
+            BF += [[a, a + 1, a + 3], [a, a + 3, a + 2], [a + 2, a + 3, a + 5], [a + 2, a + 5, a + 4]]
+    return OP, OF, SP, SF, np.array(band), np.array(BF)
+
 # ============ Haare ============
 # Nach seinem Vorbild-Blatt (vier Ansichten), in Braun: Mittelscheitel, breite gewellte Straehnen
 # mit Spitzen, Ohren frei, bis zum Nacken.
@@ -275,7 +341,7 @@ def grenze(a):
     return np.interp(abs(a), [0, 30, 50, 70, 80, 100, 112, 126, 145, 180], [.078, .068, .052, .038, .040, .038, .016, -.055, -.085, -.092])
 na, nt = 96, 20
 AW = np.linspace(-180, 180, na, endpoint=False)
-G_ = np.array([[raus(H(a, TOP - AY + .03 - (TOP - AY + .03 - grenze(a)) * (j / (nt - 1)), .016 if j < nt - 1 else .004), .004) for a in AW] for j in range(nt)])
+G_ = np.array([[raus(H(a, TOP - AY + .03 - (TOP - AY + .03 - grenze(a)) * (j / (nt - 1)), (.016 + .020 * (1 - j / (nt - 1)) ** .5) if j < nt - 1 else .004), .004) for a in AW] for j in range(nt)])
 P = G_.reshape(-1, 3); F = []
 for j in range(nt - 1):
     for k in range(na):

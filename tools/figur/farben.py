@@ -125,6 +125,17 @@ def alles(g):
     m_rand = o.material('einfassung', farbe=(.085, .008, .016), rau=.9, doppelt=True)
     m_naht = o.material('steppnaht', farbe=(.02, .002, .005), rau=.8, doppelt=True)
     o.netz('Einfassung', [fest(g['rim_P'], g['rim_F'], m_rand), fest(g['naht_P'], g['naht_F'], m_naht)])
+    # weisse Turnschuhe
+    m_ob = o.material('schuh', farbe=(.80, .79, .76), rau=.8, doppelt=True)
+    m_so = o.material('sohle', farbe=(.62, .60, .56), rau=.9, doppelt=True)
+    m_sn = o.material('senkel', farbe=(.36, .36, .37), rau=.9, doppelt=True)
+    flaechen = []
+    for s_ in (1, -1):
+        OP, OF, SP, SF, BP, BF = g['schuh'](s_)
+        for P_, F_, mm in ((OP, OF, m_ob), (SP, SF, m_so), (BP, BF, m_sn)):
+            flaechen.append((P_, normalen(P_, F_), np.zeros((len(P_), 2)), g['gewicht_von'](P_), F_, mm))
+    o.netz('Schuhe', flaechen)
+
     m_haar = o.material('haar', rau=.8, bild=o.bild(jpg(haarbild(), 94), 'image/jpeg'), doppelt=True)
     o.netz('Haare', [(g['haar_P'], g['haar_N'], g['haar_UV'], g['haar_W'], g['haar_F'], m_haar)])
     o.schreibe(ziel + 'kopf.glb', g['Jn'])

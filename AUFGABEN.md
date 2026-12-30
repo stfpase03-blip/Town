@@ -17,7 +17,7 @@ Bilder sind gezeigt, wartet auf sein Urteil. Die Figur ist noch nicht im Spiel.
 - Grafik und Körperform wie die alte Spielfigur (kantig). Haare braun, genau nach seinen zwei Vorbild-Blättern (Mittelscheitel, gewellte Strähnen mit Spitzen, Ohren frei, Muster oben schräg nach hinten); bewegen sich mit (kommt beim Einbau).
 - Gesicht: Clown-Schminke mit Aura, ernst, ruhig, unheimlich; matt, verwischt, abgerieben. Schwarze verwaschene Ringe um die Augen wie Augenringe, rote Schminke am Mund. Kein Stern, keine Träne, keine Nase.
 - Rücken: kleines rundes Gerät aus dunklem Metall, eingebaut, saubere Öffnung in der Jacke.
-- Kleidung (seine letzte Ansage, ersetzt Jacke und Jogginghose): die der alten Spielfigur 1:1, T-Shirt bordeauxrot, Hose schwarz, Schuhe weiß.
+- Kleidung (seine letzte Ansage, ersetzt Jacke und Jogginghose): die der alten Spielfigur 1:1, T-Shirt bordeauxrot, Hose schwarz, weiße Turnschuhe (aus `kopf.glb`), gerade Ränder mit Saum (`shader/ich.gdshader`).
 - Bauen: `tools/figur/bauen.py` → `modelle/figuren/kopf.glb` + `kopf_haut.jpg`; Figur: `figuren/ich.gd`; Bilder: `tools/figur_spiel.gd`.
 
 ## 5 Greifarme
