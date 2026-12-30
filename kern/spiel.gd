@@ -17,6 +17,7 @@ var wasser: Node3D
 var anzeige: Label
 var probe: Node3D
 var menschen: Node3D
+var verkehr: Node3D
 
 
 func _ready() -> void:
@@ -62,6 +63,9 @@ func _ready() -> void:
 	menschen = preload("res://figuren/menschen.gd").new()
 	menschen.welt = self
 	add_child(menschen)
+	verkehr = preload("res://kern/verkehr.gd").new()
+	verkehr.welt = self
+	add_child(verkehr)
 
 	probe = preload("res://kern/probe.gd").new()
 	probe.welt = self
@@ -133,6 +137,7 @@ func _physics_process(delta: float) -> void:
 				probe.umschalten()
 				steuerung.probe_an = probe.an
 				menschen.ruhe(probe.an)
+				verkehr.ruhe(probe.an)
 			"schlagen": arme.schlag()
 	steuerung.gedrueckt.clear()
 	if arme.steuert():
@@ -141,6 +146,7 @@ func _physics_process(delta: float) -> void:
 		spieler.schritt(delta, richtung, sprung)
 		arme.pruefe_wand(richtung)
 	menschen.um_mich(delta)
+	verkehr.um_mich()
 	spieler.befreien()
 	arme.takt(delta, r.length())
 	steuerung.zeige(arme.draussen(), arme.knopf_text(), arme.kann_ziehen())

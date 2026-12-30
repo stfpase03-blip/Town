@@ -565,6 +565,11 @@ func _klettere(delta: float, stick: Vector2, springen: bool) -> void:
 	for hoehe in [0.9, 0.1, 1.7, 1.0 + v.y * 0.22]:
 		var von := p + Vector3.UP * float(hoehe) + n * 1.9
 		var t := _strahl(von, von - n * 4.0, VORSPRUNG)
+		# hinter meinem Ruecken und dazwischen eine Mauer: gehoert zur anderen Seite (Kai gegenueber dem Schiff)
+		if not t.is_empty() and (t.position - p).dot(n) > 0.0:
+			var brust := p + Vector3.UP * 0.9
+			if not _strahl(brust, brust + n * ((t.position - p).dot(n) + 0.1)).is_empty():
+				continue
 		if not t.is_empty() and absf(t.normal.y) < 0.5 and (h.is_empty() or (t.position - h.position).dot(n) > 0.0):
 			h = t
 	if h.is_empty():
@@ -592,6 +597,10 @@ func _klettere(delta: float, stick: Vector2, springen: bool) -> void:
 	if nn.dot(n) > 0.3:
 		normale = nn
 	var raus: float = (h.position - p).dot(normale) + WANDWEIT
+	# enger Spalt (Schiff und Kaimauer): nicht rueckwaerts in die andere Wand
+	var eng := _strahl(h.position + normale * 0.05, h.position + normale * (WANDWEIT + 0.4))
+	if not eng.is_empty():
+		raus = minf(raus, (h.position - p).dot(normale) + h.position.distance_to(eng.position) * 0.5)
 	if raus > 0.25:
 		v *= 0.45           # an einem Vorsprung: erst hinaus, dann weiter
 	p += v * delta + normale * clampf(raus * 14.0, -6.0, 14.0) * delta

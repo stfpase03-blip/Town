@@ -29,6 +29,7 @@ var _ziel_ort := Vector3.ZERO
 var _tempo := 1.4
 var _gang := 1.4
 var _richt := Vector3.FORWARD
+var _zebra := Vector3.INF        # wartet, bis er dorthin ueber die Strasse darf
 var _seit := 0.0                 # weicht gerade zur Seite aus
 var _dreh := 0.0                 # Ueberschlag im Flug
 var _bauch := false
@@ -124,6 +125,7 @@ func _frisch() -> void:
 	_treffer = 0
 	_seit = 0.0
 	_warte = 0.0
+	_zebra = Vector3.INF
 	_achse.rotation = Vector3.ZERO
 	figur.rotation = Vector3.ZERO
 
@@ -251,7 +253,13 @@ func _neben(k: int) -> Vector3:
 func _gehe(dt: float) -> void:
 	if _warte > 0.0:
 		_warte -= dt
+		if _warte <= 0.0 and _zebra.is_finite() and was == "geht":
+			_schau(_zebra, 1.0)
+			if not welt.verkehr.darf_queren(wege.orte[_von], _zebra):
+				_warte = 0.4
+				return
 		if _warte <= 0.0:
+			_zebra = Vector3.INF
 			figur.geh(_tempo)
 		return
 	if was == "flieht":
@@ -325,8 +333,9 @@ func _naechster() -> void:
 	_ziel = wege.nach[k]
 	_ziel_ort = _neben(_ziel) if not zebra else wege.orte[_ziel] + (position - wege.orte[i]).limit_length(0.8)
 	# vor dem Zebrastreifen kurz stehen bleiben und schauen
-	if zebra and was == "geht" and randf() < 0.45:
-		_warte = randf_range(0.8, 2.6)
+	if zebra and was == "geht" and not welt.verkehr.darf_queren(wege.orte[i], wege.orte[_ziel]):
+		_zebra = wege.orte[_ziel]
+		_warte = 0.5
 		figur.spiele("stehen")
 	elif was == "geht" and randf() < 0.012:
 		_warte = randf_range(3.0, 7.0)
@@ -466,7 +475,13 @@ func _fliege(dt: float) -> void:
 		h = leute.strahl(q + Vector3.UP * 0.2, q - Vector3.UP * halb, FEST)
 	if not h.is_empty():
 		_knall(tempo)
-		if h.normal.y > 0.6:
+		if h.collider.is_in_group("auto"):
+			# auf Autos bleibt niemand liegen: seitlich herunter
+			var weg: Vector3 = position - h.collider.position
+			weg.y = 0.0
+			q = h.position + h.normal * 0.34
+			v = weg.normalized() * 4.0 + Vector3.UP * 3.0
+		elif h.normal.y > 0.6:
 			var ort: Vector3 = h.position
 			if tempo < 7.5 and absf(pitch) < 0.5 and absf(_dreh) < 0.5:
 				position = ort            # sanft: landet auf den Fuessen

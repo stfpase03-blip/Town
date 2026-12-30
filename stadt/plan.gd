@@ -41,6 +41,38 @@ const BAHN_REIHE := 0
 const BAHNHOF := Vector2i(0, 0)
 
 
+# ---------------------------------------------------------------- Strassennetz (kern/verkehr.gd)
+# Kreuzung (i, j) liegt an der Ecke oben links von Zelle (i, j).
+
+static func kreuzung(k: Vector2i) -> Vector3:
+	return Vector3((k.x - 0.5) * RASTER, 0, (k.y - 0.5) * RASTER)
+
+
+## Kreuzung, die p am naechsten liegt
+static func kreuzung_bei(p: Vector3) -> Vector2i:
+	return Vector2i(roundi(p.x / RASTER + 0.5), roundi(p.z / RASTER + 0.5))
+
+
+## Fuehrt von Kreuzung k eine Strasse in Richtung r (0 = +z, 1 = +x, 2 = -z, 3 = -x) zur naechsten?
+static func strasse(k: Vector2i, r: int) -> bool:
+	match r:
+		2: return strasse(k + Vector2i(0, -1), 0)
+		3: return strasse(k + Vector2i(-1, 0), 1)
+		0: return gibt(k) and viertel(k) != "altstadt"
+	var v := viertel(k)
+	if v == "":
+		v = viertel(k + Vector2i(0, -1))       # unterste Strasse der Stadt
+	if v == "fluss":
+		return BRUECKEN.has(k.y)
+	return v != "" and v != "altstadt" and v != "kai"
+
+
+## Kreuzungen rund um die Innenstadt haben Ampeln, die anderen Stoppschilder.
+static func hat_ampel(k: Vector2i) -> bool:
+	var r: Rect2i = VIERTEL["innenstadt"]
+	return k.x >= r.position.x and k.x <= r.end.x and k.y >= r.position.y and k.y <= r.end.y
+
+
 static func viertel(z: Vector2i) -> String:
 	for name in VIERTEL:
 		if (VIERTEL[name] as Rect2i).has_point(z):

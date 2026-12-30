@@ -137,9 +137,11 @@ static func ampel(n: RefCounted, x: float, nach: float) -> void:
 	var k: RefCounted = n.fuer_klein()
 	for o in [p + Vector3(0, 5.25, 3.6), p + Vector3(nach * 0.22, 3.4, 0)]:
 		_k(n, o, Vector3(0.34, 0.95, 0.34), Color(0.9, 0.7, 0.1), Netz.BLECH)
-		var farben := [Color(0.95, 0.15, 0.1), Color(0.35, 0.28, 0.05), Color(0.05, 0.3, 0.1)]
+		# dunkle Glaeser; die leuchtende Lampe setzt kern/verkehr.gd davor
+		var farben := [Color(0.28, 0.06, 0.05), Color(0.28, 0.2, 0.05), Color(0.05, 0.2, 0.09)]
 		for i in 3:
-			_k(k, o + Vector3(nach * 0.18, 0.28 - i * 0.28, 0), Vector3(0.03, 0.18, 0.18), farben[i], Netz.GLATT, Netz.LEUCHT if i == 0 else Netz.MATT)
+			_k(k, o + Vector3(nach * 0.18, 0.28 - i * 0.28, 0), Vector3(0.03, 0.18, 0.18), farben[i])
+		n.ampeln.append([n.basis * (o + Vector3(nach * 0.215, 0, 0)), (n.basis.basis * Vector3(nach, 0, 0)).normalized()])
 	n.fest_duenn(p + Vector3(0, 1.5, 0), Vector3(0.24, 3.0, 0.24))
 
 
@@ -180,7 +182,7 @@ static func stoppschild(n: RefCounted, x: float) -> void:
 ## Gehweg einer Seite der Innenstadt bestuecken. L = Laenge von Ecke zu Ecke.
 ## gasse: in der Mitte muendet die Hintergasse. frei: Bereich ohne Moebel (Bahnhofstreppe).
 static func stadt_seite(n: RefCounted, L: float, gasse: bool, frei: Vector2, entlang: String, quer: String, rng: RandomNumberGenerator) -> void:
-	ampel(n, 1.1, -1.0)
+	ampel(n, 1.1, 1.0)
 	strassenschild(n, L - 1.0, entlang, quer)
 	var mitte := L * 0.5
 	var halt_seite := rng.randf() < 0.3
@@ -216,7 +218,10 @@ static func stadt_seite(n: RefCounted, L: float, gasse: bool, frei: Vector2, ent
 
 ## Wohnstrasse: ruhiger, mehr Baeume.
 static func wohn_seite(n: RefCounted, L: float, gasse: bool, frei: Vector2, entlang: String, quer: String, rng: RandomNumberGenerator) -> void:
-	stoppschild(n, 1.2)
+	if Plan.hat_ampel(Plan.kreuzung_bei(n.basis.origin)):
+		ampel(n, 1.1, 1.0)
+	else:
+		stoppschild(n, 1.2)
 	strassenschild(n, L - 1.0, entlang, quer)
 	var x := 7.0
 	var nr := 0
@@ -238,7 +243,10 @@ static func wohn_seite(n: RefCounted, L: float, gasse: bool, frei: Vector2, entl
 
 ## Hafenstrasse: Laternen, Poller, Kisten, kaum Gruen.
 static func hafen_seite(n: RefCounted, L: float, entlang: String, quer: String, rng: RandomNumberGenerator) -> void:
-	stoppschild(n, 1.2)
+	if Plan.hat_ampel(Plan.kreuzung_bei(n.basis.origin)):
+		ampel(n, 1.1, 1.0)
+	else:
+		stoppschild(n, 1.2)
 	strassenschild(n, L - 1.0, entlang, quer)
 	var x := 8.0
 	var nr := 0

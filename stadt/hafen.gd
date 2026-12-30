@@ -247,7 +247,7 @@ static func _containerplatz(n: RefCounted, t: Transform3D, rng: RandomNumberGene
 		Kai._lkw(n, x, z, Color.html(["#2c5f8c", "#c4572c"][i]))
 		var f := Color.html(S.BUNT[i * 3 + 1])
 		S.container(n, Vector3(x, 1.2, z + 0.3), 10.6, f)
-		Fluss._fest(n, x - 1.21, x + 1.21, 1.2, 3.8, z - 5.0, z + 5.6)
+		Fluss._fest(n, x - 1.21, x + 1.21, 1.2, 3.8, z - 5.5, z + 5.6)
 	# Bueros aus Containern, zweistoeckig, mit Treppe
 	for y in 2:
 		for i in 3:

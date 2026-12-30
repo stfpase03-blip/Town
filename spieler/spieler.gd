@@ -232,6 +232,13 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		figur.laufe(v)
 
 
+## Ein Auto hat mich erwischt: ein Satz zur Seite, sonst nichts.
+func angefahren(stoss: Vector3) -> void:
+	velocity.y = 4.5
+	am_boden = false
+	_ran = (stoss * 0.35).limit_length(3.5)
+
+
 ## Faustschlag (Arme eingefahren): links, rechts, Haken. Zurueck: ging er los?
 func faust(richtung: Vector3, naeher := 0.0) -> int:
 	if _schlag_t > 0.12 or not am_boden:

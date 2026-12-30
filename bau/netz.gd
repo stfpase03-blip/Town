@@ -23,6 +23,7 @@ var dinge: Array = []    # Greifbares: [Art, Lage (Transform3D, Mitte), Farbe] -
 var huelle: Array = []   # Vorspruenge (Balkone, Feuerleitern): nur die kletternden Arme weichen ihnen aus
 var daecher: Array = []  # schraege Daecher zum Draufstehen: je eine Liste von Eckpunkten
 var plaetze: Array = []  # hier sitzt oder steht jemand: [Art, Lage] (Blick nach +z) -> tools/wege.gd
+var ampeln: Array = []   # Lampen, die umschalten: [Ort der Mitte, Blickrichtung] -> kern/verkehr.gd
 var baeume: Array = []   # Kronen: [Ort, Groesse, Drehung, Sorte]
 var schnitte: Array = [] # hier beginnt je ein neues Stueck: [Ecke, Index]
 var teile: Array = []    # Kleinteile in Stuecken (je ein Netz), jedes verschwindet fuer sich in der Ferne

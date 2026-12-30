@@ -38,9 +38,11 @@ Fertig und im Spiel.
 
 ## ERST SPÄTER, nur wenn er es sagt
 - [ ] 7 Unterschlupf: geheime Höhle unter der Stadt, selbst gestaltbar
-- [x] 8 Menschen (vorgezogen, er wollte sie vor den restlichen Vierteln): bis 40 in der Nähe, gehen auf Gehwegen und über Zebrastreifen, sitzen auf Bänken, verkaufen an Ständen, reden, telefonieren, staunen, rennen weg. Seine Wünsche: über sie laufen, packen, mit ihnen klettern (ein Arm hält, drei klettern), schlagen, werfen. Wartet auf seinen Test. Stand davor: `441ae50`.
+- [x] 8 Menschen (vorgezogen, er wollte sie vor den restlichen Vierteln): bis 40 in der Nähe, gehen auf Gehwegen und über Zebrastreifen, sitzen auf Bänken, verkaufen an Ständen, reden, telefonieren, staunen, rennen weg. Seine Wünsche: über sie laufen, packen, mit ihnen klettern (ein Arm hält, drei klettern), schlagen, werfen. Stand davor: `441ae50`.
 - Ideen für Menschen: Stimmen (nur echte freie Aufnahmen), Hüte und Taschen, Arbeiter mit Werkzeug im Hafen.
-- [ ] 9 Verkehr
+- [x] 9 Verkehr (vorgezogen): bis 28 Autos in der Nähe (Limousine, Kombi, Geländewagen, Taxi, Lieferwagen, Pritsche), rechts, zwei Spuren, abbiegen mit Blinker, Ampeln in der Innenstadt, sonst Stoppschilder; bremsen vor Menschen, hupen, man kann auf dem Dach mitfahren. Menschen warten auf Grün. Wartet auf seinen Test. Stand davor: `5108392`.
+- [ ] Nächste Kritik (Video 30.12.): Schlagen ohne Greifarme sieht komisch aus, Arme knicken ein, Hände gehen durch den Körper (`posen.gd` `_schlaege`: Deckung zu dicht an der Brust). Er wollte zuerst die Autos fertig.
+- [ ] Sein Wunsch vom 30.12.: Blut, Autos werfen, Autos gehen realistisch kaputt (Vorbild `trailerpark/fahrzeuge/schaden.gd`), danach weiter mit der Stadt.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 
 - [ ] Seine Wünsche dazu: in Läden hineingehen; Autos bekommen Schaden (Würfe, Draufspringen); Boden bricht auf bei Sprung aus großer Höhe; andere Outfits; Menschen und Verkehr müssen Sinn ergeben, nicht nur dastehen.
@@ -53,6 +55,7 @@ Fertig und im Spiel.
 - `c9001fe`: Flussviertel („alles perfekt“)
 - `a27ab08`: Altstadt, Dächer begehbar (danach „weiter“), Stand vor dem Hafen
 - `441ae50`: Hafen (danach „weiter mit Menschen“, keine Kritik), Stand vor den Menschen
+- `5108392`: Menschen (danach „weiter mit den Autos“, keine Kritik außer dem Schlag), Stand vor den Autos
 
 ## Teile aus meinen anderen Projekten
 Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:

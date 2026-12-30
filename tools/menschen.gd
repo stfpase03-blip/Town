@@ -160,7 +160,7 @@ func _werfen(b: int) -> void:
 		_foto("liegt")
 	if b == 559:
 		_pruef("von der Wand geworfen, liegt unten", merk.has("lag") and merk.lieg_h < merk.h - 5.0, "%.1f -> %.1f" % [merk.h, merk.get("lieg_h", -1)])
-		_pruef("steht wieder auf", wer.was in ["flieht", "geht", "gestrandet", "staunt"], wer.was)
+		_pruef("steht wieder auf", wer.was in ["flieht", "geht", "platz", "gestrandet", "staunt"], wer.was)
 
 
 func _wasser(b: int) -> void:

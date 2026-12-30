@@ -82,7 +82,11 @@ func _physics_process(delta: float) -> void:
 		q = h.position + h.normal * (halb + 0.02)
 		_v = _v.bounce(h.normal) * (0.38 if tempo > 5.0 else 0.2)
 		_dreh = _dreh * 0.6 + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)) * minf(tempo / 15.0, 1.0)
-		if h.normal.y > 0.7:
+		if h.collider.is_in_group("auto"):       # rutscht vom Auto herunter
+			var weg: Vector3 = q - h.collider.global_position
+			weg.y = 0.0
+			_v += weg.normalized() * 2.5 + Vector3.UP
+		elif h.normal.y > 0.7:
 			_v.x *= 0.6
 			_v.z *= 0.6
 			if tempo < 3.0:

@@ -20,6 +20,8 @@ const TEIL_WEIT := 48.0     # Kleinteile in Stuecken (Altstadt): so weit ueber d
 
 var _zellen := {}       # Vector2i -> Node3D
 var _dinge := {}        # Vector2i -> Liste der greifbaren Dinge (stadt/dinge.gd)
+var ampeln := {}        # Vector2i -> Lampen der Ampeln (kern/verkehr.gd)
+var ampeln_neu := false
 var _auftraege := {}    # Vector2i -> {id, netz}
 var _baustelle := {}    # die Zelle, die gerade angehaengt wird
 
@@ -55,6 +57,8 @@ func schritt(pos: Vector3) -> void:
 			(_zellen[z] as Node).queue_free()
 			_zellen.erase(z)
 			_dinge.erase(z)
+			ampeln.erase(z)
+			ampeln_neu = true
 	# eine angefangene Zelle erst fertig machen, immer nur ein Schritt je Bild
 	if not _baustelle.is_empty():
 		var b := _baustelle
@@ -116,6 +120,8 @@ func _teil(nr: int, z: Vector2i, n: RefCounted, knoten: Node3D) -> void:
 				knoten.add_child(mm)
 			add_child(knoten)
 			_dinge[z] = dinge
+			ampeln[z] = n.ampeln + n.klein.ampeln
+			ampeln_neu = true
 			_zellen[z] = knoten
 
 

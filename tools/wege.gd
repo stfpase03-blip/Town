@@ -38,6 +38,7 @@ func _process(_d: float) -> bool:
 
 
 func _stadt() -> void:
+	spiel.verkehr.ruhe(true)      # fahrende Autos sind keine Hindernisse
 	spiel.set_process(false)
 	spiel.set_physics_process(false)
 	for z in Plan.alle():

@@ -609,7 +609,7 @@ static func _lkw(n: RefCounted, x: float, z: float, farbe: Color) -> void:
 static func _tankwagen(n: RefCounted, x: float, z: float, farbe: Color) -> void:
 	_lkw(n, x, z, farbe)
 	n.rolle(Vector3(x, 2.35, z - 5.0), 1.15, 1.15, 10.4, Color(0.82, 0.83, 0.82), Netz.GLATT, Netz.LACK, 12, Basis(Vector3.RIGHT, PI * 0.5))
-	Fluss._fest(n, x - 1.0, x + 1.0, 1.2, 3.4, z - 5.0, z + 5.4)
+	Fluss._fest(n, x - 1.0, x + 1.0, 1.2, 3.4, z - 5.5, z + 5.4)       # bis ans Fahrerhaus, sonst klemmt man im Spalt
 
 
 static func _stapler(n: RefCounted, x: float, z: float) -> void:
@@ -695,4 +695,4 @@ static func _schuppen(n: RefCounted, x0: float, x1: float, z0: float, z1: float,
 static func _containerwagen(n: RefCounted, x: float, z: float, farbe: Color, ladung: Color) -> void:
 	_lkw(n, x, z, farbe)
 	S.container(n, Vector3(x, 1.2, z + 0.3), 10.6, ladung)
-	Fluss._fest(n, x - 1.21, x + 1.21, 1.2, 3.8, z - 5.0, z + 5.6)
+	Fluss._fest(n, x - 1.21, x + 1.21, 1.2, 3.8, z - 5.5, z + 5.6)
