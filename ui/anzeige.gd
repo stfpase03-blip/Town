@@ -1,5 +1,5 @@
 extends Label
-## Klein oben links: Bilder pro Sekunde und laengster Haenger.
+## Klein oben in der Mitte: Bilder pro Sekunde und laengster Haenger.
 
 const Messung := preload("res://kern/messung.gd")
 
@@ -9,6 +9,7 @@ var _takt := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_theme_font_size_override("font_size", 14)
 	add_theme_color_override("font_color", Color(1, 1, 1))
 	add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))

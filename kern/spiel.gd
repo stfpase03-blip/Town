@@ -90,8 +90,8 @@ func _process(delta: float) -> void:
 	steuerung.wischen = Vector2.ZERO
 	_kamera(delta)
 	stadt.schritt(spieler.position)
-	# Anzeige neben die Kamera-Insel setzen
-	anzeige.position = Vector2(steuerung._rand.x + 6.0, 8.0)
+	# oben in der Mitte: nicht unter der Xogot-Leiste oder der Kamera-Insel
+	anzeige.position = Vector2((steuerung.size.x - anzeige.size.x) * 0.5, 6.0)
 
 
 func _kamera(delta: float) -> void:

@@ -5,7 +5,7 @@ extends RefCounted
 # Oberflaechen (Schichten im Textur-Stapel)
 enum { GLATT, PUTZ, ZIEGEL, BRETTER, DACH, BLECH, BETON, DIELEN, STOFF, ASPHALT, STEINE, FELS, KIES }
 # Arten
-enum { MATT, GLAS, LEUCHT, METALL, WIEGT, LAMPE, LACK, FERN, NEON, BACH, AMPEL, FENSTER, FASSADE }
+enum { MATT, GLAS, LEUCHT, METALL, WIEGT, LAMPE, LACK, FERN, NEON, BACH, AMPEL, FENSTER, FASSADE, LADEN }
 
 var v := PackedVector3Array()
 var n := PackedVector3Array()
@@ -101,6 +101,16 @@ func fassade(a: Vector3, b: Vector3, y0: float, y1: float, farbe: Color, schicht
 	uv2[i + 1] = Vector2(breit, breit)
 	uv2[i + 2] = Vector2(breit, breit)
 	uv2[i + 3] = Vector2(0, breit)
+
+
+## Schaufenster parallel zur x-Achse bei Tiefe z (Wand-Koordinaten). Den Raum dahinter rechnet der Shader.
+func scheibe(x0: float, x1: float, y0: float, y1: float, z: float, zufall: float) -> void:
+	var i := v.size()
+	platte(Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z), Color(y0 / 8.0, y1 / 8.0, 0, zufall), GLATT, LADEN)
+	uv2[i] = Vector2(0, x1 - x0)
+	uv2[i + 1] = Vector2(x1 - x0, x1 - x0)
+	uv2[i + 2] = Vector2(x1 - x0, x1 - x0)
+	uv2[i + 3] = Vector2(0, x1 - x0)
 
 
 ## Kiste mit abgerundeten Kanten (24 Ecken, weiche Normalen).

@@ -143,7 +143,18 @@ static func _grundstueck(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) 
 		_boden(n, m.x - ga, z0, m.x + ga, z1, 0.0, GASSE, Netz.BETON)
 	_boden(n, m.x - ga, m.z - h, m.x + ga, m.z + h, 0.0, GASSE, Netz.BETON)
 
-	# zwei Haelften, jede in 2 oder 3 Haeuser geteilt
+	# zwei Haelften, jede in 2 oder 3 Haeuser geteilt.
+	# In einer Zelle hat jedes Haus einen anderen Stil; Nachbarzellen nehmen
+	# eine andere Farbe - so stehen nie zwei gleiche Haeuser nebeneinander.
+	var stile: Array = range(Hochhaus.STILE.size())
+	for i in range(stile.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t: int = stile[i]
+		stile[i] = stile[j]
+		stile[j] = t
+	var zelle := Vector2i(roundi(m.x / Plan.RASTER), roundi(m.z / Plan.RASTER))
+	var ton := posmod(zelle.x, 2) + 2 * posmod(zelle.y, 2)
+	var nr := 0
 	for seite in [-1.0, 1.0]:
 		var x0: float = m.x - h if seite < 0 else m.x + ga
 		var x1: float = m.x - ga if seite < 0 else m.x + h
@@ -156,5 +167,6 @@ static func _grundstueck(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) 
 		var z := m.z - h
 		for i in anzahl:
 			var lang := Plan.BLOCK * teile[i] / summe
-			Hochhaus.baue(n, x0, z, x1, z + lang, rng, 1 if seite < 0 else 3)
+			Hochhaus.baue(n, x0, z, x1, z + lang, rng, 1 if seite < 0 else 3, stile[nr], ton)
+			nr += 1
 			z += lang

@@ -3,10 +3,10 @@
 Regeln stehen in `CLAUDE.md`. Immer nur eine Aufgabe, nach „weiter“ die nächste.
 
 ## 1 Kleines Viertel
-Fertig gebaut, wartet auf seinen Test.
-- [ ] 3 x 3 Häuserblocks nach dem Vorbild der Innenstadt von Chicago: Straßen, Gehwege, Hintergassen, Hochhäuser in richtiger Größe. Figur kann herumlaufen. Noch wenig Details.
+- [x] 3 x 3 Häuserblocks nach dem Vorbild der Innenstadt von Chicago: Straßen, Gehwege, Hintergassen, Hochhäuser in richtiger Größe. Figur kann herumlaufen. Noch wenig Details.
 
 ## 2 Häuser mit Tiefe
+Fertig gebaut, wartet auf seinen Test.
 - [ ] Fensternischen, Simse, Eingänge, Balkone, Feuerleitern, Dachaufbauten, Räume hinter den Fenstern. Keine gleichen Häuser nebeneinander.
 
 ## 3 Leben in den Straßen
@@ -28,4 +28,4 @@ Fertig gebaut, wartet auf seinen Test.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 
 ## Gute Stände
-(noch keine)
+- `eadb161`: Aufgabe 1 („soweit ganz gut“)

@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_back;
 // Ein Material fuer alles Gebaute: Farbe aus den Ecken, Struktur aus dem Textur-Stapel.
-// Fassaden bekommen ihre Fenster hier.
+// Fassaden bekommen hier ihre Fensternischen und die Raeume dahinter.
 
 uniform sampler2DArray tex : filter_linear_mipmap_anisotropic, repeat_enable;
 
@@ -12,11 +12,15 @@ varying flat int art;
 
 const float MASS[13] = float[](1.0, 0.35, 0.55, 0.5, 0.45, 0.6, 0.3, 0.5, 1.2, 0.2, 0.5, 0.25, 0.35);
 
-// je Muster: Achsabstand, Stockwerk, Fensterbreite (Anteil), unten, oben (Anteil des Stockwerks)
-const float ACHSE[6] = float[](4.2, 2.4, 1.6, 3.2, 3.0, 5.0);
-const float BREIT[6] = float[](0.72, 0.5, 0.88, 0.94, 0.62, 0.86);
-const float UNTEN[6] = float[](0.22, 0.14, 0.08, 0.05, 0.26, 0.06);
-const float OBEN[6] = float[](0.82, 0.9, 0.94, 0.95, 0.80, 0.82);
+// je Muster: Achsabstand, Fensterbreite (Anteil), unten, oben (Anteil des Stockwerks), Nischentiefe (m)
+// Die ersten vier stehen genauso in stadt/hochhaus.gd.
+const float ACHSE[8] = float[](4.2, 2.4, 1.6, 3.2, 3.0, 2.8, 3.6, 2.2);
+const float BREIT[8] = float[](0.72, 0.5, 0.88, 0.94, 0.62, 0.46, 0.6, 0.66);
+const float UNTEN[8] = float[](0.22, 0.14, 0.08, 0.05, 0.26, 0.2, 0.04, 0.16);
+const float OBEN[8] = float[](0.82, 0.9, 0.94, 0.95, 0.80, 0.84, 0.82, 0.86);
+const float NISCHE[8] = float[](0.35, 0.4, 0.14, 0.08, 0.3, 0.45, 0.35, 0.3);
+const float STOCK = 3.8;
+const float SOCKEL = 6.0;
 
 void vertex() {
 	mp = VERTEX;
@@ -34,6 +38,45 @@ float streifen(float x, float a, float b, float w) {
 	return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x);
 }
 
+// Raum hinter der Scheibe: Strahl gegen eine Kiste.
+// o = Eintritt (x ab Raummitte, y ab Boden), d = Blickrichtung (rechts, hoch, hinein)
+vec3 zimmer(vec2 o, vec3 d, float halb, float hoch, float z) {
+	float tief = 3.0 + zz(vec2(z, 2.0)) * 2.5;
+	d.x = abs(d.x) < 0.0001 ? 0.0001 : d.x;
+	d.y = abs(d.y) < 0.0001 ? 0.0001 : d.y;
+	float tx = (sign(d.x) * halb - o.x) / d.x;
+	float ty = ((d.y > 0.0 ? hoch : 0.0) - o.y) / d.y;
+	float tz = tief / d.z;
+	float s = min(min(tx, ty), tz);
+	vec3 h = vec3(o, 0.0) + d * s;
+	float wahl = zz(vec2(z, 3.0));
+	vec3 wand = wahl < 0.2 ? vec3(0.45, 0.33, 0.2) : (wahl < 0.4 ? vec3(0.2, 0.3, 0.32) : (wahl < 0.65 ? vec3(0.55, 0.52, 0.44) : (wahl < 0.8 ? vec3(0.36, 0.17, 0.14) : vec3(0.32, 0.36, 0.3))));
+	vec3 f;
+	float mx = (zz(vec2(z, 4.0)) - 0.5) * halb;
+	if (s == tz) {
+		f = wand;
+		if (abs(h.x - mx - halb * 0.45) < 0.45 && h.y < 1.9) {
+			// Regal mit Buechern
+			f = vec3(0.16, 0.09, 0.05);
+			if (fract(h.y * 2.4) > 0.82) f *= 2.2;
+			else if (fract(h.x * 7.0) > 0.45 && fract(h.y * 2.4) > 0.35) f = vec3(zz(vec2(floor(h.x * 7.0), 1.0)), 0.2, 0.25) * 0.55;
+		} else if (abs(h.x - mx + halb * 0.35) < 0.75 && h.y < 0.85) {
+			f = vec3(zz(vec2(z, 5.0)) * 0.4 + 0.08, 0.14, zz(vec2(z, 6.0)) * 0.35 + 0.06) * (h.y > 0.5 ? 1.25 : 1.0);
+		} else if (abs(h.x - mx + halb * 0.35) < 0.35 && abs(h.y - 1.7) < 0.28) {
+			f = vec3(0.1, 0.25, 0.4) * (0.6 + 2.0 * zz(vec2(floor(h.y * 9.0), z)));
+		}
+	} else if (s == tx) {
+		f = wand * 0.62;
+		if (h.z > tief * 0.55 && h.y < 2.1 && zz(vec2(z, 7.0)) > 0.5) f = vec3(0.13, 0.08, 0.05);
+	} else if (d.y > 0.0) {
+		f = vec3(0.6, 0.57, 0.5);
+		if (length(vec2(h.x, h.z - tief * 0.5)) < 0.25) f = vec3(1.5, 1.3, 0.9);
+	} else {
+		f = vec3(0.22, 0.12, 0.06) * (0.8 + 0.3 * step(0.5, fract(h.x * 2.5)));
+	}
+	return f * mix(1.0, 0.55, clamp(h.z / tief, 0.0, 1.0) * 0.6 + smoothstep(halb * 0.6, halb, abs(h.x)) * 0.4);
+}
+
 void fragment() {
 	vec3 an = abs(mn);
 	vec2 uv = an.y > 0.6 ? mp.xz : (an.x > an.z ? vec2(mp.z, -mp.y) : vec2(mp.x, -mp.y));
@@ -42,41 +85,111 @@ void fragment() {
 	ALBEDO = grund * pow(d, vec3(1.3));
 	ROUGHNESS = schicht == 9 ? 0.92 : 0.85;
 	SPECULAR = 0.3;
-	if (art == 12) {
-		int m = int(COLOR.a * 8.0 + 0.5);
+	if (art == 3) {
+		METALLIC = 0.6;
+		ROUGHNESS = 0.4;
+	} else if (art == 2) {
+		EMISSION = grund * 0.8;
+	} else if (art >= 12) {
+		// Blickstrahl im Masssystem der Wand
+		vec3 n = normalize(mn);
+		vec3 t = vec3(n.z, 0.0, -n.x);
+		vec3 weg = mp - CAMERA_POSITION_WORLD;
+		float abstand = length(weg);
+		vec3 v = weg / abstand;
+		vec3 ray = vec3(dot(v, t), v.y, max(-dot(v, n), 0.06));
 		float u = UV2.x;
 		float breite = UV2.y;
-		float stock = m == 5 ? 6.0 : 3.8;
-		float ab = m == 5 ? 0.0 : 6.0;
-		// ganze Achsen, mittig auf der Wand, an den Ecken bleibt Mauerwerk
-		float achse = ACHSE[m];
-		float zahl = floor((breite - 1.2) / achse);
-		float x = (u - (breite - zahl * achse) * 0.5) / achse;
-		float y = (mp.y - ab) / stock;
-		float wx = max(fwidth(u) / achse, 0.001);
-		float wy = max(fwidth(mp.y) / stock, 0.001);
-		float rand = (1.0 - BREIT[m]) * 0.5;
-		float fx = streifen(fract(x), rand, 1.0 - rand, wx);
-		float fy = streifen(fract(y), UNTEN[m], OBEN[m], wy);
-		// in der Ferne nur noch der Mittelwert
-		fx = mix(fx, BREIT[m], smoothstep(0.25, 0.6, wx));
-		fy = mix(fy, OBEN[m] - UNTEN[m], smoothstep(0.25, 0.6, wy));
-		float innen = step(0.0, x) * step(x, zahl);
-		float glas = fx * fy * innen;
-		vec2 nr = vec2(floor(x), floor(y)) + floor(mp.xz * 0.05);
-		float z = mix(zz(nr), 0.5, smoothstep(0.2, 0.5, max(wx, wy)));
-		vec3 scheibe = mix(vec3(0.015, 0.03, 0.05), vec3(0.09, 0.15, 0.22), z);
-		if (m == 3) {
-			scheibe = mix(vec3(0.03, 0.09, 0.14), grund * 0.45, 0.5 + 0.4 * z);
+		float glas = 0.0;
+		vec3 scheibe = vec3(0.05, 0.09, 0.14);
+		vec3 raum = vec3(0.0);
+		float raum_an = 0.0;
+		if (art == 12) {
+			int m = int(COLOR.a * 8.0 + 0.5);
+			float achse = ACHSE[m];
+			float zahl = floor((breite - 1.2) / achse);
+			float x = (u - (breite - zahl * achse) * 0.5) / achse;
+			float y = (mp.y - SOCKEL) / STOCK;
+			float wx = max(fwidth(u) / achse, 0.001);
+			float wy = max(fwidth(mp.y) / STOCK, 0.001);
+			float rand = (1.0 - BREIT[m]) * 0.5;
+			float fx = streifen(fract(x), rand, 1.0 - rand, wx);
+			float fy = streifen(fract(y), UNTEN[m], OBEN[m], wy);
+			fx = mix(fx, BREIT[m], smoothstep(0.25, 0.6, wx));
+			fy = mix(fy, OBEN[m] - UNTEN[m], smoothstep(0.25, 0.6, wy));
+			float innen = step(0.0, x) * step(x, zahl);
+			glas = fx * fy * innen;
+			vec2 nr = vec2(floor(x), floor(y)) + floor(mp.xz * 0.05);
+			float z = mix(zz(nr), 0.5, smoothstep(0.2, 0.5, max(wx, wy)));
+			scheibe = mix(vec3(0.015, 0.03, 0.05), vec3(0.09, 0.15, 0.22), z);
+			if (m == 3) scheibe = mix(vec3(0.03, 0.09, 0.14), grund * 0.45, 0.5 + 0.4 * z);
+			// nah: echte Nische und Raum
+			float nah = (1.0 - smoothstep(55.0, 85.0, abstand)) * (1.0 - smoothstep(0.08, 0.2, max(wx, wy)));
+			if (nah > 0.0 && innen > 0.0 && glas > 0.5) {
+				// Oeffnung in Metern, p = getroffener Punkt
+				vec2 lo = vec2(rand * achse, UNTEN[m] * STOCK);
+				vec2 hi = vec2((1.0 - rand) * achse, OBEN[m] * STOCK);
+				vec2 p = vec2(fract(x) * achse, fract(y) * STOCK);
+				vec2 q = p + ray.xy * (NISCHE[m] / ray.z);
+				if (any(lessThan(q, lo)) || any(greaterThan(q, hi))) {
+					// Laibung: oben dunkel, unten (Fensterbank) hell
+					float sx = abs(ray.x) < 0.0001 ? 1e6 : ((ray.x > 0.0 ? hi.x : lo.x) - p.x) / ray.x;
+					float sy = abs(ray.y) < 0.0001 ? 1e6 : ((ray.y > 0.0 ? hi.y : lo.y) - p.y) / ray.y;
+					float hell = sy < sx ? (ray.y > 0.0 ? 0.35 : 1.25) : 0.6;
+					ALBEDO = mix(ALBEDO, ALBEDO * hell, nah);
+					glas *= 1.0 - nah;
+				} else {
+					vec2 gr = hi - lo;
+					vec2 c = q - lo;
+					// Rahmen und Sprosse
+					float rahmen = min(min(c.x, gr.x - c.x), min(c.y, gr.y - c.y));
+					float teil = m == 0 ? min(abs(c.x - gr.x * 0.25), abs(c.x - gr.x * 0.75)) : (m == 2 || m == 3 ? 1.0 : abs(c.y - gr.y * 0.55));
+					if (rahmen < 0.07 || teil < 0.035) {
+						ALBEDO = mix(ALBEDO, (m == 2 || m == 7) ? vec3(0.03) : vec3(0.45, 0.43, 0.38), nah);
+						glas *= 1.0 - nah;
+					} else {
+						float wohnung = zz(nr + 0.37);
+						raum = zimmer(vec2(q.x - achse * 0.5, q.y), ray, achse * 0.5 + 0.3, STOCK - 0.25, wohnung);
+						raum_an = nah;
+						// Vorhaenge und Jalousien
+						float wahl = zz(nr + 7.0);
+						if (wahl > 0.8 && c.y > gr.y * (0.35 + 0.4 * zz(nr + 3.0)) && m != 2 && m != 3) {
+							raum = vec3(0.55, 0.52, 0.44) * (fract(q.y * 11.0) > 0.25 ? 1.0 : 0.4);
+						} else if (wahl < 0.25 && abs(c.x / gr.x - 0.5) > 0.26 + 0.18 * zz(nr + 11.0)) {
+							raum = mix(vec3(0.6, 0.55, 0.45), vec3(zz(nr + 12.0) * 0.6, 0.18, zz(nr + 13.0) * 0.4), step(0.12, wahl)) * (0.75 + 0.25 * sin(q.x * 38.0));
+						}
+						// Schatten unter dem Sturz
+						raum *= 1.0 - 0.4 * smoothstep(gr.y - 0.3, gr.y, c.y);
+					}
+				}
+			}
+		} else {
+			// Schaufenster und Tuerscheiben im Erdgeschoss
+			// gerundet: sonst wuerfelt jedes Pixel anders und es flimmert
+			float z = floor(COLOR.a * 255.0 + 0.5) / 255.0;
+			float y0 = floor(COLOR.r * 255.0 + 0.5) / 255.0 * 8.0;
+			float teil = breite / max(1.0, floor(breite / 3.5 + 0.5));
+			float px = mod(u, teil) - teil * 0.5;
+			glas = 1.0;
+			scheibe = vec3(0.03, 0.06, 0.09);
+			raum_an = 1.0 - smoothstep(60.0, 90.0, abstand);
+			if (raum_an > 0.0) {
+				raum = zimmer(vec2(px, mp.y), ray, teil * 0.5 + 0.4, 4.6, fract(z + floor(u / teil) * 0.31)) * 1.15;
+				// Ausstellung direkt hinter der Scheibe
+				float kasten = zz(vec2(floor(u / 0.7), z));
+				if (y0 > 0.4 && mp.y < y0 + 0.25 + kasten * 0.8 && kasten > 0.35 && fract(u / 0.7) > 0.2) {
+					raum = vec3(zz(vec2(kasten, 1.0)), zz(vec2(kasten, 2.0)) * 0.6, zz(vec2(kasten, 3.0))) * 0.5;
+				}
+			}
 		}
-		// Jalousien hinter manchen Scheiben
-		float zu = step(0.8, zz(nr + 7.0)) * step(0.35 + 0.4 * zz(nr + 3.0), (fract(y) - UNTEN[m]) / (OBEN[m] - UNTEN[m])) * (1.0 - smoothstep(0.1, 0.3, max(wx, wy)));
-		scheibe = mix(scheibe, vec3(0.45, 0.42, 0.36), zu * float(m != 2 && m != 3));
-		// schmaler Schatten unter dem Sturz
-		scheibe *= 1.0 - 0.5 * streifen(fract(y), OBEN[m] - 0.07, OBEN[m], wy);
-		ALBEDO = mix(ALBEDO, scheibe, glas);
+		// Glas: je flacher der Blick, desto mehr Spiegelung
+		float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		float spiegel = clamp(0.06 + fresnel * 0.8, 0.0, 0.85);
+		vec3 innen_farbe = mix(scheibe, mix(raum * 0.6, vec3(0.2, 0.32, 0.45), spiegel), raum_an);
+		ALBEDO = mix(ALBEDO, innen_farbe, glas);
 		ROUGHNESS = mix(ROUGHNESS, 0.08, glas);
-		METALLIC = glas * 0.55;
+		METALLIC = glas * mix(0.55, spiegel * 0.7, raum_an);
 		SPECULAR = mix(SPECULAR, 0.6, glas);
+		EMISSION = raum * 0.18 * (1.0 - spiegel) * glas * raum_an;
 	}
 }

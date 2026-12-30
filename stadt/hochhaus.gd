@@ -1,95 +1,332 @@
 extends RefCounted
-## Ein Hochhaus im Stil der Innenstadt von Chicago. Die Fenster zeichnet der Shader
-## auf die Wand (Aufgabe 2 macht daraus echte Tiefe).
+## Ein Hochhaus im Stil der Innenstadt von Chicago.
+## Obere Fenster (Nische und Raum dahinter) rechnet der Shader auf die Wand.
+## Alles, was vorsteht oder nah ist, ist echte Form.
+## Jede Wand wird in eigenen Koordinaten gebaut: x = entlang der Wand, y = hoch, z = nach aussen.
 
 const Netz := preload("res://bau/netz.gd")
 
-# Stil: Fenstermuster (Index im Shader), Wandfarben, Textur, Stockwerke
+# Fenstermuster: Achsabstand und Fensterbreite wie im Shader
+const ACHSE: Array[float] = [4.2, 2.4, 1.6, 3.2, 3.0, 2.8, 3.6, 2.2]
+const BREIT: Array[float] = [0.72, 0.5, 0.88, 0.94, 0.62, 0.46, 0.6, 0.66]
+const UNTEN: Array[float] = [0.22, 0.14, 0.08, 0.05, 0.26, 0.2, 0.04, 0.16]
+const OBEN: Array[float] = [0.82, 0.9, 0.94, 0.95, 0.80, 0.84, 0.82, 0.86]
+
+# Je Stil vier deutlich verschiedene Farben: Nachbarzellen nehmen nie dieselbe.
 const STILE := [
-	# Chicagoer Schule: Ziegel und Terrakotta, breite Fenster
-	{"muster": 0, "schicht": Netz.ZIEGEL, "farben": ["#9a5540", "#7d4636", "#b08262", "#c9b291"], "von": 8, "bis": 18},
-	# Art deco: heller Kalkstein, schmale hohe Fenster, Stufen nach oben
-	{"muster": 1, "schicht": Netz.PUTZ, "farben": ["#cdc3ad", "#b9ad97", "#d8cfbd", "#a89c88"], "von": 18, "bis": 42},
-	# Schwarzer Stahl und dunkles Glas
-	{"muster": 2, "schicht": Netz.GLATT, "farben": ["#25282c", "#33302c", "#1f2630"], "von": 22, "bis": 52},
-	# Blaugruenes Glas
-	{"muster": 3, "schicht": Netz.GLATT, "farben": ["#8fa6b4", "#7f9c9a", "#a4b2bc"], "von": 20, "bis": 55},
-	# Heller Beton mit Fensterraster
-	{"muster": 4, "schicht": Netz.PUTZ, "farben": ["#c2beb4", "#aaa79f", "#d5d0c4"], "von": 10, "bis": 28},
+	# 0 Chicagoer Schule: Ziegel, breite Fenster, Feuerleiter
+	{"muster": 0, "schicht": Netz.ZIEGEL, "farben": ["#9a5540", "#b08262", "#6e3f34", "#c9a77e"], "von": 8, "bis": 18, "leiter": true},
+	# 1 Art deco: Kalkstein, Pfeiler, Stufen nach oben
+	{"muster": 1, "schicht": Netz.PUTZ, "farben": ["#cdc3ad", "#a89c88", "#d9b98c", "#b8c0bc"], "von": 18, "bis": 42, "pfeiler": 0.5},
+	# 2 schwarzer Stahl und Glas
+	{"muster": 2, "schicht": Netz.GLATT, "farben": ["#25282c", "#4a3f33", "#1f2b3a", "#5b6066"], "von": 22, "bis": 52, "stege": 0.12},
+	# 3 blaugruenes Glas
+	{"muster": 3, "schicht": Netz.GLATT, "farben": ["#8fa6b4", "#6f9c94", "#b4bcc4", "#7f8fb0"], "von": 20, "bis": 55},
+	# 4 heller Beton mit Balkonen
+	{"muster": 4, "schicht": Netz.PUTZ, "farben": ["#c2beb4", "#8f8c86", "#d9cfb8", "#a9b4b0"], "von": 10, "bis": 28, "balkone": true},
+	# 5 helle Terrakotta mit vielen Simsen
+	{"muster": 5, "schicht": Netz.PUTZ, "farben": ["#e2dccb", "#d6c29a", "#c4d0c2", "#e0c4b0"], "von": 9, "bis": 22, "pfeiler": 0.35, "simse": 3},
+	# 6 Wohnturm aus Ziegeln mit Balkonen und Feuerleiter
+	{"muster": 6, "schicht": Netz.ZIEGEL, "farben": ["#7d4636", "#a96b4c", "#837a72", "#54423c"], "von": 8, "bis": 16, "balkone": true, "leiter": true},
+	# 7 dunkler Granit mit Metallrippen
+	{"muster": 7, "schicht": Netz.BETON, "farben": ["#6a4d45", "#4d5258", "#7a6e5c", "#3f4b46"], "von": 16, "bis": 36, "stege": 0.3},
 ]
 const STOCK := 3.8
 const SOCKEL := 6.0     # hohes Erdgeschoss
+const TIEF := 0.4       # so weit liegen die Schaufenster zurueck
+
+const METALL := Color(0.16, 0.17, 0.19)
+const MARKISEN := ["#8e2f2a", "#2f5c48", "#27466e", "#c9952f", "#3a3a3e"]
 
 
-## gasse: welche Wand zur Hintergasse zeigt (1 = +x, 3 = -x)
-static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng: RandomNumberGenerator, gasse: int) -> void:
-	var stil: Dictionary = STILE[rng.randi() % STILE.size()]
-	var farbe := Color.html(stil.farben[rng.randi() % stil.farben.size()])
-	var stockwerke := rng.randi_range(stil.von, stil.bis)
+## gasse: welche Wand zur Hintergasse zeigt (1 = +x, 3 = -x). stil: Index in STILE, ton: Farbe 0..3.
+static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng: RandomNumberGenerator, gasse: int, stil: int, ton: int) -> void:
+	var s: Dictionary = STILE[stil]
+	var farbe := Color.html(s.farben[ton])
+	var stockwerke := rng.randi_range(s.von, s.bis)
 	var hoehe := SOCKEL + stockwerke * STOCK
-	var dunkel := farbe.darkened(0.45)
-
-	# Erdgeschoss mit grossen Scheiben (zur Gasse nur Mauer und Tueren), darueber ein Gurtgesims
-	_quader(n, x0, 0.0, z0, x1, SOCKEL, z1, dunkel, Netz.BETON, 5, 0.0, SOCKEL, gasse)
-	_rueckwand(n, x0 if gasse == 3 else x1, z0, z1, -1.0 if gasse == 3 else 1.0, Color.html(["#8a5443", "#74483c", "#93705a", "#817a72"][rng.randi() % 4]), rng)
-	_gesims(n, x0, z0, x1, z1, SOCKEL, 0.5, 0.3, farbe.lightened(0.15))
 
 	# Turm: ab einer gewissen Hoehe nach oben in Stufen schmaler
 	var stufen: Array = [[0.0, hoehe]]
-	if stockwerke > 22 and (stil.muster == 1 or rng.randf() < 0.45):
+	if stockwerke > 22 and (s.muster == 1 or rng.randf() < 0.45):
 		var a := SOCKEL + roundf(stockwerke * rng.randf_range(0.4, 0.55)) * STOCK
 		stufen = [[0.0, a], [rng.randf_range(3.0, 6.0), hoehe]]
 		if stockwerke > 30 and rng.randf() < 0.6:
 			var b := a + roundf((hoehe - a) / STOCK * 0.6) * STOCK
 			stufen = [[0.0, a], [rng.randf_range(3.0, 5.0), b], [rng.randf_range(6.5, 9.0), hoehe]]
+
+	# Erdgeschoss: Laeden und Eingaenge zur Strasse, Mauer zur Gasse
+	for i in 4:
+		var breit := _wand_setzen(n, x0, z0, x1, z1, i)
+		if i == gasse:
+			_rueckwand(n, breit, rng)
+		else:
+			# Haupteingang: an der Wand gegenueber der Gasse
+			_erdgeschoss(n, breit, farbe, s, i == (gasse + 2) % 4, rng)
+
 	var unten := SOCKEL
 	var ein := 0.0
-	for s in stufen:
-		ein = minf(s[0], (minf(x1 - x0, z1 - z0) - 10.0) * 0.5)
-		var oben: float = s[1]
-		_quader(n, x0 + ein, unten, z0 + ein, x1 - ein, oben, z1 - ein, farbe, stil.schicht, stil.muster, SOCKEL, STOCK)
-		_gesims(n, x0 + ein, z0 + ein, x1 - ein, z1 - ein, oben, 0.9, 0.35, farbe.lightened(0.1))
+	for k in stufen.size():
+		ein = minf(stufen[k][0], (minf(x1 - x0, z1 - z0) - 10.0) * 0.5)
+		var oben: float = stufen[k][1]
+		var a0 := x0 + ein
+		var c0 := z0 + ein
+		var a1 := x1 - ein
+		var c1 := z1 - ein
+		var leiter_wand := -1
+		if s.get("leiter", false) and k == 0:
+			leiter_wand = (gasse + 2) % 4 if rng.randf() < 0.35 else -1
+		for i in 4:
+			var breit := _wand_setzen(n, a0, c0, a1, c1, i)
+			n.fassade(Vector3.ZERO, Vector3(breit, 0, 0), unten, oben, farbe, s.schicht, s.muster, SOCKEL, STOCK)
+			_zierde(n, breit, unten, oben, farbe, s, k == 0 and i != gasse)
+			if k == 0 and (i == leiter_wand or (i == gasse and s.muster != 2 and s.muster != 3)):
+				_feuerleiter(n, breit, oben, s.muster, rng)
+		_setze_basis(n, Transform3D())
+		_dachflaeche(n, a0, c0, a1, c1, oben, farbe)
+		n.fest_kiste(Vector3((a0 + a1) * 0.5, (unten + oben) * 0.5, (c0 + c1) * 0.5), Vector3(a1 - a0, oben - unten, c1 - c0))
 		unten = oben
-	# Dach: ein, zwei Technikaufbauten
-	var bx := x1 - x0 - 2.0 * ein
-	var bz := z1 - z0 - 2.0 * ein
-	for i in rng.randi_range(1, 2):
-		var gr := Vector3(bx * rng.randf_range(0.2, 0.4), rng.randf_range(2.5, 5.0), bz * rng.randf_range(0.15, 0.3))
-		var p := Vector3((x0 + x1) * 0.5 + rng.randf_range(-0.2, 0.2) * bx, hoehe + gr.y * 0.5, (z0 + z1) * 0.5 + (i - 0.5) * bz * 0.4)
-		n.kiste(p, gr, Color(0.45, 0.45, 0.46), Netz.BLECH, Netz.MATT, 0.0, 0.0, true)
+	n.fest_kiste(Vector3((x0 + x1) * 0.5, SOCKEL * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, SOCKEL, z1 - z0))
+	_aufbauten(n, x0 + ein, z0 + ein, x1 - ein, z1 - ein, hoehe, rng)
 
 
-## Vier Waende (mit Fenstern) und das flache Dach.
-static func _quader(n: RefCounted, x0: float, y0: float, z0: float, x1: float, y1: float, z1: float,
-		farbe: Color, schicht: int, muster: int, raster_y: float, stock: float, ohne := -1) -> void:
+static func _setze_basis(n: RefCounted, t: Transform3D) -> void:
+	n.basis = t
+	if n.klein != null:
+		n.klein.basis = t
+
+
+## Stellt das Netz auf Wand i (0 = +z, 1 = +x, 2 = -z, 3 = -x) und gibt ihre Breite zurueck.
+static func _wand_setzen(n: RefCounted, x0: float, z0: float, x1: float, z1: float, i: int) -> float:
 	var ecken := [Vector3(x0, 0, z1), Vector3(x1, 0, z1), Vector3(x1, 0, z0), Vector3(x0, 0, z0)]
-	for i in 4:
-		if i != ohne:
-			n.fassade(ecken[i], ecken[(i + 1) % 4], y0, y1, farbe, schicht, muster, raster_y, stock)
-	n.platte(Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(x0, y1, z0), Color(0.36, 0.35, 0.34), Netz.DACH)
-	n.fest_kiste(Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, y1 - y0, z1 - z0))
+	var a: Vector3 = ecken[i]
+	var d: Vector3 = ecken[(i + 1) % 4] - a
+	var x := d.normalized()
+	_setze_basis(n, Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)), a))
+	return d.length()
 
 
-## Erdgeschoss zur Gasse: schlichte Mauer mit Stahltueren und einem Rolltor.
-static func _rueckwand(n: RefCounted, x: float, z0: float, z1: float, aus: float, farbe: Color, rng: RandomNumberGenerator) -> void:
-	_wand(n, x, z0, z1, 0.0, SOCKEL, aus, farbe, Netz.ZIEGEL)
-	var z := z0 + rng.randf_range(2.0, 5.0)
+## Kiste in Wand-Koordinaten: von..bis in x und y, z von z0 bis z1.
+static func _k(n: RefCounted, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, farbe: Color, schicht := Netz.BETON, art := Netz.MATT) -> void:
+	n.kiste(Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, y1 - y0, z1 - z0), farbe, schicht, art, 0.0)
+
+
+## Senkrechte Flaeche parallel zur Wand bei Tiefe z.
+static func _f(n: RefCounted, x0: float, x1: float, y0: float, y1: float, z: float, farbe: Color, schicht := Netz.GLATT, art := Netz.MATT) -> void:
+	n.platte(Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z), farbe, schicht, art)
+
+
+static func _erdgeschoss(n: RefCounted, breit: float, farbe: Color, s: Dictionary, eingang: bool, rng: RandomNumberGenerator) -> void:
+	var stein := farbe.darkened(0.45)
+	var klein: RefCounted = n.fuer_klein()
+	var zahl := maxi(1, int(round(breit / 6.0)))
+	var feld := breit / zahl
+	var tuer := zahl / 2 if eingang else (rng.randi() % zahl if rng.randf() < 0.4 else -1)
+	var markise := Color.html(MARKISEN[rng.randi() % MARKISEN.size()])
+	var mit_markise := rng.randf() < 0.45
+	# Sturz ueber allem und das Gurtgesims darueber
+	_k(n, -0.1, breit + 0.1, 4.7, SOCKEL, -TIEF, 0.1, stein)
+	_k(n, -0.3, breit + 0.3, SOCKEL - 0.15, SOCKEL + 0.35, -0.1, 0.35, farbe.lightened(0.15))
+	for i in zahl + 1:
+		var x := clampf(i * feld - 0.4, 0.0, breit - 0.8)
+		_k(n, x, x + 0.8, 0.0, 4.7, -TIEF, 0.1, stein)
+		# Sockelstein und Kapitell
+		_k(klein, x - 0.06, x + 0.86, 0.0, 0.5, -0.1, 0.18, stein.darkened(0.2))
+		_k(klein, x - 0.06, x + 0.86, 4.45, 4.7, -0.1, 0.18, farbe)
+	for i in zahl:
+		var a := i * feld + (0.8 if i == 0 else 0.4)
+		var b := (i + 1) * feld - (0.8 if i == zahl - 1 else 0.4)
+		if i == tuer:
+			_tuer(n, a, b, farbe, eingang)
+			continue
+		_k(n, a, b, 0.0, 0.55, -TIEF, -0.05, stein.lightened(0.1))
+		n.scheibe(a, b, 0.55, 4.7, -TIEF + 0.02, rng.randf())
+		# Rahmen
+		var m := (a + b) * 0.5
+		for x in [a, m - 0.04, b - 0.08]:
+			_f(klein, x, x + 0.08, 0.55, 4.7, -TIEF + 0.06, METALL, Netz.GLATT, Netz.METALL)
+		_k(klein, a, b, 3.35, 3.45, -TIEF, -TIEF + 0.09, METALL, Netz.GLATT, Netz.METALL)
+		if mit_markise:
+			var o := Vector3(a, 3.9, -TIEF + 0.1)
+			var p := Vector3(b, 3.9, -TIEF + 0.1)
+			var q := Vector3(b, 3.1, 1.0)
+			var r := Vector3(a, 3.1, 1.0)
+			n.platte(r, q, p, o, markise, Netz.GLATT)
+			n.platte(o, p, q, r, markise.darkened(0.45), Netz.GLATT)
+			_f(n, a, b, 2.85, 3.1, 1.0, markise.darkened(0.15))
+		else:
+			# Ladenschild ohne Schrift (Schrift kommt mit dem Leben auf der Strasse)
+			_k(klein, m - 1.3, m + 1.3, 3.9, 4.5, -TIEF + 0.02, -TIEF + 0.12, markise)
+
+
+static func _tuer(n: RefCounted, a: float, b: float, farbe: Color, haupt: bool) -> void:
+	var klein: RefCounted = n.fuer_klein()
+	var m := (a + b) * 0.5
+	var halb := minf((b - a) * 0.5, 1.6 if haupt else 0.8)
+	var z := -TIEF - 0.25
+	var holz := farbe.darkened(0.65)
+	# Laibung: Seitenwaende und Decke der Nische
+	_k(n, a, m - halb, 0.0, 4.7, z - 0.1, -0.05, farbe.darkened(0.35))
+	_k(n, m + halb, b, 0.0, 4.7, z - 0.1, -0.05, farbe.darkened(0.35))
+	_k(n, m - halb, m + halb, 3.2, 4.7, z - 0.1, -TIEF, farbe.darkened(0.25))
+	_f(n, m - halb, m + halb, 0.0, 3.2, z, holz, Netz.BLECH)
+	for x in ([m - halb * 0.5, m + halb * 0.5] if haupt else [m]):
+		var w := halb * (0.36 if haupt else 0.6)
+		n.scheibe(x - w, x + w, 0.35, 2.6, z + 0.03, fposmod(x * 0.137, 1.0))
+		_k(klein, x - 0.04 + (w - 0.12) * signf(m - x), x + 0.04 + (w - 0.12) * signf(m - x), 1.0, 1.5, z + 0.03, z + 0.1, Color(0.75, 0.65, 0.4), Netz.GLATT, Netz.METALL)
+	if haupt:
+		# Vordach mit Zugstangen und Lampen
+		_k(n, m - halb - 0.4, m + halb + 0.4, 3.35, 3.6, -0.3, 1.7, METALL, Netz.BLECH)
+		for x in [m - halb, m + halb]:
+			klein.schlauch([Vector3(x, 3.6, 1.5), Vector3(x, 4.65, 0.1)], 0.025, METALL, Netz.METALL)
+		for x in [m - 0.9, m + 0.9]:
+			_k(klein, x - 0.15, x + 0.15, 3.29, 3.36, 0.5, 0.8, Color(1.0, 0.86, 0.55), Netz.GLATT, Netz.LEUCHT)
+
+
+## Erdgeschoss zur Gasse: Mauer mit Nischen, Stahltueren, Rolltoren und Rohren.
+static func _rueckwand(n: RefCounted, breit: float, rng: RandomNumberGenerator) -> void:
+	var farbe := Color.html(["#8a5443", "#74483c", "#93705a", "#817a72"][rng.randi() % 4])
+	var klein: RefCounted = n.fuer_klein()
+	_f(n, 0.0, breit, 0.0, SOCKEL, 0.0, farbe, Netz.ZIEGEL)
+	var x := rng.randf_range(1.5, 4.0)
 	var tor := true
-	while z < z1 - 5.0:
-		var breit := 3.6 if tor else 1.1
-		var hoch := 3.8 if tor else 2.3
+	while x < breit - 5.0:
+		var w := 3.6 if tor else 1.1
+		var h := 3.8 if tor else 2.3
 		var ton := Color(0.42, 0.43, 0.44) if tor else Color(0.2, 0.24, 0.27)
-		_wand(n, x + aus * 0.03, z, z + breit, 0.0, hoch, aus, ton, Netz.BLECH)
-		z += breit + rng.randf_range(4.0, 9.0)
+		_f(n, x, x + w, 0.0, h, 0.02, ton, Netz.BLECH)
+		# Rahmen und Sturz stehen vor: die Tuer wirkt eingelassen
+		_k(n, x - 0.25, x, 0.0, h, 0.0, 0.22, farbe.darkened(0.2), Netz.ZIEGEL)
+		_k(n, x + w, x + w + 0.25, 0.0, h, 0.0, 0.22, farbe.darkened(0.2), Netz.ZIEGEL)
+		_k(n, x - 0.25, x + w + 0.25, h, h + 0.3, 0.0, 0.26, Color(0.55, 0.53, 0.5))
+		x += w + rng.randf_range(4.0, 9.0)
 		tor = not tor
+	var r := 0.6
+	while r < breit:
+		klein.schlauch([Vector3(r, 0.0, 0.12), Vector3(r, SOCKEL, 0.12)], 0.07, Color(0.3, 0.3, 0.32), Netz.METALL)
+		r += rng.randf_range(9.0, 17.0)
 
 
-## Senkrechte Flaeche quer zu X; aus = Richtung, in die sie zeigt (+1 / -1).
-static func _wand(n: RefCounted, x: float, z0: float, z1: float, y0: float, y1: float, aus: float, farbe: Color, schicht: int) -> void:
-	var a := z1 if aus > 0.0 else z0
-	var b := z0 if aus > 0.0 else z1
-	n.platte(Vector3(x, y0, a), Vector3(x, y0, b), Vector3(x, y1, b), Vector3(x, y1, a), farbe, schicht)
+## Was an den oberen Waenden vorsteht: Gesimse, Pfeiler, Rippen, Fensterbaenke, Balkone.
+static func _zierde(n: RefCounted, breit: float, unten: float, oben: float, farbe: Color, s: Dictionary, strasse: bool) -> void:
+	var m: int = s.muster
+	var achse: float = ACHSE[m]
+	var zahl := int(floor((breit - 1.2) / achse))
+	var start := (breit - zahl * achse) * 0.5
+	var klein: RefCounted = n.fuer_klein()
+	var hell := farbe.lightened(0.18)
+	var etagen := int(round((oben - unten) / STOCK))
+	# Traufgesims
+	_k(n, -0.45, breit + 0.45, oben - 0.35, oben + 0.3, -0.1, 0.45, hell)
+	if s.has("simse"):
+		for e in range(int(s.simse), etagen, int(s.simse)):
+			_k(n, -0.2, breit + 0.2, unten + e * STOCK - 0.15, unten + e * STOCK + 0.1, -0.1, 0.22, hell)
+	if s.has("pfeiler"):
+		var w: float = s.pfeiler
+		for i in zahl + 1:
+			var x := start + i * achse
+			_k(n, x - w * 0.5, x + w * 0.5, unten, oben + (0.9 if m == 1 else 0.3), -0.1, 0.2, farbe.lightened(0.06), s.schicht)
+	if s.has("stege"):
+		for i in zahl + 1:
+			var x := start + i * achse
+			_k(klein, x - 0.05, x + 0.05, unten, oben, 0.0, float(s.stege), farbe.lightened(0.1), Netz.GLATT, Netz.METALL)
+	# echte Fensterbaenke und Stuerze in den unteren Stockwerken
+	if strasse and m != 2 and m != 3 and m != 6:
+		var rand: float = (1.0 - float(BREIT[m])) * 0.5 * achse
+		for e in mini(etagen, 3):
+			var y := unten + e * STOCK
+			for i in zahl:
+				var x := start + i * achse
+				_k(klein, x + rand - 0.08, x + achse - rand + 0.08, y + STOCK * UNTEN[m] - 0.14, y + STOCK * UNTEN[m], -0.05, 0.16, hell)
+				_k(klein, x + rand - 0.05, x + achse - rand + 0.05, y + STOCK * OBEN[m], y + STOCK * OBEN[m] + 0.16, -0.05, 0.09, hell)
+	if s.get("balkone", false) and strasse and zahl >= 3:
+		for i in range(1, zahl - 1, 3 if m == 4 else 2):
+			var x := start + i * achse
+			for e in range(1, mini(etagen, 14)):
+				var y := unten + e * STOCK + STOCK * UNTEN[m]
+				_k(n, x + 0.1, x + achse - 0.1, y - 0.18, y, 0.0, 1.1, hell)
+				_k(klein, x + 0.12, x + achse - 0.12, y + 0.98, y + 1.04, 1.0, 1.07, METALL, Netz.GLATT, Netz.METALL)
+				for g in [x + 0.12, x + achse - 0.18]:
+					_k(klein, g, g + 0.06, y + 0.98, y + 1.04, 0.0, 1.0, METALL, Netz.GLATT, Netz.METALL)
+				var p := x + 0.14
+				while p < x + achse - 0.14:
+					_f(klein, p, p + 0.035, y, y + 1.0, 1.05, METALL, Netz.GLATT, Netz.METALL)
+					p += 0.5
 
 
-static func _gesims(n: RefCounted, x0: float, z0: float, x1: float, z1: float, y: float, hoch: float, vor: float, farbe: Color) -> void:
-	n.kiste(Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), Vector3(x1 - x0 + 2.0 * vor, hoch, z1 - z0 + 2.0 * vor), farbe, Netz.BETON, Netz.MATT, 0.0)
+## Feuerleiter: Podeste mit Gelaender, schraege Treppen, unten eine Leiter.
+static func _feuerleiter(n: RefCounted, breit: float, oben: float, m: int, rng: RandomNumberGenerator) -> void:
+	var achse: float = ACHSE[m]
+	var zahl := int(floor((breit - 1.2) / achse))
+	var start := (breit - zahl * achse) * 0.5
+	var w := 4.0
+	if breit < w + 2.0:
+		return
+	var x := start + rng.randi_range(0, maxi(0, zahl - 2)) * achse
+	x = clampf(x, 0.6, breit - w - 0.6)
+	var klein: RefCounted = n.fuer_klein()
+	var eisen := Color(0.13, 0.13, 0.15) if rng.randf() < 0.7 else Color(0.36, 0.15, 0.11)
+	var etagen := int((oben - SOCKEL) / STOCK)
+	for e in mini(etagen, 15):
+		var y := SOCKEL + e * STOCK + STOCK * UNTEN[m] - 0.1
+		_k(n, x, x + w, y - 0.07, y, 0.0, 1.15, eisen, Netz.BLECH)
+		_k(klein, x, x + w, y + 1.0, y + 1.06, 1.09, 1.15, eisen, Netz.GLATT, Netz.METALL)
+		var p := x
+		while p <= x + w:
+			_f(klein, p, p + 0.04, y, y + 1.0, 1.12, eisen, Netz.GLATT, Netz.METALL)
+			p += w / 5.0 - 0.005
+		if e + 1 < mini(etagen, 15):
+			# Treppe zum naechsten Podest, abwechselnd hin und her
+			var links := e % 2 == 0
+			var von := Vector3(x + (0.5 if links else w - 0.5), y, 0.75)
+			var bis := Vector3(x + (w - 0.9 if links else 0.9), y + STOCK, 0.75)
+			for z in [-0.3, 0.3]:
+				klein.schlauch([von + Vector3(0, 0, z), bis + Vector3(0, 0, z)], 0.045, eisen, Netz.METALL)
+			for t in range(1, 8):
+				var q := von.lerp(bis, t / 8.0)
+				_k(klein, q.x - 0.13, q.x + 0.13, q.y - 0.02, q.y + 0.02, 0.45, 1.05, eisen, Netz.GLATT, Netz.METALL)
+	# Leiter nach unten, endet ueber Kopfhoehe
+	var fuss := SOCKEL + STOCK * UNTEN[m] - 0.1
+	for lx in [x + 0.5, x + 1.0]:
+		n.schlauch([Vector3(lx, 3.0, 1.05), Vector3(lx, fuss, 1.05)], 0.035, eisen, Netz.METALL)
+	var y2 := 3.2
+	while y2 < fuss:
+		_k(klein, x + 0.5, x + 1.0, y2, y2 + 0.035, 1.03, 1.07, eisen, Netz.GLATT, Netz.METALL)
+		y2 += 0.35
+
+
+## Flaches Dach mit hochgezogenem Rand.
+static func _dachflaeche(n: RefCounted, x0: float, z0: float, x1: float, z1: float, y: float, farbe: Color) -> void:
+	n.platte(Vector3(x0, y, z1), Vector3(x1, y, z1), Vector3(x1, y, z0), Vector3(x0, y, z0), Color(0.36, 0.35, 0.34), Netz.DACH)
+	var r := farbe.darkened(0.1)
+	for k in [[x0, z0, x1, z0 + 0.3], [x0, z1 - 0.3, x1, z1], [x0, z0 + 0.3, x0 + 0.3, z1 - 0.3], [x1 - 0.3, z0 + 0.3, x1, z1 - 0.3]]:
+		_k(n, k[0], k[2], y, y + 0.95, k[1], k[3], r)
+
+
+## Treppenhaus, Klimageraete, Rohre, Wassertank oder Antennen.
+static func _aufbauten(n: RefCounted, x0: float, z0: float, x1: float, z1: float, y: float, rng: RandomNumberGenerator) -> void:
+	var bx := x1 - x0
+	var bz := z1 - z0
+	var m := Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5)
+	var grau := Color(0.55, 0.56, 0.57)
+	var haus := Vector3(bx * 0.25, rng.randf_range(3.0, 4.5), bz * 0.2)
+	n.kiste(m + Vector3(-bx * 0.18, haus.y * 0.5, -bz * 0.2), haus, Color(0.5, 0.46, 0.42), Netz.ZIEGEL, Netz.MATT, 0.0, 0.0, true)
+	for i in rng.randi_range(3, 6):
+		var p := m + Vector3(rng.randf_range(-0.38, 0.38) * bx, 0.6, rng.randf_range(0.02, 0.38) * bz)
+		n.kiste(p, Vector3(1.8, 1.2, 1.4), grau, Netz.BLECH, Netz.MATT, 0.0)
+		n.rolle(p + Vector3(0, 0.6, 0), 0.5, 0.45, 0.2, METALL, Netz.GLATT, Netz.METALL, 8)
+	if rng.randf() < 0.55:
+		# Wassertank aus Holz auf Stahlbeinen
+		var p := m + Vector3(bx * 0.22, 0, -bz * 0.22)
+		for dx in [-1.3, 1.3]:
+			for dz in [-1.3, 1.3]:
+				n.schlauch([p + Vector3(dx, 0, dz), p + Vector3(dx, 3.2, dz)], 0.11, METALL, Netz.METALL)
+		n.rolle(p + Vector3(0, 3.2, 0), 2.1, 2.1, 3.4, Color(0.47, 0.32, 0.22), Netz.PUTZ, Netz.MATT, 12)
+		for h in [3.5, 4.9, 6.3]:
+			n.rolle(p + Vector3(0, h, 0), 2.14, 2.14, 0.12, METALL, Netz.GLATT, Netz.METALL, 12)
+		n.rolle(p + Vector3(0, 6.6, 0), 2.3, 0.05, 1.5, Color(0.25, 0.26, 0.28), Netz.BLECH, Netz.MATT, 12)
+	else:
+		var hoch := rng.randf_range(8.0, 22.0)
+		var p := m + Vector3(bx * 0.2, 0, -bz * 0.2)
+		n.rolle(p, 0.35, 0.08, hoch, Color(0.75, 0.75, 0.77), Netz.GLATT, Netz.METALL, 6)
+		n.kiste(p + Vector3(0, hoch * 0.7, 0), Vector3(2.4, 0.1, 0.1), grau, Netz.GLATT, Netz.METALL, 0.0)
