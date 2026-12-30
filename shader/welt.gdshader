@@ -58,8 +58,8 @@ vec3 zimmer(vec2 o, vec3 d, float halb, float hoch, float z) {
 		if (abs(h.x - mx - halb * 0.45) < 0.45 && h.y < 1.9) {
 			// Regal mit Buechern
 			f = vec3(0.16, 0.09, 0.05);
-			if (fract(h.y * 2.4) > 0.82) f *= 2.2;
-			else if (fract(h.x * 7.0) > 0.45 && fract(h.y * 2.4) > 0.35) f = vec3(zz(vec2(floor(h.x * 7.0), 1.0)), 0.2, 0.25) * 0.55;
+			// Faecher (feine Buchruecken wuerden in der Ferne funkeln)
+			if (fract(h.y * 1.6) > 0.8) f *= 2.2;
 		} else if (abs(h.x - mx + halb * 0.35) < 0.75 && h.y < 0.85) {
 			f = vec3(zz(vec2(z, 5.0)) * 0.4 + 0.08, 0.14, zz(vec2(z, 6.0)) * 0.35 + 0.06) * (h.y > 0.5 ? 1.25 : 1.0);
 		} else if (abs(h.x - mx + halb * 0.35) < 0.35 && abs(h.y - 1.7) < 0.28) {
@@ -72,7 +72,7 @@ vec3 zimmer(vec2 o, vec3 d, float halb, float hoch, float z) {
 		f = vec3(0.6, 0.57, 0.5);
 		if (length(vec2(h.x, h.z - tief * 0.5)) < 0.25) f = vec3(1.5, 1.3, 0.9);
 	} else {
-		f = vec3(0.22, 0.12, 0.06) * (0.8 + 0.3 * step(0.5, fract(h.x * 2.5)));
+		f = vec3(0.22, 0.12, 0.06);
 	}
 	return f * mix(1.0, 0.55, clamp(h.z / tief, 0.0, 1.0) * 0.6 + smoothstep(halb * 0.6, halb, abs(h.x)) * 0.4);
 }
@@ -119,7 +119,8 @@ void fragment() {
 			fy = mix(fy, OBEN[m] - UNTEN[m], smoothstep(0.25, 0.6, wy));
 			float innen = step(0.0, x) * step(x, zahl);
 			glas = fx * fy * innen;
-			vec2 nr = vec2(floor(x), floor(y)) + floor(mp.xz * 0.05);
+			// je Wand andere Raeume (ein fester Wert je Wand, sonst flimmert es)
+			vec2 nr = vec2(floor(x), floor(y)) + vec2(floor(breite * 4.0 + 0.5), 0.0);
 			float z = mix(zz(nr), 0.5, smoothstep(0.2, 0.5, max(wx, wy)));
 			scheibe = mix(vec3(0.015, 0.03, 0.05), vec3(0.09, 0.15, 0.22), z);
 			if (m == 3) scheibe = mix(vec3(0.03, 0.09, 0.14), grund * 0.45, 0.5 + 0.4 * z);
@@ -144,7 +145,10 @@ void fragment() {
 					// Rahmen und Sprosse
 					float rahmen = min(min(c.x, gr.x - c.x), min(c.y, gr.y - c.y));
 					float teil = m == 0 ? min(abs(c.x - gr.x * 0.25), abs(c.x - gr.x * 0.75)) : (m == 2 || m == 3 ? 1.0 : abs(c.y - gr.y * 0.55));
-					if (rahmen < 0.07 || teil < 0.035) {
+					// weiche Kanten: duenne Rahmen funkeln sonst in der Ferne
+					float fw = max(fwidth(u), 0.002);
+					float holz = max(1.0 - smoothstep(0.07 - fw, 0.07 + fw, rahmen), 1.0 - smoothstep(0.035 - fw, 0.035 + fw, teil));
+					if (holz > 0.99) {
 						ALBEDO = mix(ALBEDO, (m == 2 || m == 7) ? vec3(0.03) : vec3(0.45, 0.43, 0.38), nah);
 						glas *= 1.0 - nah;
 					} else {
@@ -154,12 +158,16 @@ void fragment() {
 						// Vorhaenge und Jalousien
 						float wahl = zz(nr + 7.0);
 						if (wahl > 0.8 && c.y > gr.y * (0.35 + 0.4 * zz(nr + 3.0)) && m != 2 && m != 3) {
-							raum = vec3(0.55, 0.52, 0.44) * (fract(q.y * 11.0) > 0.25 ? 1.0 : 0.4);
+							raum = vec3(0.55, 0.52, 0.44) * mix(1.0, fract(q.y * 7.0) > 0.25 ? 1.0 : 0.6, 1.0 - smoothstep(0.015, 0.05, fw));
 						} else if (wahl < 0.25 && abs(c.x / gr.x - 0.5) > 0.26 + 0.18 * zz(nr + 11.0)) {
-							raum = mix(vec3(0.6, 0.55, 0.45), vec3(zz(nr + 12.0) * 0.6, 0.18, zz(nr + 13.0) * 0.4), step(0.12, wahl)) * (0.75 + 0.25 * sin(q.x * 38.0));
+							raum = mix(vec3(0.6, 0.55, 0.45), vec3(zz(nr + 12.0) * 0.6, 0.18, zz(nr + 13.0) * 0.4), step(0.12, wahl)) * (0.75 + 0.25 * sin(q.x * 14.0));
 						}
 						// Schatten unter dem Sturz
 						raum *= 1.0 - 0.4 * smoothstep(gr.y - 0.3, gr.y, c.y);
+						// am Rand weich in den Rahmen uebergehen
+						vec3 rahmen_farbe = (m == 2 || m == 7) ? vec3(0.03) : vec3(0.45, 0.43, 0.38);
+						ALBEDO = mix(ALBEDO, rahmen_farbe, holz * nah);
+						glas *= 1.0 - holz * nah;
 					}
 				}
 			}

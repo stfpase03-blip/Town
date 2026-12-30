@@ -13,7 +13,7 @@ var _arm: SpringArm3D
 
 func _ready() -> void:
 	fov = 66.0
-	near = 0.15
+	near = 0.3           # nicht kleiner: sonst flimmert die Ferne
 	far = 1500.0
 	current = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

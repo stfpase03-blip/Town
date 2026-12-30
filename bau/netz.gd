@@ -18,6 +18,7 @@ var basis := Transform3D()
 var klein: RefCounted       # Ziel fuer Kleinteile (nur in der Naehe sichtbar); leer = dieses Netz
 var grob := false           # Kleinkram: weniger Seiten an runden Formen
 var mit_lod := false
+var _nr := 0          # zaehlt die Kisten (siehe kiste)
 
 
 var fenster: Array = []   # obere Fenster [Seite, u, y, Breite, Hoehe] fuer die Innenraeume
@@ -115,6 +116,10 @@ func scheibe(x0: float, x1: float, y0: float, y1: float, z: float, zufall: float
 
 ## Kiste mit abgerundeten Kanten (24 Ecken, weiche Normalen).
 func kiste(mitte: Vector3, gr: Vector3, farbe: Color, schicht := GLATT, art := MATT, r := 0.06, dreh := 0.0, fest := false, kipp := Basis()) -> void:
+	# jede Kiste ein paar Millimeter anders gross: so liegen nie zwei Flaechen
+	# genau aufeinander (die wuerden um jedes Bild streiten = flimmern)
+	_nr += 1
+	gr += Vector3.ONE * (0.004 * (_nr % 11))
 	var h := gr * 0.5
 	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.9)
 	var drehung := Basis(Vector3.UP, dreh) * kipp

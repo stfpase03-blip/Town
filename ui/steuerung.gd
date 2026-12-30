@@ -48,6 +48,23 @@ func leeren() -> void:
 	queue_redraw()
 
 
+func _loslassen(finger: int) -> void:
+	if _knopf_finger.has(finger):
+		gehalten.erase(_knopf_finger[finger])
+		_knopf_finger.erase(finger)
+	if finger == _stick_finger:
+		_stick_finger = -1
+		stick = Vector2.ZERO
+	if finger == _blick_finger:
+		_blick_finger = -1
+
+
+func _notification(was: int) -> void:
+	# App im Hintergrund: kein Finger bleibt haengen
+	if was == NOTIFICATION_APPLICATION_PAUSED or was == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		leeren()
+
+
 ## Abstand von der unteren rechten Ecke (oder links gespiegelt), mit eingestellter Groesse.
 func _ecke(x: float, y: float) -> Vector2:
 	var p := Vector2(size.x - _rand.x + x * groesse, size.y - _rand.y + y * groesse)
@@ -66,26 +83,23 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		var p: Vector2 = ev.position
 		if ev.pressed:
+			# Das Loslassen kann verloren gehen (z. B. auf der Xogot-Leiste):
+			# ein neuer Finger raeumt deshalb immer auf und uebernimmt.
+			_loslassen(ev.index)
 			for k in _liste():
 				if p.distance_to(k.ort) < k.r * 1.15:
 					_knopf_finger[ev.index] = k.name
 					gehalten[k.name] = true
 					queue_redraw()
 					return
-			if p.x < size.x * 0.42 and p.y > size.y * 0.28 and _stick_finger < 0:
+			if p.x < size.x * 0.42 and p.y > size.y * 0.28:
 				_stick_finger = ev.index
 				_stick_mitte = p
-			elif _blick_finger < 0:
+				stick = Vector2.ZERO
+			else:
 				_blick_finger = ev.index
 		else:
-			if _knopf_finger.has(ev.index):
-				gehalten.erase(_knopf_finger[ev.index])
-				_knopf_finger.erase(ev.index)
-			if ev.index == _stick_finger:
-				_stick_finger = -1
-				stick = Vector2.ZERO
-			if ev.index == _blick_finger:
-				_blick_finger = -1
+			_loslassen(ev.index)
 		queue_redraw()
 	elif ev is InputEventScreenDrag:
 		if ev.index == _stick_finger:

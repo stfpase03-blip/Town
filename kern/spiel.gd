@@ -15,7 +15,9 @@ var anzeige: Label
 
 
 func _ready() -> void:
-	Engine.max_fps = 60
+	# Takt gibt der Bildschirm vor (iPhone 16: 60). Eine eigene Grenze daneben
+	# laesst einzelne Bilder doppelt stehen.
+	Engine.max_fps = 0
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	Material_.laden()
 	add_child(preload("res://kern/himmel.gd").new())

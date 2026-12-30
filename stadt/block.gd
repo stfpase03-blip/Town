@@ -55,9 +55,9 @@ static func _gehweg(n: RefCounted, x0: float, z0: float, x1: float, z1: float, s
 	var p := (z0 if laengs_z else x0) + 2.0
 	while p < (z1 if laengs_z else x1) - 0.5:
 		if laengs_z:
-			_boden(n, x0, p, x1, p + 0.04, y + 0.005, FUGE, Netz.GLATT)
+			_boden(n, x0, p, x1, p + 0.04, y + 0.01, FUGE, Netz.GLATT)
 		else:
-			_boden(n, p, z0, p + 0.04, z1, y + 0.005, FUGE, Netz.GLATT)
+			_boden(n, p, z0, p + 0.04, z1, y + 0.01, FUGE, Netz.GLATT)
 		p += 2.0
 	if seiten[0]:
 		n.platte(Vector3(x0, 0, z0), Vector3(x0, 0, z1), Vector3(x0, y, z1), Vector3(x0, y, z0), BORD, Netz.BETON)
@@ -94,7 +94,8 @@ static func _strasse(n: RefCounted, x: float, z: float, laengs_z: bool, rand_vor
 	var flach := func(q0: float, l0: float, q1: float, l1: float, y: float, farbe: Color, schicht: int) -> void:
 		var r: Array = rechteck.call(q0, l0, q1, l1)
 		_boden(n, r[0], r[1], r[2], r[3], y, farbe, schicht)
-	flach.call(0.0, 0.0, s, b, 0.0, ASPHALT, Netz.ASPHALT)
+	# nur zwischen den Gehwegen: unter der Gassen-Einfahrt liegt sonst ein zweiter Boden
+	flach.call(g, 0.0, s - g, b, 0.0, ASPHALT, Netz.ASPHALT)
 	if rand_vor:
 		var r: Array = rechteck.call(0.0, 0.0, g, b)
 		_gehweg(n, r[0], r[1], r[2], r[3], [false, true, false, false] if laengs_z else [false, false, false, true])
@@ -137,9 +138,6 @@ static func _grundstueck(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) 
 		var z1 := maxf(zi, za)
 		_gehweg(n, m.x - h, z0, m.x - ga, z1, [false, true, s < 0, s > 0])
 		_gehweg(n, m.x + ga, z0, m.x + h, z1, [true, false, s < 0, s > 0])
-		# die Ecken neben den Kreuzungen
-		_gehweg(n, m.x - a, z0, m.x - h, z1, [true, false, s < 0, s > 0])
-		_gehweg(n, m.x + h, z0, m.x + a, z1, [false, true, s < 0, s > 0])
 		_boden(n, m.x - ga, z0, m.x + ga, z1, 0.0, GASSE, Netz.BETON)
 	_boden(n, m.x - ga, m.z - h, m.x + ga, m.z + h, 0.0, GASSE, Netz.BETON)
 
@@ -167,6 +165,7 @@ static func _grundstueck(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) 
 		var z := m.z - h
 		for i in anzahl:
 			var lang := Plan.BLOCK * teile[i] / summe
-			Hochhaus.baue(n, x0, z, x1, z + lang, rng, 1 if seite < 0 else 3, stile[nr], ton)
+			Hochhaus.baue(n, x0, z, x1, z + lang, rng, 1 if seite < 0 else 3, stile[nr], ton,
+				([0] if i < anzahl - 1 else []) + ([2] if i > 0 else []))
 			nr += 1
 			z += lang

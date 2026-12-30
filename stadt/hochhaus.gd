@@ -40,7 +40,9 @@ const MARKISEN := ["#8e2f2a", "#2f5c48", "#27466e", "#c9952f", "#3a3a3e"]
 
 
 ## gasse: welche Wand zur Hintergasse zeigt (1 = +x, 3 = -x). stil: Index in STILE, ton: Farbe 0..3.
-static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng: RandomNumberGenerator, gasse: int, stil: int, ton: int) -> void:
+## brand: Waende, an denen direkt das naechste Haus steht (0 = +z, 2 = -z): dort nichts anbauen,
+## sonst steckt es unsichtbar im Nachbarn und flimmert an der Kante.
+static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng: RandomNumberGenerator, gasse: int, stil: int, ton: int, brand: Array) -> void:
 	var s: Dictionary = STILE[stil]
 	var farbe := Color.html(s.farben[ton])
 	var stockwerke := rng.randi_range(s.von, s.bis)
@@ -58,11 +60,13 @@ static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng:
 	# Erdgeschoss: Laeden und Eingaenge zur Strasse, Mauer zur Gasse
 	for i in 4:
 		var breit := _wand_setzen(n, x0, z0, x1, z1, i)
-		if i == gasse:
+		if i in brand:
+			pass
+		elif i == gasse:
 			_rueckwand(n, breit, rng)
 		else:
 			# Haupteingang: an der Wand gegenueber der Gasse
-			_erdgeschoss(n, breit, farbe, s, i == (gasse + 2) % 4, rng)
+			_erdgeschoss(n, breit, farbe, s, i == (gasse + 2) % 4, rng, (i + 3) % 4 in brand, (i + 1) % 4 in brand)
 
 	var unten := SOCKEL
 	var ein := 0.0
@@ -79,7 +83,8 @@ static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng:
 		for i in 4:
 			var breit := _wand_setzen(n, a0, c0, a1, c1, i)
 			n.fassade(Vector3.ZERO, Vector3(breit, 0, 0), unten, oben, farbe, s.schicht, s.muster, SOCKEL, STOCK)
-			_zierde(n, breit, unten, oben, farbe, s, k == 0 and i != gasse)
+			if not i in brand:
+				_zierde(n, breit, unten, oben, farbe, s, k == 0 and i != gasse, (i + 3) % 4 in brand, (i + 1) % 4 in brand)
 			if k == 0 and (i == leiter_wand or (i == gasse and s.muster != 2 and s.muster != 3)):
 				_feuerleiter(n, breit, oben, s.muster, rng)
 		_setze_basis(n, Transform3D())
@@ -106,6 +111,11 @@ static func _wand_setzen(n: RefCounted, x0: float, z0: float, x1: float, z1: flo
 	return d.length()
 
 
+## Linkes Ende eines Bandes: steht es um die Ecke ueber (frei) oder endet es kurz vor dem Nachbarhaus?
+static func _ende(vor: float, haus: bool) -> float:
+	return 0.03 if haus else -vor
+
+
 ## Kiste in Wand-Koordinaten: von..bis in x und y, z von z0 bis z1.
 static func _k(n: RefCounted, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, farbe: Color, schicht := Netz.BETON, art := Netz.MATT) -> void:
 	n.kiste(Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, y1 - y0, z1 - z0), farbe, schicht, art, 0.0)
@@ -116,7 +126,7 @@ static func _f(n: RefCounted, x0: float, x1: float, y0: float, y1: float, z: flo
 	n.platte(Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z), farbe, schicht, art)
 
 
-static func _erdgeschoss(n: RefCounted, breit: float, farbe: Color, s: Dictionary, eingang: bool, rng: RandomNumberGenerator) -> void:
+static func _erdgeschoss(n: RefCounted, breit: float, farbe: Color, s: Dictionary, eingang: bool, rng: RandomNumberGenerator, links_haus: bool, rechts_haus: bool) -> void:
 	var stein := farbe.darkened(0.45)
 	var klein: RefCounted = n.fuer_klein()
 	var zahl := maxi(1, int(round(breit / 6.0)))
@@ -125,14 +135,16 @@ static func _erdgeschoss(n: RefCounted, breit: float, farbe: Color, s: Dictionar
 	var markise := Color.html(MARKISEN[rng.randi() % MARKISEN.size()])
 	var mit_markise := rng.randf() < 0.45
 	# Sturz ueber allem und das Gurtgesims darueber
-	_k(n, -0.1, breit + 0.1, 4.7, SOCKEL, -TIEF, 0.1, stein)
-	_k(n, -0.3, breit + 0.3, SOCKEL - 0.15, SOCKEL + 0.35, -0.1, 0.35, farbe.lightened(0.15))
+	_k(n, _ende(0.1, links_haus), breit - _ende(0.1, rechts_haus), 4.7, SOCKEL, -TIEF, 0.1, stein)
+	_k(n, _ende(0.3, links_haus), breit - _ende(0.3, rechts_haus), SOCKEL - 0.15, SOCKEL + 0.35, -0.1, 0.35, farbe.lightened(0.15))
 	for i in zahl + 1:
 		var x := clampf(i * feld - 0.4, 0.0, breit - 0.8)
-		_k(n, x, x + 0.8, 0.0, 4.7, -TIEF, 0.1, stein)
+		_k(n, maxf(x, 0.03), minf(x + 0.8, breit - 0.03), 0.0, 4.75, -TIEF, 0.1, stein)
 		# Sockelstein und Kapitell
-		_k(klein, x - 0.06, x + 0.86, 0.0, 0.5, -0.1, 0.18, stein.darkened(0.2))
-		_k(klein, x - 0.06, x + 0.86, 4.45, 4.7, -0.1, 0.18, farbe)
+		var x_von := maxf(x - 0.06, _ende(0.06, links_haus))
+		var x_bis := minf(x + 0.86, breit - _ende(0.06, rechts_haus))
+		_k(klein, x_von, x_bis, 0.0, 0.5, -0.1, 0.18, stein.darkened(0.2))
+		_k(klein, x_von, x_bis, 4.4, 4.64, -0.1, 0.18, farbe)
 	for i in zahl:
 		var a := i * feld + (0.8 if i == 0 else 0.4)
 		var b := (i + 1) * feld - (0.8 if i == zahl - 1 else 0.4)
@@ -208,7 +220,7 @@ static func _rueckwand(n: RefCounted, breit: float, rng: RandomNumberGenerator) 
 
 
 ## Was an den oberen Waenden vorsteht: Gesimse, Pfeiler, Rippen, Fensterbaenke, Balkone.
-static func _zierde(n: RefCounted, breit: float, unten: float, oben: float, farbe: Color, s: Dictionary, strasse: bool) -> void:
+static func _zierde(n: RefCounted, breit: float, unten: float, oben: float, farbe: Color, s: Dictionary, strasse: bool, links_haus: bool, rechts_haus: bool) -> void:
 	var m: int = s.muster
 	var achse: float = ACHSE[m]
 	var zahl := int(floor((breit - 1.2) / achse))
@@ -216,20 +228,22 @@ static func _zierde(n: RefCounted, breit: float, unten: float, oben: float, farb
 	var klein: RefCounted = n.fuer_klein()
 	var hell := farbe.lightened(0.18)
 	var etagen := int(round((oben - unten) / STOCK))
+	# Pfeiler und Rippen beginnen ueber dem Gurtgesims
+	var fuss := unten + (0.37 if unten < SOCKEL + 0.1 else 0.0)
 	# Traufgesims
-	_k(n, -0.45, breit + 0.45, oben - 0.35, oben + 0.3, -0.1, 0.45, hell)
+	_k(n, _ende(0.45, links_haus), breit - _ende(0.45, rechts_haus), oben - 0.35, oben + 0.3, -0.1, 0.45, hell)
 	if s.has("simse"):
 		for e in range(int(s.simse), etagen, int(s.simse)):
-			_k(n, -0.2, breit + 0.2, unten + e * STOCK - 0.15, unten + e * STOCK + 0.1, -0.1, 0.22, hell)
+			_k(n, _ende(0.2, links_haus), breit - _ende(0.2, rechts_haus), unten + e * STOCK - 0.15, unten + e * STOCK + 0.1, -0.1, 0.22, hell)
 	if s.has("pfeiler"):
 		var w: float = s.pfeiler
 		for i in zahl + 1:
 			var x := start + i * achse
-			_k(n, x - w * 0.5, x + w * 0.5, unten, oben + (0.9 if m == 1 else 0.3), -0.1, 0.2, farbe.lightened(0.06), s.schicht)
+			_k(n, x - w * 0.5, x + w * 0.5, fuss, oben + (0.9 if m == 1 else 0.18), -0.1, 0.2, farbe.lightened(0.06), s.schicht)
 	if s.has("stege"):
 		for i in zahl + 1:
 			var x := start + i * achse
-			_k(klein, x - 0.05, x + 0.05, unten, oben, 0.0, float(s.stege), farbe.lightened(0.1), Netz.GLATT, Netz.METALL)
+			_k(klein, x - 0.05, x + 0.05, fuss, oben, 0.0, float(s.stege), farbe.lightened(0.1), Netz.GLATT, Netz.METALL)
 	# echte Fensterbaenke und Stuerze in den unteren Stockwerken
 	if strasse and m != 2 and m != 3 and m != 6:
 		var rand: float = (1.0 - float(BREIT[m])) * 0.5 * achse

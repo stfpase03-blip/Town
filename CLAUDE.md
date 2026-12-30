@@ -25,4 +25,5 @@ Neues Spiel in **Godot 4 (4.7) für Xogot**, gespielt auf dem iPhone 16, Querfor
 - Häuser (`stadt/hochhaus.gd`): 8 Stile; Fensternischen und Räume rechnet `shader/welt.gdshader` (Maße stehen an beiden Stellen). In einer Zelle jeder Stil nur einmal, Nachbarzellen andere Farbe.
 - Vorhandene `.import`-Dateien nicht in Commits ändern (Xogot schreibt sie um, sonst hängt „Holen“).
 - Greifarme kommen erst bei Aufgabe 5 (`trailerpark`: `figuren/greifarme.gd`).
+- Nie zwei sichtbare Flächen genau aufeinander (flimmert). Nach Änderungen an der Stadt `tools/flimmern.gd` laufen lassen (Stand: ~300 winzige Stellen).
 - Prüfen: `godot --headless --import`, dann `godot --headless --fixed-fps 60 -s tools/laufen.gd`; Bilder: `xvfb-run godot --rendering-method mobile -s tools/bilder.gd` (in `OUT`-Ordner).
