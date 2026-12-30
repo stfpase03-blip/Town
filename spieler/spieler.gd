@@ -156,6 +156,8 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 				velocity.x = waag.x
 				velocity.z = waag.z
 			arme.abgesprungen()
+		elif arme != null:
+			arme.welt.klang.kurz("sprung", -7.0, randf_range(0.95, 1.1))
 	# Sturz: die Arme fangen mich kurz vor dem Boden ab
 	var fall := velocity.y
 	velocity.y = maxf(velocity.y, -30.0)

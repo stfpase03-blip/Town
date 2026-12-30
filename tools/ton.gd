@@ -1,0 +1,137 @@
+extends "res://tools/menschen.gd"
+## Pruefung Toene: klingt bei jeder Sache das Richtige? Kommt etwas Neues ins Spiel, hier eintragen.
+## godot --headless --fixed-fps 60 -s tools/ton.gd
+
+var gehoert := {}
+var _vorher := {}
+
+
+func _initialize() -> void:
+	spiel = load("res://start.tscn").instantiate()
+	root.add_child(spiel)
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 330], [_unfall, 90], [_stimmen, 5]]
+
+
+func _process(d: float) -> bool:
+	if spiel.klang and spiel.klang.is_node_ready():
+		for a in spiel.klang._spieler + spiel.klang._rufer:
+			if a.stream and a.playing and _vorher.get(a) != a.stream:
+				var name: String = a.stream.resource_path.get_file().get_basename().rstrip("0123456789").trim_suffix("_")
+				gehoert[name] = gehoert.get(name, 0) + 1
+			_vorher[a] = a.stream if a.playing else null
+	return super(d)
+
+
+## Vorherige Toene aus, damit nur Neues zaehlt.
+func _still() -> void:
+	for a in spiel.klang._spieler + spiel.klang._rufer:
+		a.stop()
+	_vorher.clear()
+	gehoert.clear()
+
+
+func _hat(anfang: String) -> bool:
+	return gehoert.keys().any(func(n): return n.begins_with(anfang))
+
+
+func _sprung(b: int, mit: bool) -> void:
+	if b == 0:
+		_hin(Vector3(-52.2, 0.2, 20), PI)
+		_arme(mit)
+		_einer(9.0)
+	if b == 45:
+		_still()
+		spiel.steuerung.gehalten["sprung"] = 0
+	if b == 50:
+		spiel.steuerung.gehalten.erase("sprung")
+	if b == (159 if mit else 109):
+		_pruef("Sprung und Landung" + (" mit Armen" if mit else ""), _hat("sprung") and _hat("landung") and not _hat("hieb"), gehoert)
+
+
+func _faust(b: int) -> void:
+	if b == 0:
+		_hin(Vector3(-52.2, 0.2, 20), PI)
+		_arme(false)
+		_einer(1.1)
+	if b == 40:
+		_still()
+		_knopf("schlagen")
+	if b == 89:
+		_pruef("Faust: Ausholen, Treffer, Stimme", _hat("wusch") and _hat("hieb") and _hat("stimme") and not _hat("pranke"), gehoert)
+
+
+func _pranke(b: int) -> void:
+	if b == 0:
+		_hin(Vector3(-54.2, 0.2, 20), PI)
+		_arme(true)
+		_einer(2.5)
+	if b == 40:
+		_still()
+		_knopf("schlagen")
+	if b == 119:
+		var s: String = wer.stimme.wer
+		_pruef("Greifarm: anderer Ton, Schrei mit eigener Stimme, Aufprall", _hat("pranke") and _hat("stimme_%s_schrei" % s) and _hat("koerper") and not _hat("hieb"), gehoert)
+
+
+func _packen(b: int) -> void:
+	if b == 0:
+		_hin(Vector3(-54.2, 0.2, 20), PI)
+		_arme(true)
+		_einer(2.2)
+	if b == 40:
+		_still()
+		_knopf("greifen")
+	if b == 340:
+		_pruef("Gepackt: schreit, ruft weiter", wer.gehalten and _hat("stimme"), gehoert)
+		_still()
+		_knopf("greifen")
+	if b == 459:
+		_pruef("Geworfen: schreit, faellt", _hat("stimme") and _hat("koerper"), gehoert)
+
+
+## Jedes Ding an die Wand: jedes Material klingt eigen
+func _dinge(b: int) -> void:
+	var Dinge := load("res://stadt/dinge.gd")
+	var arten: Array = Dinge.ARTEN.keys()
+	var i := b / 50
+	if i >= arten.size():
+		return
+	if b == 0:
+		_hin(Vector3(-52.2, 0.2, 20), PI)
+	if b % 50 == 0:
+		_still()
+		var w: Node3D = load("res://stadt/wurfding.gd").new()
+		w.welt = spiel
+		merk.w = w
+		w.art = arten[i]
+		spiel.add_child(w)
+		w.global_position = Vector3(-52.2, 3, 16)
+		w.geworfen(Vector3(0, -6, -4))
+	if b % 50 == 49:
+		_pruef("Geworfen: " + arten[i], _hat(Dinge.ARTEN[arten[i]].ton), gehoert)
+		merk.w.queue_free()
+
+
+func _unfall(b: int) -> void:
+	if b == 0:
+		_still()
+		spiel.wracks.folgen([], spiel.spieler.global_position + Vector3(3, 0, 0), 0.15, Vector3.RIGHT)
+	if b == 30:
+		_pruef("Leichter Stoss am Auto", _hat("beule") and not _hat("crash"), gehoert)
+		_still()
+		spiel.wracks.folgen([], spiel.spieler.global_position + Vector3(3, 0, 0), 0.9, Vector3.RIGHT)
+	if b == 60:
+		_pruef("Schwerer Unfall", _hat("crash") and not _hat("beule"), gehoert)
+
+
+func _stimmen(b: int) -> void:
+	if b == 4:
+		var K := load("res://kern/klang.gd")
+		var je := {}
+		for i in 400:
+			var frau := i % 2 == 0
+			var s: Dictionary = K.neue_stimme(frau)
+			if s.wer.begins_with("f") != frau:
+				je.falsch = true
+			je["%s %.2f" % [s.wer, s.hoehe]] = true
+		_pruef("Stimmen passen zum Geschlecht, viele verschiedene", not je.has("falsch") and je.size() > 90, je.size())

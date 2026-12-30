@@ -49,7 +49,8 @@ Fertig und im Spiel.
 - [x] Starkes Hängen (Video 30.12., 18–40 Bilder/s beim Rennen): Es wurde beim Spielen dauernd nachgeladen. Jetzt Ladebalken am Anfang, danach nichts mehr. Rauch dicht vor der Kamera durchsichtig. Wartet auf Test. Stand davor: `65278db`. Falls es weiter hängt: im Video auf Rechnen/Zeichnen/Grafik schauen.
 - Für den Feinschliff: Masten und Baumstämme dicht vor der Kamera verdecken die Sicht; selten streifen sich Autos beim Abbiegen oder jemand wird am Zebrastreifen angefahren (`tools/verkehr.gd` TEIL=b, SAAT=3).
 - [x] Blut: Tropfen beim Treffer, Flecken an Boden und Wand, Lache unter Liegenden, Flecken auf Haut und Kleidung, Tropfspur beim Fliehen; trocknet und verschwindet nach 90 s. Wartet auf Test. Stand davor: `5fb9317`.
-- [x] Ladebalken dauerte auf seinem iPhone 1–3 Minuten (Video 30.12.): Stadt liegt jetzt fertig gerechnet in `gebacken/` (24 MB). Wartet auf Test. Stand davor: `71b6865`.
+- [x] Ladebalken dauerte auf seinem iPhone 1–3 Minuten (Video 30.12.): Stadt liegt jetzt fertig gerechnet in `gebacken/` (24 MB). („Perfekt“)
+- [x] Töne (30.12.): Springen, Landen, Faust, Greifarm, Werfen (je Material) und Unfall klingen verschieden; Menschen schreien mit eigener Stimme (Mann/Frau). Männerschreie stammen fast alle von einem Sprecher (Tonhöhe wechselt); mehr Stimmen: Wikimedia „VOXScrm Man eaten by alligator“ (CC0) war gesperrt (429). Wartet auf Test. Stand davor: `b60417f`.
 - [ ] Als Nächstes: Feinschliff des Vorhandenen (Vorschläge machen), keine neuen Viertel.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 
@@ -63,6 +64,7 @@ Fertig und im Spiel.
 - `c9001fe`: Flussviertel („alles perfekt“)
 - `a27ab08`: Altstadt, Dächer begehbar (danach „weiter“), Stand vor dem Hafen
 - `441ae50`: Hafen (danach „weiter mit Menschen“, keine Kritik), Stand vor den Menschen
+- `b60417f`: Autos, Blut, schnelles Laden („Perfekt“), Stand vor den neuen Tönen
 - `5108392`: Menschen (danach „weiter mit den Autos“, keine Kritik außer dem Schlag), Stand vor den Autos
 
 ## Teile aus meinen anderen Projekten

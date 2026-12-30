@@ -10,9 +10,9 @@ const EISEN := Color(0.11, 0.13, 0.12)
 const ARTEN := {
 	"muelleimer": {"gr": Vector3(0.66, 1.1, 0.66), "ton": "blech_mittel", "schwer": 1.0},
 	"zeitung": {"gr": Vector3(0.45, 1.02, 0.4), "ton": "blech_mittel", "schwer": 1.05},
-	"haustonne": {"gr": Vector3(0.6, 1.05, 0.6), "ton": "blech_mittel", "schwer": 1.0},
+	"haustonne": {"gr": Vector3(0.6, 1.05, 0.6), "ton": "plastik", "schwer": 1.0},
 	"kiste": {"gr": Vector3(0.7, 0.7, 0.7), "ton": "holz_krach", "schwer": 0.95},
-	"fass": {"gr": Vector3(0.6, 0.9, 0.6), "ton": "blech_mittel", "schwer": 1.1},
+	"fass": {"gr": Vector3(0.6, 0.9, 0.6), "ton": "blech_schwer", "schwer": 1.1},
 	"container": {"gr": Vector3(1.16, 1.45, 2.28), "ton": "blech_schwer", "schwer": 1.3},
 }
 

@@ -200,13 +200,13 @@ func boden_abstand() -> float:
 
 func abgesprungen() -> void:
 	_sprung_t = 0.0
-	welt.klang.kurz("arm", -13.0, 1.1)
-	welt.klang.kurz("aufsetzen", -9.0, 0.8)
+	welt.klang.kurz("arm", -14.0, 1.1)
+	welt.klang.kurz("sprung", -5.0, 0.8)
 
 
 func gelandet(v: float) -> void:
 	if v > 5.0:
-		welt.klang.kurz("aufsetzen", clampf(-16.0 + v * 0.7, -16.0, -5.0), 0.8 if draussen() else 1.1)
+		welt.klang.kurz("landung", clampf(-14.0 + v * 0.7, -10.0, -2.0), (0.82 if draussen() else 1.05) * randf_range(0.95, 1.05))
 	if v > 7.0:
 		# auf ein Auto gesprungen: das Dach gibt nach
 		var p: Vector3 = welt.spieler.global_position
@@ -244,7 +244,7 @@ func greif_knopf() -> void:
 			welt.menschen.schreck(traegt.global_position, 9.0)
 		elif traegt is Wagen:
 			welt.menschen.schreck(traegt.global_position, 14.0)
-			welt.klang.kurz("blech_mittel", -10.0, 0.8)
+			welt.klang.kurz("beule", -10.0, 0.8)
 		_ziel = {}
 		_pack_t = 0.0
 		welt.klang.kurz("greif", -8.0, randf_range(0.95, 1.12))
@@ -356,6 +356,7 @@ func schlag() -> void:
 		r = r.normalized() if r.length() > 0.05 else vor
 	_faust = sp.faust(r, fehlt)
 	if _faust > 0:
+		welt.klang.kurz("wusch", -9.0, randf_range(1.05, 1.2))
 		_schlag_t = 0.0
 		_schlag_wen = wen
 
@@ -370,7 +371,7 @@ func _schlag_takt(vorher: float) -> void:
 			var wen: Node3D = welt.menschen.ziel(sp.global_position + Vector3.UP * 0.9, vor, 1.75, 1.0)
 			if wen:
 				wen.schlag(vor * (7.5 if nr == 3 else 4.0) + Vector3.UP * (3.0 if nr == 3 else 0.0), nr == 3, 0.5 if nr == 3 else 0.3)
-				welt.klang.kurz("hieb", -8.0, randf_range(0.95, 1.15))
+				welt.klang.kurz("hieb", -3.0 if nr == 3 else -5.0, (0.85 if nr == 3 else 1.0) * randf_range(0.95, 1.1))
 				welt.kamera.stoss(0.06 if nr == 3 else 0.03)
 				welt.menschen.schreck(wen.global_position, 9.0)
 			else:
@@ -385,7 +386,7 @@ func _schlag_takt(vorher: float) -> void:
 		w.y = 0.0
 		w = w.normalized() if w.length() > 0.05 else Vector3(sin(sp.blick), 0, cos(sp.blick))
 		_schlag_wen.schlag(w * 13.0 + Vector3.UP * 5.0, true, 0.8)
-		welt.klang.kurz("hieb", -5.0, randf_range(0.8, 0.95))
+		welt.klang.kurz("pranke", -2.0, randf_range(0.92, 1.05))
 		welt.kamera.stoss(0.12)
 		welt.menschen.schreck(_schlag_ort, 13.0)
 	else:
@@ -413,7 +414,7 @@ func _treffe_auto(vor: Vector3, weit: float, wucht: float, schiebt: bool) -> voi
 		return
 	var r := (vor + Vector3(a.ort.x - p.x, 0, a.ort.z - p.z).normalized()).normalized()
 	welt.wracks.getroffen(a.auto.k if a.has("auto") else a.w, a.punkt, r * 9.0 + Vector3.UP * 3.5 if schiebt else r, wucht, schiebt)
-	welt.klang.kurz("hieb", -8.0, 0.8)
+	welt.klang.kurz("pranke" if schiebt else "hieb", -6.0, 0.9)
 	welt.kamera.stoss(0.12 if schiebt else 0.03)
 
 

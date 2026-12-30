@@ -64,6 +64,7 @@ func _ready() -> void:
 	anzeige = preload("res://ui/anzeige.gd").new()
 	ebene.add_child(anzeige)
 	klang = preload("res://kern/klang.gd").new()
+	klang.welt = self
 	add_child(klang)
 
 	menschen = preload("res://figuren/menschen.gd").new()

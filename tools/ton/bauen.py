@@ -1,4 +1,4 @@
-"""Weiche, dunkle Geraeusche fuer die Greifarme und fuer Geworfenes (kein helles Klingeln).
+"""Weiche, dunkle Geraeusche fuer die Greifarme und Wasser (kein helles Klingeln). Alles andere: echt.py.
 Nicht tiefer als etwa 150 Hz: das gibt der iPhone-Lautsprecher nicht mehr wieder.
 python3 tools/ton/bauen.py  -> schreibt ton/*.ogg (braucht numpy und ffmpeg)"""
 import os, subprocess, tempfile, wave
@@ -74,15 +74,6 @@ for i, (a, d) in enumerate([(0.05, 1100), (0.06, 950)]):
         o = int(R * w)
         x[o:o + len(r)] += r
     toene["greif_%d" % (i + 1)] = norm(x, 0.7)
-# Geworfenes: Blech dumpf scheppernd (tiefe, schnell verklingende Eigentoene)
-for i in range(3):
-    for name, grund, ab, s in [("blech_mittel", 320, 26, 0.28), ("blech_schwer", 220, 17, 0.42)]:
-        t = zeit(s)
-        x = rums(grund, grund * 0.6, ab, s, 1100, 0.9)
-        for k, st in [(2.3, 0.22), (3.7, 0.14), (5.1, 0.07)]:
-            x += st * np.sin(2 * np.pi * grund * k * z.uniform(0.94, 1.06) * t) * np.exp(-t * ab * 1.6)
-        toene["%s_%d" % (name, i + 1)] = norm(x, 0.7)
-
 # Wasser: weiches Rauschen, das aufgeht und verrieselt
 for i in range(2):
     t = zeit(0.75)

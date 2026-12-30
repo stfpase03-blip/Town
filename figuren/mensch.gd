@@ -39,6 +39,10 @@ var _fest_t := 0.0
 var _knall_t := 0.0
 var _neugier := 0.0
 var _platz_t := 0.0
+var stimme := {}                 # Sprecher und Tonhoehe (kern/klang.gd)
+var _ruf_t := 0.0                # so lange ruft er noch
+var _ruf_laut := ""
+var _ruf_in := 0.0               # Ruf mit Verzug (Schreck)
 var blut := 0.0                  # so schwer verletzt (0..1)
 var _tropf := 0.0                # Weg bis zum naechsten Tropfen
 var _schattig: Array = []          # MeshInstance3D fuer Schatten nah/fern
@@ -47,6 +51,7 @@ var _schatten := true
 
 func baue(s: Dictionary) -> void:
 	figur = Figur.baue(s)
+	stimme = welt.klang.neue_stimme(s.get("frau", false))
 	figur.fuesse.free()          # Feinheiten nur fuer die eigene Figur
 	_achse = Node3D.new()
 	_achse.position.y = MITTE
@@ -150,6 +155,16 @@ func _geh_los() -> void:
 		_ziel_ort = _neben(_ziel)
 
 
+## Schreien ("schrei") oder kurz aufstoehnen ("au"), mit der eigenen Stimme. Ein Schrei geht vor.
+func ruf(art: String, laut: float) -> void:
+	if _ruf_t > 0.0 and (art == "au" or _ruf_laut == "schrei"):
+		return
+	var lang: float = welt.klang.rufe(stimme, art, mitte(), laut)
+	if lang > 0.0:
+		_ruf_t = lang + 0.15
+		_ruf_laut = art
+
+
 # ---------------------------------------------------------------- Je Bild
 
 func schritt(delta: float, nr: int) -> void:
@@ -157,6 +172,15 @@ func schritt(delta: float, nr: int) -> void:
 	_treffer_t -= delta
 	_knall_t -= delta
 	_neugier -= delta
+	_ruf_t -= delta
+	if _ruf_in > 0.0:
+		_ruf_in -= delta
+		if _ruf_in <= 0.0:
+			if gehalten:             # haengt am Arm und schimpft
+				ruf("au" if randf() < 0.65 else "schrei", -10.0)
+				_ruf_in = randf_range(1.8, 4.0)
+			elif steht():
+				ruf("schrei" if randf() < 0.5 else "au", -13.0)
 	# weit weg: seltener rechnen
 	_dt += delta
 	var takt := 1 if weit < 25.0 or was == "fliegt" else (2 if weit < 45.0 else 4)
@@ -392,6 +416,8 @@ func staunen(lang: float) -> void:
 
 func erschrick(lang: float, verzug := 0.0) -> void:
 	if was in ["geht", "platz", "staunt", "gestrandet"]:
+		if angst <= 0.0 and randf() < 0.35:      # nicht alle schreien, und nicht gleichzeitig
+			_ruf_in = verzug + randf_range(0.05, 0.6)
 		angst = lang
 		if verzug > 0.0:
 			was = "staunt"
@@ -431,6 +457,7 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 		return
 	was = "taumelt"
 	_t = 0.0
+	ruf("au", -8.0)
 	v = stoss * 0.55
 	rotation.y = atan2(-stoss.x, -stoss.z)
 	figur.einmal("getroffen", 0.8)
@@ -450,6 +477,7 @@ func umwerfen() -> void:
 		return
 	verlasse_platz()
 	angst = randf_range(9.0, 15.0)
+	ruf("au", -6.0)
 	_blute(0.4)
 	welt.blut.treffer(global_position + Vector3.UP * 0.5, Vector3.ZERO, 0.4)
 	_achse.rotation.x = 0.1 if randf() < 0.5 else -0.1
@@ -460,6 +488,8 @@ func gepackt() -> void:
 	verlasse_platz()
 	was = "gehalten"
 	gehalten = true
+	ruf("schrei", -7.0)
+	_ruf_in = randf_range(2.0, 3.5)
 	angst = 14.0
 	_achse.rotation = Vector3.ZERO
 	figur.spiele("x/zappelt", 1.15)
@@ -469,10 +499,13 @@ func gepackt() -> void:
 func werfen(mit: Vector3) -> void:
 	verlasse_platz()
 	gehalten = false
+	_ruf_in = 0.0
 	was = "fliegt"
 	_t = 0.0
 	v = mit
 	var tempo := mit.length()
+	if tempo > 6.0:
+		ruf("schrei", -5.0)
 	if tempo > 2.0:
 		rotation.y = atan2(mit.x, mit.z) + (0.0 if randf() < 0.5 else PI)
 	_dreh = randf_range(3.0, 7.0) * clampf((tempo - 7.0) / 10.0, 0.0, 1.0) * (1.0 if randf() < 0.5 else -1.0)
@@ -607,4 +640,6 @@ func _knall(tempo: float) -> void:
 	if tempo < 4.0 or _knall_t > 0.0:
 		return
 	_knall_t = 0.15
-	leute.ton("hieb", mitte(), clampf(-22.0 + tempo * 0.8, -20.0, -6.0))
+	leute.ton("koerper", mitte(), clampf(-20.0 + tempo * 0.9, -18.0, -3.0))
+	if tempo > 8.0 and _t > 0.6:
+		ruf("au", -8.0)

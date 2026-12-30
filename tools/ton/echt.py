@@ -1,0 +1,167 @@
+"""Schlaege, Spruenge, Aufprall und Stimmen aus echten Aufnahmen (alles CC0, Quellen in ton/QUELLEN.md).
+Jede Sorte bekommt einen eigenen Klang: Dauer, Hoehe und Material sind verschieden. Der iPhone-Lautsprecher
+gibt unter etwa 200 Hz fast nichts wieder, deshalb wird dort weggenommen und in der Mitte betont.
+python3 tools/ton/echt.py GSE CDOGS
+  GSE = entpacktes npm-Paket game-sound-effects 0.2.6 (.../package/public/sounds)
+  CDOGS = Debian-Paket cdogs-sdl-data (.../usr/share/games/cdogs-sdl/sounds/chars)"""
+import os, subprocess, sys, tempfile, wave
+import numpy as np
+
+R = 44100
+ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ton")
+G, C = sys.argv[1], sys.argv[2]
+I = G + "/impact-sounds/impact"
+
+
+def lies(f):
+    if not os.path.exists(f):
+        sys.exit("fehlt: " + f)
+    x = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-ac", "1", "-ar", str(R), "-f", "f32le", "-"], capture_output=True, check=True).stdout, "<f4").astype(float)
+    a = np.flatnonzero(np.abs(x) > 0.03 * np.abs(x).max())      # Stille vorn weg
+    return x[max(0, a[0] - 60):]
+
+
+def band(x, tief=0.0, hoch=0.0, betont=None):
+    """tief: darunter weg, hoch: darueber weg, betont: (Hz, Breite in Oktaven, Faktor)"""
+    n = len(x) * 2
+    s = np.fft.rfft(x, n)
+    f = np.fft.rfftfreq(n, 1 / R) + 1e-3
+    if tief:
+        s /= np.sqrt(1 + (tief / f) ** 4)
+    if hoch:
+        s /= np.sqrt(1 + (f / hoch) ** 4)
+    if betont:
+        s *= 1 + (betont[2] - 1) * np.exp(-(np.log2(f / betont[0]) / betont[1]) ** 2)
+    return np.fft.irfft(s, n)[:len(x)]
+
+
+def tempo(x, k):
+    """k > 1 = hoeher und kuerzer"""
+    return np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
+
+
+def norm(x):
+    return x / (np.abs(x).max() + 1e-9)
+
+
+def rau(x, k):
+    """Saettigung: tiefe Schlaege bekommen Obertoene, die auch kleine Lautsprecher schaffen"""
+    return np.tanh(norm(x) * k)
+
+
+def mix(dauer, *teile):
+    """teile: (Ton, Staerke, Beginn in s)"""
+    x = np.zeros(int(R * dauer))
+    for t, st, ab in teile:
+        o = int(R * ab)
+        t = t[:len(x) - o]
+        x[o:o + len(t)] += norm(t) * st
+    return x
+
+
+def luft(dauer, von, bis, spitze, z):
+    """Luftzug: Rauschen, dessen Hoehe von -> bis wandert (kein echter Ton, nur Beimischung)"""
+    n = int(R * dauer)
+    u = np.arange(n) / n
+    x = z.standard_normal(n)
+    aus, y1, y2 = np.zeros(n), 0.0, 0.0
+    f = von * (bis / von) ** u
+    k = 2 * np.sin(np.pi * f / R)
+    for i in range(n):                    # wandernder Bandpass
+        y1 += k[i] * y2
+        y2 += k[i] * (x[i] - y1 - 0.9 * y2)
+        aus[i] = y2
+    h = np.where(u < spitze, u / spitze, (1 - u) / (1 - spitze)) ** 1.6
+    return aus * h
+
+
+def schreibe(name, x, spitze=0.8, aus=0.3, rms=None):
+    x = band(band(x, 190), 190)            # unter 190 Hz hoert man auf dem iPhone nichts, es kostet nur Lautstaerke
+    n = int(R * 0.002)
+    x[:n] *= np.linspace(0, 1, n)
+    m = int(len(x) * aus)
+    x[-m:] *= np.linspace(1, 0, m) ** 1.5
+    x = norm(x)
+    if rms:                               # Stimmen: alle gleich laut
+        e = np.sqrt((x ** 2).mean())
+        x = np.tanh(x * rms / e * 1.1)
+    x = norm(x) * spitze
+    with tempfile.NamedTemporaryFile(suffix=".wav") as f:
+        w = wave.open(f, "wb")
+        w.setparams((1, 2, R, 0, "NONE", ""))
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+        w.close()
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f.name, "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "4", os.path.join(ZIEL, name + ".ogg")], check=True)
+    sp = np.abs(np.fft.rfft(x)) ** 2
+    fr = np.fft.rfftfreq(len(x), 1 / R)
+    print("%-22s %.2f s  Schwerpunkt %4d Hz  unter 200 Hz %3d %%  laut %3d dB" % (name, len(x) / R, (sp * fr).sum() / sp.sum(), 100 * sp[fr < 200].sum() / sp.sum(), 20 * np.log10(x.std())))
+
+
+z = np.random.default_rng(5)
+for i in range(3):
+    n = i + 1
+    stoff = band(lies("%s/rpg-audio/cloth%d.mp3" % (G, [2, 3, 4][i])), 350, 5000)
+    schuh = band(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, i)), 200, 4500)
+    # Sprung: Schuh stoesst ab, Stoff und Luft gehen nach oben - leicht, ohne Schlag
+    schreibe("sprung_%d" % n, mix(0.30, (schuh, 0.45, 0.0), (stoff, 0.6, 0.01), (luft(0.28, 500 + 60 * i, 2100, 0.35, z), 0.8, 0.01)), 0.6, 0.5)
+    # Landung: beide Schuhe kurz nacheinander, dumpfer Koerper dahinter
+    schuh2 = band(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, i + 2)), 280, 3400)
+    dumpf = band(rau(lies("%sSoft_heavy_00%d.mp3" % (I, i)), 5), 220, 1000)
+    schreibe("landung_%d" % n, mix(0.26, (tempo(schuh2, 0.85), 1.0, 0.0), (tempo(schuh, 0.9), 0.7, 0.035 + 0.01 * i), (dumpf, 0.8, 0.0)), 0.75, 0.5)
+    # Ausholen: Luftzug, faellt ab
+    schreibe("wusch_%d" % n, luft(0.20 + 0.03 * i, 1700 - 150 * i, 480, 0.55, z), 0.6, 0.2)
+    # Koerper faellt: weich, lang, Stoff schleift nach
+    fall = band(rau(lies("%sSoft_heavy_00%d.mp3" % (I, i + 1)), 6), 220, 1200, (400, 0.8, 2.5))
+    leder = band(lies(G + "/rpg-audio/dropLeather.mp3"), 200, 2500)
+    schreibe("koerper_%d" % n, mix(0.42, (fall, 1.0, 0.0), (tempo(leder, 0.85 + 0.12 * i), 0.55, 0.02), (stoff, 0.3, 0.12)), 0.8, 0.5)
+    # Holzkiste: Brett kracht, Splitter
+    brett = band(lies("%sPlank_medium_00%d.mp3" % (I, [0, 3, 4][i])), 250, 6000, (900, 1.0, 2.5))
+    holz = band(rau(lies("%sWood_heavy_00%d.mp3" % (I, i)), 4), 320, 2500)
+    ast = band(lies("%s/opengameart/twig_snap-%d.mp3" % (G, 1 + i % 2)), 700, 6000)
+    schreibe("holz_krach_%d" % n, mix(0.40, (brett, 1.0, 0.0), (holz, 0.8, 0.0), (ast, 0.45, 0.05 + 0.02 * i)), 0.8, 0.4)
+    # Muelleimer, Zeitungskasten: duennes Blech, scheppert kurz nach (nicht hell)
+    dose = band(lies("%sTin_medium_00%d.mp3" % (I, [0, 3, 4][i])), 250, 3200)
+    platte = band(lies("%sPlate_medium_00%d.mp3" % (I, i)), 250, 2600)
+    schreibe("blech_mittel_%d" % n, mix(0.42, (platte, 1.0, 0.0), (dose, 0.8, 0.0), (dose, 0.45, 0.09 + 0.02 * i), (tempo(dose, 1.12), 0.25, 0.17 + 0.03 * i)), 0.75, 0.5)
+    # Haustonne: hohles Plastik, dumpfer Plopp statt Blech
+    plaste = band(lies(G + "/opengameart/plastic-2.mp3"), 300, 3000)
+    schreibe("plastik_%d" % n, mix(0.34, (tempo(dumpf, 1.5 + 0.12 * i), 1.0, 0.0), (tempo(plaste, 0.75 + 0.08 * i), 0.7, 0.0), (tempo(dumpf, 1.7), 0.4, 0.11 + 0.02 * i)), 0.8, 0.5)
+    # Container, Fass: grosser hohler Koerper
+    hohl = band(lies("%s/opengameart/clang-%d.mp3" % (G, i + 1)), 180, 1800, (420, 0.8, 2.0))
+    schwer = band(rau(lies("%sPlate_heavy_00%d.mp3" % (I, [0, 2, 4][i])), 3), 180, 2200)
+    schreibe("blech_schwer_%d" % n, mix(0.85, (schwer, 1.0, 0.0), (tempo(hohl, 0.8), 0.9, 0.0)), 0.85, 0.6)
+    # Beule: Blech gibt nach, ganz kurz und trocken
+    knack = band(lies("%sMetal_medium_00%d.mp3" % (I, [0, 1, 3][i])), 300, 2600)
+    schreibe("beule_%d" % n, mix(0.24, (tempo(schwer, 0.9), 1.0, 0.0), (tempo(knack, 0.7), 0.55, 0.008), (dose, 0.3, 0.05)), 0.8, 0.5)
+    # Unfall: Aufprall, Blech reisst, Teile fallen nach
+    unfall = band(lies("%s/opengameart/car_crash-%d.mp3" % (G, 1 + i % 2)), 200, 6000, (700, 1.2, 1.8))
+    schreibe("crash_%d" % n, mix(1.25, (tempo(unfall, [1.0, 1.0, 0.86][i]), 1.0, 0.0), (schwer, 0.8, 0.0), (rau(hohl, 2), 0.35, 0.02), (dose, 0.18, 0.34 + 0.05 * i), (platte, 0.14, 0.55 + 0.06 * i)), 0.9, 0.5)
+    # Greifarm trifft: Metallfaust, schwer und satt
+    faust = rau(lies("%sPunch_heavy_00%d.mp3" % (I, i)), 7)
+    metall = band(lies("%sMetal_heavy_00%d.mp3" % (I, [0, 1, 3][i])), 200, 1700)
+    schreibe("pranke_%d" % n, mix(0.40, (band(faust, 150, 1500, (320, 0.8, 2.5)), 1.0, 0.0), (tempo(metall, 0.75), 0.6, 0.0), (tempo(leder, 0.7), 0.35, 0.03)), 0.9, 0.5)
+# Faust: kurz, trocken, mit Klatscher
+klatsch = band(lies(G + "/opengameart/slap-1.mp3"), 500, 4000)
+for i in range(4):
+    f = band(rau(lies("%sPunch_medium_00%d.mp3" % (I, i)), 6), 200, 2600, (520, 0.8, 2.5))
+    schreibe("hieb_%d" % (i + 1), mix(0.19, (f, 1.0, 0.0), (tempo(klatsch, 0.8 + 0.08 * i), 0.5, 0.002)), 0.85, 0.5)
+
+# Stimmen: je Sprecher ganze Schreie und kurze Schmerzlaute (Anfang eines Schreis, tiefer)
+F, M = C + "/die/woman/%d.ogg", C + "/die/man/%d.ogg"
+stimmen = {
+    "m1": ([M % 3, M % 4], [M % 7, C + "/alert/man/0.ogg"]),
+    "m2": ([M % 5, M % 6, M % 7], [M % 4, C + "/alert/man/1.ogg"]),
+    "f1": ([F % 1, F % 2], [F % 1]),
+    "f2": ([F % 3], [F % 3, C + "/alert/woman/1.ogg"]),
+    "f3": ([F % 4], [F % 4, G + "/freesound/gasp-2.mp3"]),
+    "f4": ([G + "/opengameart/scream-1.mp3"], [G + "/opengameart/scream-1.mp3"]),
+}
+for name, (schreie, kurze) in stimmen.items():
+    for i, f in enumerate(schreie):
+        x = band(lies(f), 150, 5200)[:int(R * 1.35)]
+        schreibe("stimme_%s_schrei_%d" % (name, i + 1), x, 0.8, 0.25, 0.26)
+    for i, f in enumerate(kurze):
+        x = band(lies(f), 150, 4500)
+        if len(x) > R * 0.5:
+            x = tempo(x[:int(R * 0.36)], 0.88)
+        schreibe("stimme_%s_au_%d" % (name, i + 1), x, 0.75, 0.55, 0.24)

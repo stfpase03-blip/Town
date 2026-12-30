@@ -202,7 +202,7 @@ func folgen(neu: Array, ort: Vector3, s: float, v: Vector3) -> void:
 	var fern := ort.distance_to(welt.spieler.global_position)
 	if _ton_t <= 0.0:
 		_ton_t = 0.09
-		welt.menschen.ton("blech_schwer" if s > 0.35 else "blech_mittel", ort, lerpf(-19.0, -4.0, minf(1.0, s * 1.3)))
+		welt.menschen.ton("crash" if s > 0.35 else "beule", ort, lerpf(-16.0, -2.0, minf(1.0, s * 1.3)))
 	if s > 0.3 and fern < 30.0:
 		welt.kamera.stoss(0.2 * s * (1.0 - fern / 30.0))
 	if s > 0.3:

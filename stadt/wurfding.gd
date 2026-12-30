@@ -162,6 +162,6 @@ func _knall(tempo: float) -> void:
 		return
 	_knall_t = 0.09
 	var fern := global_position.distance_to(welt.spieler.global_position)
-	welt.klang.kurz(Dinge.ARTEN[art].ton, clampf(-20.0 + tempo * 0.7, -20.0, -4.0) - fern * 0.25, randf_range(0.88, 1.12))
+	welt.klang.kurz(Dinge.ARTEN[art].ton, clampf(-18.0 + tempo * 0.8, -18.0, -3.0) - fern * 0.25, randf_range(0.88, 1.12))
 	if tempo > 12.0 and fern < 25.0:
 		welt.kamera.stoss(0.12 * float(Dinge.ARTEN[art].schwer) * (1.0 - fern / 25.0))

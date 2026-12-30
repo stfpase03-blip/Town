@@ -565,14 +565,16 @@ func um_mich() -> void:
 			elif e.v > 3.5 and p.y < 0.9 and p.y > -0.5 and sp.hoch < 0.6 and not welt.arme.steuert() and _beruehrt(e, p, 0.5):
 				sp.angefahren(e.h * e.v)
 				e.v *= 0.35
-				welt.klang.kurz("blech_mittel", -8.0, randf_range(0.85, 1.0))
+				welt.klang.kurz("beule", -5.0, randf_range(0.85, 1.0))
+				welt.klang.kurz("koerper", -6.0)
 				welt.kamera.stoss(0.15)
 		if e.v > 3.0 and (_nr + nr) % 3 == 0:
 			for m in welt.menschen.liste:
 				if m.position.y < 1.0 and m.steht() and absf(m.position.x - e.ort.x) + absf(m.position.z - e.ort.z) < 4.5 and _beruehrt(e, m.position, 0.3):
 					m.schlag(e.h * e.v * 0.8 + Vector3.UP * 3.0, true, clampf(e.v / 12.0, 0.2, 1.0))
 					e.v *= 0.4
-					welt.menschen.ton("blech_mittel", e.ort, -12.0)
+					welt.menschen.ton("beule", e.ort, -7.0)
+					welt.menschen.ton("koerper", e.ort, -8.0)
 
 
 ## Wracks: auf den Armen auch darueber.

@@ -211,7 +211,7 @@ func treffe(wer: Node3D, p: Vector3, weite: float, v: Vector3) -> void:
 			continue
 		if m.mitte().distance_squared_to(p) < weite * weite:
 			m.schlag(Vector3(v.x, 0, v.z).limit_length(14.0) * 0.55 + Vector3.UP * 3.5, true, clampf(v.length() / 20.0, 0.3, 1.0))
-			ton("hieb", p, -9.0)
+			ton("koerper", p, -7.0)
 
 
 ## Jemanden vor mir, den ich treffen kann: der naechste in Richtung vor.
@@ -262,7 +262,7 @@ func um_mich(delta: float) -> void:
 		# von oben auf jemanden gesprungen
 		if l < 0.62 and sp.velocity.y < -3.0 and not sp.am_boden and hoehe < -0.4 and hoehe > -2.1:
 			m.umwerfen()
-			ton("hieb", m.mitte(), -7.0)
+			ton("koerper", m.mitte(), -5.0)
 			sp.velocity.y = 6.0
 			continue
 		if absf(hoehe) > 1.5:
@@ -282,7 +282,7 @@ func um_mich(delta: float) -> void:
 			var weg := w / l if l > 0.02 else Vector3(sin(sp.blick), 0, cos(sp.blick))
 			if tempo > 5.2 and vor.dot(weg) > 0.4 and m.was != "taumelt":
 				m.schlag(vor * tempo * 0.8 + Vector3.UP)
-				ton("hieb", m.mitte(), -13.0)
+				ton("koerper", m.mitte(), -13.0)
 			elif not m.draengen(weg * minf(0.6 - l, 3.0 * delta)):
 				sp.move_and_collide(-weg * minf(0.6 - l, 3.0 * delta))
 
