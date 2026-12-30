@@ -25,7 +25,7 @@ const ANSATZ := [Vector3(-0.036, 0.036, 0), Vector3(0.036, 0.036, 0), Vector3(-0
 const RUHE := [Vector3(-1.0, 2.05, 0.25), Vector3(1.0, 2.05, 0.25), Vector3(-1.15, 0.8, -0.2), Vector3(1.15, 0.8, -0.2)]
 # Standplatz der Haende beim Rennen (seitlich, vorn) und an der Wand (seitlich, hoch)
 const STAND := [Vector2(-1.45, 0.75), Vector2(1.45, 0.75), Vector2(-1.25, -0.75), Vector2(1.25, -0.75)]
-const WAND := [Vector2(-1.05, 2.15), Vector2(1.05, 2.15), Vector2(-1.15, 0.15), Vector2(1.15, 0.15)]
+const WAND := [Vector2(-1.15, 2.2), Vector2(1.15, 2.2), Vector2(-1.35, 0.1), Vector2(1.35, 0.1)]
 
 var welt: Node3D                # das Spiel
 var modus := "frei"             # frei, klettern, ziehen, schwung (ueber eine Kante)
@@ -501,7 +501,7 @@ func _klettere(delta: float, stick: Vector2, springen: bool) -> void:
 	sp.global_position = p
 	sp.velocity = v
 	sp.blick = lerp_angle(sp.blick, atan2(-normale.x, -normale.z), minf(1.0, delta * 14.0))
-	sp.figur.zustand("x/haengt", 0.4 + v.length() * 0.22)
+	sp.figur.zustand("x/haengt")        # der Koerper haengt ruhig, nur die Arme klettern
 
 
 ## Nach dem normalen Schritt der Figur: soll das Klettern beginnen?
@@ -731,7 +731,8 @@ func _umgreifen(delta: float, k: Transform3D, klettert: bool) -> void:
 	for i in 4:
 		var heim: Vector3
 		if klettert:
-			heim = mitte + Vector3.UP.cross(normale) * WAND[i].x + Vector3.UP * WAND[i].y
+			# gleiche Seite wie der Ansatz am Geraet, sonst kreuzen sich die Arme hinter dem Kopf
+			heim = mitte + normale.cross(Vector3.UP) * WAND[i].x + Vector3.UP * WAND[i].y
 		else:
 			heim = mitte + k.basis.x * STAND[i].x + k.basis.z * STAND[i].y
 		if _zug[i] < 1.0:

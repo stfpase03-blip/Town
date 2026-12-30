@@ -13,12 +13,14 @@ const Wurfding := preload("res://stadt/wurfding.gd")
 const NAH := 460.0      # bis hier wird geladen (Abstand zur Zellenmitte)
 const SOFORT := 210.0   # beim Start gleich, der Rest kommt im Nebenfaden nach
 const WEG := 520.0      # ab hier wieder entfernt
+const SCHRITTE := 4
 const BAUM_WEIT := 230.0
 const KLEIN_WEIT := 115.0   # Kleinteile bis zu diesem Abstand (Mitte der Zelle)
 
 var _zellen := {}       # Vector2i -> Node3D
 var _dinge := {}        # Vector2i -> Liste der greifbaren Dinge (stadt/dinge.gd)
 var _auftraege := {}    # Vector2i -> {id, netz}
+var _baustelle := {}    # die Zelle, die gerade angehaengt wird
 
 
 func _soll(z: Vector2i, pos: Vector3, weit: float) -> bool:
@@ -52,42 +54,64 @@ func schritt(pos: Vector3) -> void:
 			(_zellen[z] as Node).queue_free()
 			_zellen.erase(z)
 			_dinge.erase(z)
+	# eine angefangene Zelle erst fertig machen, immer nur ein Schritt je Bild
+	if not _baustelle.is_empty():
+		var b := _baustelle
+		_teil(b.nr, b.z, b.netz, b.knoten)
+		b.nr += 1
+		if b.nr >= SCHRITTE:
+			_auftraege.erase(b.z)
+			_baustelle = {}
+		return
 	for z in _auftraege.keys():
 		var a: Dictionary = _auftraege[z]
 		if WorkerThreadPool.is_task_completed(a.id):
 			WorkerThreadPool.wait_for_task_completion(a.id)
-			_auftraege.erase(z)
-			_haenge_an(z, a.netz)
-			return    # nur eine je Bild
+			a.fertig = true
+			_baustelle = {"z": z, "netz": a.netz, "knoten": Node3D.new(), "nr": 0}
+			return
 
 
+## Alles auf einmal (nur beim Start).
 func _haenge_an(z: Vector2i, n: RefCounted) -> void:
 	var knoten := Node3D.new()
-	knoten.name = "Zelle_%d_%d" % [z.x, z.y]
-	var mi := MeshInstance3D.new()
-	mi.mesh = n.netz(Material_.welt)
-	knoten.add_child(mi)
-	var fein := MeshInstance3D.new()
-	fein.mesh = n.klein.netz(Material_.welt)
-	fein.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fein.visibility_range_end = KLEIN_WEIT
-	knoten.add_child(fein)
-	knoten.add_child(_festkoerper(n.kisten, 1))
-	# Ebenen: 1 = Haeuser und Boden, 8 = Schmales (Masten), 16 = Niedriges (die Arme tragen mich
-	# darueber), 32 = Balkone und Feuerleitern (nur fuer das Klettern)
-	var schmal: Array = n.duenn + n.klein.duenn
-	knoten.add_child(_festkoerper(schmal.filter(func(k): return k[1].y > 1.2), 8))
-	knoten.add_child(_festkoerper(schmal.filter(func(k): return k[1].y <= 1.2), 16))
-	if not n.huelle.is_empty():
-		knoten.add_child(_festkoerper(n.huelle, 32))
-	if not n.daecher.is_empty():
-		knoten.add_child(_daecher(n.daecher))
-	_dinge[z] = Dinge.stelle(n.dinge + n.klein.dinge, knoten, KLEIN_WEIT)
-	for mm in Baum.kronen(n.baeume + n.klein.baeume):
-		mm.visibility_range_end = BAUM_WEIT
-		knoten.add_child(mm)
-	add_child(knoten)
-	_zellen[z] = knoten
+	for s in SCHRITTE:
+		_teil(s, z, n, knoten)
+
+
+## Eine Zelle entsteht in kleinen Schritten, einer je Bild - sonst ruckelt es beim Nachladen.
+func _teil(nr: int, z: Vector2i, n: RefCounted, knoten: Node3D) -> void:
+	match nr:
+		0:
+			knoten.name = "Zelle_%d_%d" % [z.x, z.y]
+			var mi := MeshInstance3D.new()
+			mi.mesh = n.netz(Material_.welt)
+			knoten.add_child(mi)
+		1:
+			var fein := MeshInstance3D.new()
+			fein.mesh = n.klein.netz(Material_.welt)
+			fein.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			fein.visibility_range_end = KLEIN_WEIT
+			knoten.add_child(fein)
+		2:
+			knoten.add_child(_festkoerper(n.kisten, 1))
+			# Ebenen: 1 = Haeuser und Boden, 8 = Schmales (Masten), 16 = Niedriges (die Arme tragen mich
+			# darueber), 32 = Balkone und Feuerleitern (nur fuer das Klettern)
+			var schmal: Array = n.duenn + n.klein.duenn
+			knoten.add_child(_festkoerper(schmal.filter(func(k): return k[1].y > 1.2), 8))
+			knoten.add_child(_festkoerper(schmal.filter(func(k): return k[1].y <= 1.2), 16))
+			if not n.huelle.is_empty():
+				knoten.add_child(_festkoerper(n.huelle, 32))
+			if not n.daecher.is_empty():
+				knoten.add_child(_daecher(n.daecher))
+		3:
+			var dinge: Array = Dinge.stelle(n.dinge + n.klein.dinge, knoten, KLEIN_WEIT)
+			for mm in Baum.kronen(n.baeume + n.klein.baeume):
+				mm.visibility_range_end = BAUM_WEIT
+				knoten.add_child(mm)
+			add_child(knoten)
+			_dinge[z] = dinge
+			_zellen[z] = knoten
 
 
 static func _festkoerper(kisten: Array, ebene: int) -> StaticBody3D:
@@ -145,6 +169,9 @@ func nimm(d: Dictionary, welt: Node3D) -> Node3D:
 
 
 func _exit_tree() -> void:
+	if not _baustelle.is_empty():
+		_baustelle.knoten.free()
 	for a in _auftraege.values():
-		WorkerThreadPool.wait_for_task_completion(a.id)
+		if not a.has("fertig"):
+			WorkerThreadPool.wait_for_task_completion(a.id)
 	_auftraege.clear()

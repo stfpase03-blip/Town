@@ -11,6 +11,7 @@ var _neu := true
 var _arm: SpringArm3D
 var _wackel := 0.0       # kurzer Stoss beim Aufprall
 var _zeit := 0.0
+var _tief := -0.12        # so weit darf die Kamera unter mich
 
 
 func _ready() -> void:
@@ -78,7 +79,9 @@ func folge(delta: float, ziel: Vector3, ausser: Array, bewegt := Vector3.ZERO, w
 	_ziel = _ziel.lerp(ziel, minf(1.0, delta * 16.0))
 	_ziel.y = lerpf(_ziel.y, ziel.y, minf(1.0, delta * 10.0))
 	# Beim Hochschauen bleibt die Kamera tief, nur der Blick geht nach oben
-	var n := maxf(neigung, -0.12)
+	# (an der Wand darf sie tiefer, sonst rutsche ich unten aus dem Bild)
+	_tief = lerpf(_tief, -0.55 if wand != null else -0.12, minf(1.0, delta * 4.0))
+	var n := maxf(neigung, _tief)
 	var hoch := minf(neigung - n, 0.0)
 	var hinten := -vorwaerts() * cos(n) + Vector3(0, sin(n), 0)
 	# Federarm mit Kugel: haelt die Kamera vor Waenden
