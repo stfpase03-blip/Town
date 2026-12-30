@@ -20,7 +20,12 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	truemmer = preload("res://stadt/truemmer.gd").new()
 	add_child(truemmer)
-	_aufgabe = WorkerThreadPool.add_task(Auto.rechne_fein)
+	var fertig := preload("res://stadt/gebacken.gd").autos()
+	if fertig.is_empty():
+		_aufgabe = WorkerThreadPool.add_task(Auto.rechne_fein)
+	else:
+		Bild._netze = fertig
+		_zeige_kurz.call_deferred()
 
 
 ## Sind die feinen Autos fertig gerechnet?
@@ -35,7 +40,11 @@ func _fertig() -> void:
 		return
 	WorkerThreadPool.wait_for_task_completion(_aufgabe)
 	_aufgabe = -1
-	# winzig vor der Kamera zeichnen: Netze und Shader sind dann schon geladen
+	_zeige_kurz()
+
+
+## Winzig vor der Kamera zeichnen: Netze und Shader sind dann schon geladen.
+func _zeige_kurz() -> void:
 	var k := Node3D.new()
 	welt.kamera.add_child(k)
 	k.position = Vector3(0, 0, -2.0)

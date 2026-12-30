@@ -49,6 +49,7 @@ Fertig und im Spiel.
 - [x] Starkes Hängen (Video 30.12., 18–40 Bilder/s beim Rennen): Es wurde beim Spielen dauernd nachgeladen. Jetzt Ladebalken am Anfang, danach nichts mehr. Rauch dicht vor der Kamera durchsichtig. Wartet auf Test. Stand davor: `65278db`. Falls es weiter hängt: im Video auf Rechnen/Zeichnen/Grafik schauen.
 - Für den Feinschliff: Masten und Baumstämme dicht vor der Kamera verdecken die Sicht; selten streifen sich Autos beim Abbiegen oder jemand wird am Zebrastreifen angefahren (`tools/verkehr.gd` TEIL=b, SAAT=3).
 - [x] Blut: Tropfen beim Treffer, Flecken an Boden und Wand, Lache unter Liegenden, Flecken auf Haut und Kleidung, Tropfspur beim Fliehen; trocknet und verschwindet nach 90 s. Wartet auf Test. Stand davor: `5fb9317`.
+- [x] Ladebalken dauerte auf seinem iPhone 1–3 Minuten (Video 30.12.): Stadt liegt jetzt fertig gerechnet in `gebacken/` (24 MB). Wartet auf Test. Stand davor: `71b6865`.
 - [ ] Als Nächstes: Feinschliff des Vorhandenen (Vorschläge machen), keine neuen Viertel.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 

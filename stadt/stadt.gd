@@ -10,6 +10,7 @@ const Netz := preload("res://bau/netz.gd")
 const Material_ := preload("res://bau/material.gd")
 const Baum := preload("res://stadt/baum.gd")
 const Dinge := preload("res://stadt/dinge.gd")
+const Gebacken := preload("res://stadt/gebacken.gd")
 const Wurfding := preload("res://stadt/wurfding.gd")
 
 const NAH := 460.0      # bis hier wird geladen (Abstand zur Zellenmitte)
@@ -39,6 +40,9 @@ func sofort(pos: Vector3) -> void:
 	var neu := {}
 	for z in Plan.alle():
 		if _soll(z, pos, SOFORT) and not _zellen.has(z):
+			if Gebacken.hat(z):
+				_haenge_an(z, Gebacken.zelle(z))
+				continue
 			var n := _neues_netz()
 			neu[z] = [n, WorkerThreadPool.add_task(_baue.bind(z, n), true)]
 	for z in neu:
@@ -51,6 +55,15 @@ func _neues_netz() -> RefCounted:
 	var n := Netz.new()
 	n.klein = Netz.new()
 	return n
+
+
+## Im Nebenfaden: fertige Zelle lesen.
+static func _lies(z: Vector2i, n: RefCounted) -> void:
+	var g := Gebacken.zelle(z)
+	for paar in [[n, g], [n.klein, g.klein]]:
+		paar[0].teile = paar[1].teile
+		for l in Gebacken.LISTEN:
+			paar[0].set(l, paar[1].get(l))
 
 
 ## Im Nebenfaden: rechnen und in Felder teilen.
@@ -71,6 +84,12 @@ func lade(pos: Vector3) -> float:
 		sofort(pos)
 		return 1.0
 	var ab := Time.get_ticks_usec()
+	# fertig gerechnete Zellen nur lesen (tools/backen.gd): auf dem iPhone viel schneller als bauen
+	for z in alle:
+		if not _zellen.has(z) and Gebacken.hat(z):
+			_haenge_an(z, Gebacken.zelle(z))
+			if Time.get_ticks_usec() - ab > 40000:
+				return minf(float(_zellen.size()) / alle.size(), 0.99)
 	for z in _auftraege.keys():
 		var a: Dictionary = _auftraege[z]
 		if WorkerThreadPool.is_task_completed(a.id):
@@ -117,7 +136,8 @@ func schritt(pos: Vector3) -> void:
 					beste = z
 		if nah < NAH:
 			var n := _neues_netz()
-			_auftraege[beste] = {"netz": n, "id": WorkerThreadPool.add_task(_baue.bind(beste, n))}
+			var tun := _lies.bind(beste, n) if Gebacken.hat(beste) else _baue.bind(beste, n)
+			_auftraege[beste] = {"netz": n, "id": WorkerThreadPool.add_task(tun)}
 	for z in _zellen.keys():
 		if not _soll(z, pos, WEG):
 			(_zellen[z] as Node).queue_free()
@@ -188,13 +208,13 @@ func _schritte(z: Vector2i, n: RefCounted, knoten: Node3D) -> Array:
 
 func _gross(t: RefCounted, knoten: Node3D) -> void:
 	var mi := MeshInstance3D.new()
-	mi.mesh = t.netz(Material_.welt)
+	mi.mesh = t if t is ArrayMesh else t.netz(Material_.welt)
 	knoten.add_child(mi)
 
 
 func _fein(t: RefCounted, knoten: Node3D) -> void:
 	var mi := MeshInstance3D.new()
-	mi.mesh = t.netz(Material_.welt)
+	mi.mesh = t if t is ArrayMesh else t.netz(Material_.welt)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = TEIL_WEIT + mi.mesh.get_aabb().size.length() * 0.5
 	knoten.add_child(mi)
