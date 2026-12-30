@@ -21,7 +21,7 @@ Neues Spiel in **Godot 4 (4.7) für Xogot**, gespielt auf dem iPhone 16, Querfor
 ## Technik
 - `start.tscn` → `kern/spiel.gd`. Ordner: `stadt/` (Plan, Laden, Blöcke, Häuser), `spieler/`, `figuren/`, `ui/`, `bau/` (Formen, Material), `shader/`.
 - Stadt = Raster aus Zellen (`stadt/plan.gd`). Jede Zelle = ein Block mit Straße links und oben, entsteht in einem Nebenfaden, höchstens eine je Bild. Neues Viertel = neuer Eintrag in `plan.gd` + Bauplan.
-- Alles Gebaute nutzt EIN Material (`bau/material.gd`), Formen über `bau/netz.gd`. Je Zelle ein Netz für große Formen und eines für Kleinteile (`n.fuer_klein()`, nur nah). Ziel ≤ 600.000 Dreiecke.
+- Alles Gebaute nutzt EIN Material (`bau/material.gd`), Formen über `bau/netz.gd`. Je Zelle ein Netz für große Formen und eines für Kleinteile (`n.fuer_klein()`, nur nah). Ziel ≤ 600.000 Dreiecke (zuletzt 460.000–690.000).
 - Häuser (`stadt/hochhaus.gd`): 8 Stile; Fensternischen und Räume rechnet `shader/welt.gdshader` (Maße stehen an beiden Stellen). In einer Zelle jeder Stil nur einmal, Nachbarzellen andere Farbe.
 - Vorhandene `.import`-Dateien nicht in Commits ändern (Xogot schreibt sie um, sonst hängt „Holen“).
 - Straßenleben: `stadt/moebel.gd` (Gehwege, Gassen), `baum.gd` (Kronen als MultiMesh), `wohnblock.gd` (Viertel „wohnrand“), `hochbahn.gd` (Reihe und Bahnhof in `plan.gd`), `bau/schrift.gd`, `kern/klang.gd`.
@@ -29,4 +29,4 @@ Neues Spiel in **Godot 4 (4.7) für Xogot**, gespielt auf dem iPhone 16, Querfor
 - Seine anderen Projekte darf man lesen und Passendes übernehmen (Liste in `AUFGABEN.md`); dort nichts ändern, private Unterlagen nicht öffnen.
 - Greifarme kommen erst bei Aufgabe 5 (`trailerpark`: `figuren/greifarme.gd`).
 - Nie zwei sichtbare Flächen genau aufeinander (flimmert). Nach Änderungen an der Stadt `tools/flimmern.gd` laufen lassen (Stand: ~500 winzige Stellen).
-- Prüfen: `godot --headless --import`, dann `godot --headless --fixed-fps 60 -s tools/laufen.gd`; Bilder: `xvfb-run godot --rendering-method mobile -s tools/bilder.gd` (in `OUT`-Ordner).
+- Prüfen: `godot --headless --import`, dann `godot --headless --fixed-fps 60 -s tools/laufen.gd`; Bilder: `xvfb-run godot --rendering-method mobile -s tools/bilder.gd` (in `OUT`-Ordner). Außerdem `tools/treppe.gd` und `tools/wischen.gd`.
