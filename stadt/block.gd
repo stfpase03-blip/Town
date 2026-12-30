@@ -5,6 +5,9 @@ extends RefCounted
 const Plan := preload("res://stadt/plan.gd")
 const Netz := preload("res://bau/netz.gd")
 const Hochhaus := preload("res://stadt/hochhaus.gd")
+const Wohnblock := preload("res://stadt/wohnblock.gd")
+const Moebel := preload("res://stadt/moebel.gd")
+const Bahn := preload("res://stadt/hochbahn.gd")
 
 const ASPHALT := Color(0.34, 0.35, 0.37)
 const GASSE := Color(0.29, 0.28, 0.28)
@@ -39,7 +42,20 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 	if rechts_offen and unten_offen:
 		_kreuzung(n, m.x + h, m.z + h)
 
-	_grundstueck(n, m, rng)
+	_grundstueck(n, z, m, rng)
+	if z.y == Plan.BAHN_REIHE:
+		_hochbahn(n, z, m, links, rechts_offen)
+
+
+static func _hochbahn(n: RefCounted, z: Vector2i, m: Vector3, links: float, rechts_offen: bool) -> void:
+	var ende := m.x + Plan.BLOCK * 0.5 + (Plan.STRASSE if rechts_offen else 0.0)
+	# Stuetzen: beiderseits der Kreuzung, dann alle 20 m
+	var stuetzen: Array = [links + 2.0, links + 22.0]
+	for i in range(1, 5):
+		stuetzen.append(links + 22.0 + i * 20.0)
+	if rechts_offen:
+		stuetzen.append(ende - 2.0)
+	Bahn.baue(n, links, ende, m.z - Plan.BLOCK * 0.5 - Plan.STRASSE * 0.5, stuetzen, z == Plan.BAHNHOF, m.x)
 
 
 static func _boden(n: RefCounted, x0: float, z0: float, x1: float, z1: float, y: float, farbe: Color, schicht: int) -> void:
@@ -123,7 +139,7 @@ static func _strasse(n: RefCounted, x: float, z: float, laengs_z: bool, rand_vor
 
 
 ## Gehweg rings um den Block, Hintergasse in der Mitte, links und rechts davon die Haeuser.
-static func _grundstueck(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) -> void:
+static func _grundstueck(n: RefCounted, zelle: Vector2i, m: Vector3, rng: RandomNumberGenerator) -> void:
 	var h := Plan.BLOCK * 0.5
 	var g := Plan.GEHWEG
 	var a := h + g          # Aussenkante des Gehwegs
@@ -141,6 +157,13 @@ static func _grundstueck(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) 
 		_boden(n, m.x - ga, z0, m.x + ga, z1, 0.0, GASSE, Netz.BETON)
 	_boden(n, m.x - ga, m.z - h, m.x + ga, m.z + h, 0.0, GASSE, Netz.BETON)
 
+	var stadt := Plan.viertel(zelle) == "innenstadt"
+	_gehwege_moeblieren(n, zelle, m, stadt, rng)
+	if not stadt:
+		Wohnblock.baue(n, m, zelle, rng)
+		return
+	Moebel.gasse(n, m, rng)
+
 	# zwei Haelften, jede in 2 oder 3 Haeuser geteilt.
 	# In einer Zelle hat jedes Haus einen anderen Stil; Nachbarzellen nehmen
 	# eine andere Farbe - so stehen nie zwei gleiche Haeuser nebeneinander.
@@ -150,7 +173,6 @@ static func _grundstueck(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) 
 		var t: int = stile[i]
 		stile[i] = stile[j]
 		stile[j] = t
-	var zelle := Vector2i(roundi(m.x / Plan.RASTER), roundi(m.z / Plan.RASTER))
 	var ton := posmod(zelle.x, 2) + 2 * posmod(zelle.y, 2)
 	var nr := 0
 	for seite in [-1.0, 1.0]:
@@ -169,3 +191,28 @@ static func _grundstueck(n: RefCounted, m: Vector3, rng: RandomNumberGenerator) 
 				([0] if i < anzahl - 1 else []) + ([2] if i > 0 else []))
 			nr += 1
 			z += lang
+
+
+## Laternen, Baeume, Baenke, Schilder rings um den Block.
+static func _gehwege_moeblieren(n: RefCounted, zelle: Vector2i, m: Vector3, stadt: bool, rng: RandomNumberGenerator) -> void:
+	var a := Plan.BLOCK * 0.5 + Plan.GEHWEG
+	for i in 4:
+		# Seite 0 = +z, 1 = +x, 2 = -z, 3 = -x (wie bei den Hauswaenden)
+		var L := Hochhaus._wand_setzen(n, m.x - a, m.z - a, m.x + a, m.z + a, i)
+		var quer_x := i == 0 or i == 2
+		# gleiche Strasse = gleicher Name, auch von der anderen Seite
+		var reihe := zelle.y + (1 if i == 0 else 0)
+		var spalte := zelle.x + (1 if i == 1 else 0)
+		var entlang: String = Moebel.STRASSEN_X[posmod(reihe + 2, 7)] if quer_x else Moebel.STRASSEN_Z[posmod(spalte + 2, 7)]
+		var quer: String = Moebel.STRASSEN_Z[posmod(zelle.x + (1 if i == 0 else 0) + 2, 7)] if quer_x else Moebel.STRASSEN_X[posmod(zelle.y + (1 if i == 3 else 0) + 2, 7)]
+		var frei := Vector2(-10, -9)
+		if zelle == Plan.BAHNHOF and i == 2:
+			# hier steigt die Bahnhofstreppe auf
+			# diese Seite zaehlt von +x nach -x
+			frei = Vector2(a + 15.0, a + 38.0)
+		if stadt:
+			Moebel.stadt_seite(n, L, quer_x, frei, entlang, quer, rng)
+		else:
+			Moebel.wohn_seite(n, L, quer_x, frei, entlang, quer, rng)
+	n.basis = Transform3D()
+	n.klein.basis = Transform3D()

@@ -5,6 +5,9 @@ extends RefCounted
 ## Jede Wand wird in eigenen Koordinaten gebaut: x = entlang der Wand, y = hoch, z = nach aussen.
 
 const Netz := preload("res://bau/netz.gd")
+const Schrift := preload("res://bau/schrift.gd")
+
+const LAEDEN := ["BÄCKEREI", "CAFE", "BÜCHER", "APOTHEKE", "BLUMEN", "PIZZA", "KIOSK", "FRISÖR", "SCHUHE", "MUSIK", "OBST", "FAHRRAD", "KINO", "EIS", "UHREN", "METZGEREI"]
 
 # Fenstermuster: Achsabstand und Fensterbreite wie im Shader
 const ACHSE: Array[float] = [4.2, 2.4, 1.6, 3.2, 3.0, 2.8, 3.6, 2.2]
@@ -165,10 +168,11 @@ static func _erdgeschoss(n: RefCounted, breit: float, farbe: Color, s: Dictionar
 			var r := Vector3(a, 3.1, 1.0)
 			n.platte(r, q, p, o, markise, Netz.GLATT)
 			n.platte(o, p, q, r, markise.darkened(0.45), Netz.GLATT)
-			_f(n, a, b, 2.85, 3.1, 1.0, markise.darkened(0.15))
+			_f(n, a, b, 2.78, 3.1, 1.0, markise.darkened(0.15))
+			Schrift.schreibe(klein, Vector3(m, 2.94, 1.03), LAEDEN[rng.randi() % LAEDEN.size()], 0.22, Color(0.96, 0.93, 0.82), Netz.MATT)
 		else:
-			# Ladenschild ohne Schrift (Schrift kommt mit dem Leben auf der Strasse)
-			_k(klein, m - 1.3, m + 1.3, 3.9, 4.5, -TIEF + 0.02, -TIEF + 0.12, markise)
+			_k(klein, m - 1.6, m + 1.6, 3.85, 4.55, -TIEF + 0.02, -TIEF + 0.12, markise)
+			Schrift.schreibe(klein, Vector3(m, 4.2, -TIEF + 0.14), LAEDEN[rng.randi() % LAEDEN.size()], 0.36, Color(0.96, 0.93, 0.82), Netz.MATT)
 
 
 static func _tuer(n: RefCounted, a: float, b: float, farbe: Color, haupt: bool) -> void:

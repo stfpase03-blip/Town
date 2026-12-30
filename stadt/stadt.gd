@@ -6,10 +6,13 @@ const Plan := preload("res://stadt/plan.gd")
 const Block := preload("res://stadt/block.gd")
 const Netz := preload("res://bau/netz.gd")
 const Material_ := preload("res://bau/material.gd")
+const Baum := preload("res://stadt/baum.gd")
 
-const NAH := 420.0      # bis hier wird geladen (Abstand zur Zellenmitte)
+const NAH := 460.0      # bis hier wird geladen (Abstand zur Zellenmitte)
+const SOFORT := 210.0   # beim Start gleich, der Rest kommt im Nebenfaden nach
 const WEG := 520.0      # ab hier wieder entfernt
-const KLEIN_WEIT := 220.0   # Kleinteile bis zu diesem Abstand (Mitte der Zelle)
+const BAUM_WEIT := 230.0
+const KLEIN_WEIT := 115.0   # Kleinteile bis zu diesem Abstand (Mitte der Zelle)
 
 var _zellen := {}       # Vector2i -> Node3D
 var _auftraege := {}    # Vector2i -> {id, netz}
@@ -23,7 +26,7 @@ func _soll(z: Vector2i, pos: Vector3, weit: float) -> bool:
 ## Am Anfang: alles in der Naehe sofort bauen.
 func sofort(pos: Vector3) -> void:
 	for z in Plan.alle():
-		if _soll(z, pos, NAH) and not _zellen.has(z):
+		if _soll(z, pos, SOFORT) and not _zellen.has(z):
 			var n := _neues_netz()
 			Block.baue(z, n)
 			_haenge_an(z, n)
@@ -65,20 +68,28 @@ func _haenge_an(z: Vector2i, n: RefCounted) -> void:
 	fein.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fein.visibility_range_end = KLEIN_WEIT
 	knoten.add_child(fein)
+	knoten.add_child(_festkoerper(n.kisten, 1))
+	knoten.add_child(_festkoerper(n.duenn + n.klein.duenn, 8))
+	for mm in Baum.kronen(n.baeume + n.klein.baeume):
+		mm.visibility_range_end = BAUM_WEIT
+		knoten.add_child(mm)
+	add_child(knoten)
+	_zellen[z] = knoten
+
+
+static func _festkoerper(kisten: Array, ebene: int) -> StaticBody3D:
 	var fest := StaticBody3D.new()
-	fest.collision_layer = 1
+	fest.collision_layer = ebene
 	fest.collision_mask = 0
-	for k in n.kisten:
+	for k in kisten:
 		var form := CollisionShape3D.new()
 		var b := BoxShape3D.new()
 		b.size = k[1]
 		form.shape = b
 		form.position = k[0]
-		form.rotation.y = k[2]
+		form.rotation = Vector3(0, k[2], k[3] if k.size() > 3 else 0.0)
 		fest.add_child(form)
-	knoten.add_child(fest)
-	add_child(knoten)
-	_zellen[z] = knoten
+	return fest
 
 
 func _exit_tree() -> void:

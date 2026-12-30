@@ -11,10 +11,15 @@ const RASTER := BLOCK + STRASSE
 const GASSE := 5.0          # Hintergasse, laeuft in Z-Richtung durch den Block
 const KANTE := 0.15         # Gehweg liegt so viel hoeher als die Strasse
 
-# Viertel: Name -> Zellen (Rect2i in Zellen)
+# Viertel: Name -> Zellen (Rect2i in Zellen). Wo sich Rechtecke ueberdecken, gilt das erste.
 const VIERTEL := {
 	"innenstadt": Rect2i(-1, -1, 3, 3),
+	"wohnrand": Rect2i(-2, -2, 5, 5),
 }
+
+# Hochbahn: ueber der oberen Strasse dieser Zellenreihe; in dieser Zelle ist der Bahnhof
+const BAHN_REIHE := 0
+const BAHNHOF := Vector2i(0, 0)
 
 
 static func viertel(z: Vector2i) -> String:
@@ -34,7 +39,9 @@ static func alle() -> Array[Vector2i]:
 		var r: Rect2i = VIERTEL[name]
 		for i in r.size.x:
 			for j in r.size.y:
-				aus.append(r.position + Vector2i(i, j))
+				var z := r.position + Vector2i(i, j)
+				if not z in aus:
+					aus.append(z)
 	return aus
 
 

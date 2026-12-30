@@ -9,6 +9,7 @@ const BILDHOEHE := 900.0     # 3D-Bild wird hoechstens so hoch gerechnet (spart 
 
 var stadt: Node3D
 var spieler: CharacterBody3D
+var klang: Node
 var kamera: Camera3D
 var steuerung: Control
 var anzeige: Label
@@ -46,6 +47,8 @@ func _ready() -> void:
 	ebene.add_child(steuerung)
 	anzeige = preload("res://ui/anzeige.gd").new()
 	ebene.add_child(anzeige)
+	klang = preload("res://kern/klang.gd").new()
+	add_child(klang)
 
 	get_viewport().size_changed.connect(_fenster)
 	_fenster()
@@ -54,7 +57,11 @@ func _ready() -> void:
 
 func _rand() -> void:
 	var n := Netz.new()
+	n.klein = Netz.new()
 	preload("res://stadt/rand.gd").baue(n)
+	for mm in preload("res://stadt/baum.gd").kronen(n.baeume):
+		mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mm)
 	var mi := MeshInstance3D.new()
 	mi.mesh = n.netz(Material_.welt)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -85,6 +92,7 @@ func _physics_process(delta: float) -> void:
 	var richtung: Vector3 = kamera.vorwaerts() * r.y + kamera.rechts() * r.x
 	var sprung: bool = steuerung.gehalten.has("sprung") or Input.is_physical_key_pressed(KEY_SPACE)
 	spieler.schritt(delta, richtung, sprung)
+	klang.schritt(delta, Vector2(spieler.velocity.x, spieler.velocity.z).length(), spieler.am_boden)
 
 
 func _process(delta: float) -> void:

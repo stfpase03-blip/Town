@@ -14,6 +14,6 @@ func _initialize() -> void:
 		Block.baue(z, n)
 		gross += n.idx.size() / 3
 		fein += n.klein.idx.size() / 3
-		print(z, ": ", Time.get_ticks_msec() - t, " ms")
+		print(z, ": ", Time.get_ticks_msec() - t, " ms  ", n.idx.size() / 3, " + ", n.klein.idx.size() / 3, "  Baeume ", n.baeume.size() + n.klein.baeume.size())
 	print("Dreiecke gross %d, Kleinteile %d" % [gross, fein])
 	quit()

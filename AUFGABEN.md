@@ -6,10 +6,10 @@ Regeln stehen in `CLAUDE.md`. Immer nur eine Aufgabe, nach „weiter“ die näc
 - [x] 3 x 3 Häuserblocks nach dem Vorbild der Innenstadt von Chicago: Straßen, Gehwege, Hintergassen, Hochhäuser in richtiger Größe. Figur kann herumlaufen. Noch wenig Details.
 
 ## 2 Häuser mit Tiefe
-Fertig gebaut, wartet auf seinen Test.
-- [ ] Fensternischen, Simse, Eingänge, Balkone, Feuerleitern, Dachaufbauten, Räume hinter den Fenstern. Keine gleichen Häuser nebeneinander.
+- [x] Fensternischen, Simse, Eingänge, Balkone, Feuerleitern, Dachaufbauten, Räume hinter den Fenstern. Keine gleichen Häuser nebeneinander.
 
 ## 3 Leben in den Straßen
+Fertig gebaut, wartet auf seinen Test.
 - [ ] Mülleimer, Bushaltestellen, Laternen, Bänke, Schilder, Bäume. Am Rand Wohnhäuser mit Gärten und Zäunen. Dazu ein Stück Hochbahn. Keine leeren Flächen.
 
 ## 4 Meine Figur
@@ -29,3 +29,13 @@ Fertig gebaut, wartet auf seinen Test.
 
 ## Gute Stände
 - `eadb161`: Aufgabe 1 („soweit ganz gut“)
+
+## Teile aus meinen anderen Projekten
+Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:
+- Aufgabe 3 (drin): Blätter, Texturen, Schrift, Stadtgeräusch, Schritte aus Trailerpark.
+- Aufgabe 4: Frisuren, Tattoo-Technik (für die Kriegsbemalung), Kleidung aus Fighting-Underground (MakeHuman, CC0; ist three.js, muss umgebaut werden).
+- Aufgabe 5: Greifarme aus Trailerpark (`figuren/greifarme.gd`), Arm-Geräusche.
+- Aufgabe 6: Ideen aus Trailerpark „Gesamtauftrag“ (Höfe, Gassen, keine leeren Flächen, jedes Viertel eigene Farben).
+- Aufgabe 7: Möbel aus den Quaternius-Paketen (Google Drive, CC0).
+- Aufgabe 8/9: Figuren und Autos aus den Quaternius-Paketen; Motorgeräusche aus Trailerpark/Ride.
+- Aufgabe 10: Trefferklänge aus Fighting-Underground und Medieval-Underground (dort Lizenzen prüfen).

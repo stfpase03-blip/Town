@@ -18,7 +18,7 @@ var _form: CollisionShape3D
 
 func _ready() -> void:
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | 8
 	floor_max_angle = deg_to_rad(52)
 	floor_snap_length = 0.35
 	_form = CollisionShape3D.new()

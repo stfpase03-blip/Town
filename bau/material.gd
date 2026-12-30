@@ -4,7 +4,7 @@ extends RefCounted
 static var welt: ShaderMaterial
 
 # Reihenfolge wie im Aufzaehler von netz.gd ("" = glatt)
-const SCHICHTEN := ["", "putz", "ziegel", "", "dach", "blech", "pflaster", "", "", "asphalt", "steine", "", ""]
+const SCHICHTEN := ["", "putz", "ziegel", "bretter", "dach", "blech", "pflaster", "", "", "asphalt", "steine", "gras", ""]
 
 
 static func _stapel(namen: Array) -> Texture2DArray:

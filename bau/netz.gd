@@ -3,7 +3,7 @@ extends RefCounted
 ## und macht daraus am Ende EIN Netz mit EINEM Material.
 
 # Oberflaechen (Schichten im Textur-Stapel)
-enum { GLATT, PUTZ, ZIEGEL, BRETTER, DACH, BLECH, BETON, DIELEN, STOFF, ASPHALT, STEINE, FELS, KIES }
+enum { GLATT, PUTZ, ZIEGEL, BRETTER, DACH, BLECH, BETON, DIELEN, STOFF, ASPHALT, STEINE, GRAS, KIES }
 # Arten
 enum { MATT, GLAS, LEUCHT, METALL, WIEGT, LAMPE, LACK, FERN, NEON, BACH, AMPEL, FENSTER, FASSADE, LADEN }
 
@@ -18,6 +18,8 @@ var basis := Transform3D()
 var klein: RefCounted       # Ziel fuer Kleinteile (nur in der Naehe sichtbar); leer = dieses Netz
 var grob := false           # Kleinkram: weniger Seiten an runden Formen
 var mit_lod := false
+var duenn: Array = []    # Kollision fuer Schmales (Masten, Zaeune): haelt die Figur auf, nicht die Kamera
+var baeume: Array = []   # Kronen: [Ort, Groesse, Drehung, Sorte]
 var _nr := 0          # zaehlt die Kisten (siehe kiste)
 
 
@@ -180,6 +182,15 @@ func kiste(mitte: Vector3, gr: Vector3, farbe: Color, schicht := GLATT, art := M
 
 func fest_kiste(mitte: Vector3, gr: Vector3, dreh := 0.0) -> void:
 	kisten.append([basis * mitte, gr, dreh + basis.basis.get_euler().y])
+
+
+func fest_duenn(mitte: Vector3, gr: Vector3, dreh := 0.0) -> void:
+	duenn.append([basis * mitte, gr, dreh + basis.basis.get_euler().y])
+
+
+## Schraege begehbare Flaeche (Treppe): kipp dreht um die Querachse.
+func fest_rampe(mitte: Vector3, gr: Vector3, kipp: float) -> void:
+	kisten.append([basis * mitte, gr, basis.basis.get_euler().y, kipp])
 
 
 ## Rundsaeule / Kegelstumpf von unten nach oben (in der Richtung "achse").
