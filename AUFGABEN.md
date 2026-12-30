@@ -16,9 +16,9 @@ Bilder sind gezeigt, wartet auf sein Urteil. Die Figur ist noch nicht im Spiel.
 - [ ] Körper etwa 1,70 m, schlank, normale Proportionen.
 - Grafik und Körperform wie die alte Spielfigur (kantig). Haare braun, „Messy Parted Curls“ (dicke lockige Strähnen mit Scheitel, sein Vorbild-Bild); bewegen sich mit (kommt beim Einbau).
 - Gesicht: Clown-Schminke mit Aura, ernst, ruhig, unheimlich; matt, verwischt, abgerieben. Schwarze verwaschene Ringe um die Augen wie Augenringe, rote Schminke am Mund. Kein Stern, keine Träne, keine Nase.
-- Graue Trainingsjacke (hoher Kragen, Reißverschluss, Seitentaschen, Bündchen), graue etwas weitere Jogginghose mit Taschen und Bund, schwarze schlichte Turnschuhe. Ohne Logo, Streifen, Schrift. Stoff mit Nähten und Falten. Kragen aus einem Stück mit der Jacke, Hose locker, Hüften glatt.
 - Rücken: kleines rundes Gerät aus dunklem Metall, eingebaut, saubere Öffnung in der Jacke.
-- Bauen: `tools/figur/bauen.py` (Körper aus `mann.glb`) → `modelle/figuren/held.glb`; Bilder im Spiel: `tools/figur_spiel.gd`.
+- Kleidung (seine letzte Ansage, ersetzt Jacke und Jogginghose): die der alten Spielfigur 1:1, T-Shirt bordeauxrot, Hose schwarz, Schuhe weiß.
+- Bauen: `tools/figur/bauen.py` → `modelle/figuren/kopf.glb` + `kopf_haut.jpg`; Figur: `figuren/ich.gd`; Bilder: `tools/figur_spiel.gd`.
 
 ## 5 Greifarme
 - [ ] Die Roboterarme kommen aus dem runden Gerät und fahren wieder ein. Schnell laufen, Hochhäuser hochklettern, weit springen, Dinge packen und werfen. Muss sich richtig gut anfühlen.

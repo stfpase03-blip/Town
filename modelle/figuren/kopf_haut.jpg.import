@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3xrywtne6q2v"
-path="res://.godot/imported/held_5.jpg-7941db08a743cf38ec3af599978cb1aa.ctex"
+uid="uid://bkjwdwxa4t85s"
+path="res://.godot/imported/kopf_haut.jpg-da46100f590d849a5f41bfcb0d54e02d.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "7ce1b015c324947062cb2ae6b2b89cf6"
 }
 
 [deps]
 
-source_file="res://modelle/figuren/held_5.jpg"
-dest_files=["res://.godot/imported/held_5.jpg-7941db08a743cf38ec3af599978cb1aa.ctex"]
+source_file="res://modelle/figuren/kopf_haut.jpg"
+dest_files=["res://.godot/imported/kopf_haut.jpg-da46100f590d849a5f41bfcb0d54e02d.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

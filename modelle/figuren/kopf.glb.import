@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cvsxhtjcrflw0"
-path="res://.godot/imported/held.glb-c1d2d28e0076d6734b4de6b67f1fd03a.scn"
+uid="uid://bxedd3s61wae0"
+path="res://.godot/imported/kopf.glb-c98929225119002f592352f48f358ef8.scn"
 
 [deps]
 
-source_file="res://modelle/figuren/held.glb"
-dest_files=["res://.godot/imported/held.glb-c1d2d28e0076d6734b4de6b67f1fd03a.scn"]
+source_file="res://modelle/figuren/kopf.glb"
+dest_files=["res://.godot/imported/kopf.glb-c98929225119002f592352f48f358ef8.scn"]
 
 [params]
 

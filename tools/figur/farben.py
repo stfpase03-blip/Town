@@ -1,132 +1,16 @@
-"""Texturen (Haut mit Schminke, Stoff, Haare) und Zusammenbau der GLB."""
+"""Gesicht mit Schminke, Haar-Farbe und Zusammenbau von kopf.glb."""
 import numpy as np, cv2
 import roh, glb
-from scipy.spatial import cKDTree
 from netz import *
 
 def jpg(a, q=92):
     return cv2.imencode('.jpg', cv2.cvtColor(np.clip(a * 255, 0, 255).astype(np.uint8), cv2.COLOR_RGB2BGR), [1, q])[1].tobytes()
-
-def png(a):
-    a = np.clip(a * 255, 0, 255).astype(np.uint8)
-    a = cv2.cvtColor(a, cv2.COLOR_RGBA2BGRA if a.shape[2] == 4 else cv2.COLOR_RGB2BGR)
-    return cv2.imencode('.png', a, [cv2.IMWRITE_PNG_COMPRESSION, 9])[1].tobytes()
-
-def normal_aus(h, staerke):
-    """Hoehe (in Metern) -> Normalenbild; staerke = Pixel je Meter"""
-    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2 * staerke
-    dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2 * staerke
-    n = np.stack([-dx, dy, np.ones_like(h)], -1)
-    n /= np.linalg.norm(n, axis=-1, keepdims=True)
-    return n * .5 + .5
 
 def strecke(x, y, a, b):
     ax, ay = a; bx, by = b
     dx, dy = bx - ax, by - ay
     t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
     return np.hypot(x - ax - dx * t, y - ay - dy * t), t
-
-def linie(d, breite):
-    return 1 - stufe(breite * .5, breite, d)
-
-GRAU = np.array([104, 101, 97]) / 255
-
-def stoff(g, t, S, jacke):
-    karte, da = abbild(t, S, np.column_stack([t.P, normalen(t.P, t.F), t.falte]))
-    P = karte[..., :3].astype(np.float64); N = karte[..., 3:6]; fal = karte[..., 6]
-    x, y, z = P[..., 0], P[..., 1], P[..., 2]
-    G = g['G']; ax = np.abs(x)
-    meliert = (rauschen(P, 420, 1) - .5) * .07 + (rauschen(P, 28, 3) - .5) * .05 + (rauschen(P, 6, 4) - .5) * .05
-    hell = np.ones((S, S)) + meliert
-    # Koernung des Gewebes: feine Maschen
-    h = (rauschen(P, 90, 8) - .5) * .0004
-    dunkel = np.zeros((S, S)); steg = np.zeros((S, S))
-    def naht(d, wo, steppen=True):
-        nonlocal h, dunkel
-        d = np.where(wo, d, 1.0)
-        h = h - linie(d, .0022) * .0011 + linie(np.abs(d - .0042), .0016) * .0004
-        dunkel = np.maximum(dunkel, linie(d, .0017) * .34)
-        if steppen:
-            strich = (np.sin((x * 2.1 + y * 3.3 + z * 2.7) * 1300) > -.2)
-            dunkel = np.maximum(dunkel, linie(np.abs(d - .0058), .0011) * .26 * strich)
-    def bund(wo, um, teil):
-        nonlocal h, hell
-        rippe = np.sin(um / teil * 2 * np.pi)
-        h = np.where(wo, h + rippe * .00075, h)
-        hell = np.where(wo, hell * (.9 + .07 * rippe), hell)
-    if jacke:
-        ay_, az_ = g['arm_achse'](x)
-        arm = (ax > .2) & (y > g['SCH'][1] - .17)
-        ang = np.arctan2(z - az_, y - ay_)
-        r = np.hypot(z - az_, y - ay_)
-        vorn = (z > G['spine_01'][2]) & (N[..., 2] > .1)
-        um = np.arctan2(x, z - G['spine_01'][2])
-        # Buendchen
-        sb = (y < g['Y_SAUM'] + .052) & ~arm
-        bund(sb, um * .15, .0052)
-        ab = arm & (ax > g['X_BUND'] - .045)
-        bund(ab, ang * .035, .0046)
-        naht(np.abs(y - g['Y_SAUM'] - .055), ~arm)
-        naht(np.abs(ax - g['X_BUND'] + .048), arm)
-        naht(np.abs(z - G['spine_02'][2]), (ax < .2) & (np.abs(N[..., 0]) > .75) & (y < g['SCH'][1] - .09))
-        naht(np.abs(ax - .178 - (y - g['SCH'][1]) * .12), (y > g['SCH'][1] - .13) & (ax < .24))
-        naht(np.abs(np.abs(ang) - np.pi) * r, arm)
-        naht(np.abs(z - (g['SCH'][2] - .012)), (ax < .175) & (ax > .05) & (y > g['SCH'][1]) & (N[..., 1] > .5), False)
-        # Taschen: schraege Eingriffe mit Leiste
-        for s in (1, -1):
-            d, _ = strecke(x * s, y, (.082, g['Y_SAUM'] + .185), (.128, g['Y_SAUM'] + .085))
-            d = np.where(vorn, d, 1.0)
-            leiste = linie(np.abs(d), .0085)
-            h += leiste * .0013
-            dunkel = np.maximum(dunkel, linie(d, .0022) * .75)
-            naht(np.abs(d - .0085), vorn & (d < .02), False)
-        # Reissverschluss
-        zz = vorn & (y > g['Y_SAUM']) & (ax < .03) & (y < g['NECK'][1] + .02)
-        band = zz & (ax < .0085)
-        zahn = np.sin(y / .0042 * 2 * np.pi + np.where(x > 0, 0, np.pi))
-        h = np.where(band, .0006 + (zahn > 0) * .0011 * (ax < .0042), h)
-        h += (zz & (ax >= .0085) & (ax < .016)) * .0009
-        naht(np.abs(ax - .0162), zz, True)
-    else:
-        bx_, bz_ = g['bein_achse'](y)
-        s = np.sign(x + 1e-9)
-        ang = np.arctan2((x - s * bx_) * s, z - bz_)          # 0 vorn, +pi/2 aussen
-        r = np.hypot(x - s * bx_, z - bz_)
-        cb = y < g['Y_BUND'] + .04
-        bund(cb, ang * .05, .0046)
-        ob = y > g['Y_OBEN'] - .045
-        bund(ob, np.arctan2(x, z) * .14, .0055)
-        naht(np.abs(y - g['Y_BUND'] - .043), True)
-        unten = y < g['SCHRITT']
-        naht(np.abs(ang - np.pi / 2) * r, unten | (y < g['SCHRITT'] + .1) & (ax > .08))
-        naht(np.abs(ang + np.pi / 2) * r, unten, False)
-        naht(ax, (y > g['SCHRITT'] - .03) & (ax < .02))
-        vorn = z > G['pelvis'][2]
-        for s_ in (1, -1):
-            d, _ = strecke(x * s_, y, (.105, g['Y_OBEN'] - .055), (.162, g['Y_OBEN'] - .2))
-            d = np.where(vorn, d, 1.0)
-            h += linie(d, .0085) * .0013
-            dunkel = np.maximum(dunkel, linie(d, .0022) * .7)
-            naht(np.abs(d - .0085), vorn & (d < .02), False)
-    hell *= 1 + np.clip(fal * 26, -.2, .1)              # Falten: Taeler dunkler
-    farbe = GRAU * np.clip(hell, .5, 1.4)[..., None] * (1 - dunkel)[..., None]
-    if jacke:
-        zahn = (np.sin(y / .0042 * 2 * np.pi + np.where(x > 0, 0, np.pi)) > 0) & band & (ax < .0042)
-        metall = np.where(zahn[..., None], np.array([.36, .37, .39]), np.array([.16, .16, .17]))
-        farbe = np.where((band & (ax < .0042))[..., None], metall, farbe)
-        farbe = np.where((band & (ax >= .0042))[..., None], farbe * .78, farbe)
-    farbe[~da] = GRAU
-    stk = S / 2.0      # Pixel je Meter in der Textur (ungefaehr)
-    stk = stk * 1.35
-    return farbe, normal_aus(cv2.GaussianBlur(h.astype(np.float32), (0, 0), .7), stk)
-
-def meliert_kachel(n=256):
-    r = np.random.default_rng(3)
-    a = cv2.GaussianBlur(r.random((n, n)).astype(np.float32), (0, 0), .8)
-    a = (a - a.mean()) / a.std()
-    b = cv2.GaussianBlur(r.random((n, n)).astype(np.float32), (0, 0), 3)
-    b = (b - b.mean()) / b.std()
-    return np.clip(GRAU * (1 + a * .02 + b * .015)[..., None], 0, 1)
 
 def spielbild(n):
     a = cv2.imread(roh.SPIEL + '/modelle/figuren/' + n)
@@ -225,107 +109,21 @@ def haarbild():
 
 def alles(g):
     o = glb.Glb(); o.vorbereiten()
-    k = g['koerper']
-    def mit_uv(P, W, F, UV3):
-        """Ecken mit verschiedener UV trennen; Normalen ueber die Naht glatt."""
-        N = normalen(P, F)
-        key = np.concatenate([F.reshape(-1, 1), np.round(UV3.reshape(-1, 2) * 1e5)], 1)
-        u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
-        vi = F.reshape(-1)[first]
-        uv = UV3.reshape(-1, 2)[first].copy(); uv[:, 1] = 1 - uv[:, 1]
-        return P[vi], N[vi], uv, W[vi], inv.reshape(-1, 3)
-    def einfach(P, F, W=None, UV=None):
-        W = g['gewicht_von'](P) if W is None else W
-        UV = np.zeros((len(P), 2)) if UV is None else UV
-        return P, normalen(P, F), UV, W, F
-    def fest(P, F, knochen):
-        W = np.zeros((len(P), roh.NB)); W[:, roh.BN.index(knochen)] = 1
-        return einfach(P, F, W)
+    ziel = roh.SPIEL + '/modelle/figuren/'
+    open(ziel + 'kopf_haut.jpg', 'wb').write(jpg(haut(g)))
 
-    print('Haut ...')
-    c = haut(g)
-    m_haut = o.material('haut', rau=.7, bild=o.bild(jpg(c), 'image/jpeg'))
-    o.netz('Haut', [mit_uv(k.P, k.W, g['haut_F'], g['haut_UV']) + (m_haut,)])
-
-    def augteil(name, tup, mat):
-        P, W, uv, F = tup
-        uv = uv.copy(); uv[:, 1] = 1 - uv[:, 1]
-        o.netz(name, [(P, normalen(P, F), uv, W, F, mat)])
-    auge = spielbild('mann_1.jpg')
-    augteil('Augen', g['augen'], o.material('auge', farbe=(.6, .6, .62), rau=.5, bild=o.bild(png(auge), 'image/png')))
-    augteil('Brauen', g['brauen'](), o.material('brauen', farbe=(.035, .020, .012), rau=.8, doppelt=True))
-
-    print('Stoff ...')
-    for name, t, S, ist_jacke in (('Jacke', g['jacke'], 2048, True), ('Hose', g['hose'], 1536, False)):
-        farbe, n = stoff(g, t, S, ist_jacke)
-        mat = o.material(name.lower(), rau=.93, bild=o.bild(jpg(farbe, 90), 'image/jpeg'), normal=o.bild(jpg(n, 92), 'image/jpeg'), doppelt=True)
-        o.netz(name, [mit_uv(t.P, t.W, t.F, t.UV) + (mat,)])
-    kachel = o.bild(jpg(meliert_kachel()), 'image/jpeg')
-    m_rand = o.material('einfassung', farbe=(.62, .62, .63), rau=.9, bild=kachel, doppelt=True)
-    m_naht = o.material('steppnaht', farbe=(.07, .072, .075), rau=.8, doppelt=True)
-    m_zip = o.material('zipper', farbe=(.09, .092, .1), rau=.35, metall=.85)
-    # Reissverschluss: Schieber oben am Kragen
-    J_ = g['jacke'].P
-    spitze = (np.abs(J_[:, 0]) < .012) & (J_[:, 2] > g['NECK'][2]) & (np.abs(J_[:, 1] - g['Y_KRAGEN'] + .085) < .015)
-    zf = J_[spitze, 2].max() + .004; zy = g['Y_KRAGEN'] - .085
-    def quader(c_, gr):
-        ecken = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) * np.array(gr) / 2 + c_
-        P = []; F = []
-        for q in ([0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]):
-            a = len(P); P += list(ecken[q]); F += [[a, a + 1, a + 2], [a, a + 2, a + 3]]
-        return np.array(P), np.array(F)
-    zp1 = quader((0, zy, zf), (.011, .012, .006)); zp2 = quader((0, zy - .016, zf + .001), (.006, .020, .003))
-    wo = g['nur_oben'](zp1[0])
-    # Kragen: gleicher Stoff, Normalen zusammen mit der Jacke (keine sichtbare Kante)
-    kP, kF = g['kr_P'], g['kr_F']; J2 = g['jacke'].P
-    N_ = normalen(kP, kF)
-    nw_ = g['nw']
-    baum = cKDTree(J2); JN = normalen(J2, g['jacke'].F)
-    nah = baum.query(kP[:nw_])[1]
-    N_[:nw_] = JN[nah]; N_[nw_:2 * nw_] = N_[nw_:2 * nw_] * .5 + N_[:nw_] * .5
-    N_ /= np.linalg.norm(N_, axis=1, keepdims=True)
-    KW = g['nur_oben'](kP); KW[:nw_] = g['jacke'].W[nah]; KW[nw_:2 * nw_] = (KW[nw_:2 * nw_] + KW[:nw_]) / 2
-    m_kr = o.material('kragen', rau=.93, bild=kachel, doppelt=True)
-    zier = []
-    mitte_ = kP.reshape(-1, nw_, 3)[:4, np.argmin(np.abs(np.angle(np.exp(1j * g['win']))))]
-    for p, q in zip(mitte_[:-1], mitte_[1:]):          # Reissverschluss laeuft den Kragen hinauf
-        P_ = np.array([p + [-.0035, 0, .0025], p + [.0035, 0, .0025], q + [.0035, 0, .0025], q + [-.0035, 0, .0025]])
-        zier.append(einfach(P_, np.array([[0, 1, 2], [0, 2, 3]]), g['nur_oben'](P_)) + (m_zip,))
-    o.netz('Kragen', [(kP, N_, g['kr_UV'], KW, kF, m_kr)])
-    o.netz('Zip', [einfach(*zp1, W=wo) + (m_zip,), einfach(*zp2, W=wo) + (m_zip,)] + zier)
-
+    def fest(P, F, mat):
+        W = np.zeros((len(P), roh.NB)); W[:, roh.BN.index('spine_03')] = 1
+        return P, normalen(P, F), np.zeros((len(P), 2)), W, F, mat
     m_met = o.material('dunkelmetall', farbe=(.085, .09, .098), rau=.36, metall=.9)
     m_klappe = o.material('klappe', farbe=(.14, .147, .158), rau=.45, metall=.85)
-    rimUV = np.column_stack([g['rim_P'][:, 0] / .12, g['rim_P'][:, 1] / .12])
-    teile_ = [fest(g['MP'], g['MF'], 'spine_03') + (m_met,), fest(g['BoP'], g['BoF'], 'spine_03') + (m_met,)]
-    teile_ += [fest(P_, F_, 'spine_03') + (m_klappe,) for P_, F_ in g['schrauben'] + g['klappen']]
+    teile_ = [fest(g['MP'], g['MF'], m_met), fest(g['BoP'], g['BoF'], m_met)]
+    teile_ += [fest(P_, F_, m_klappe) for P_, F_ in g['schrauben'] + g['klappen']]
     o.netz('Geraet', teile_)
-    W3 = np.tile(np.eye(roh.NB)[roh.BN.index('spine_03')], (len(g['rim_P']), 1))
-    W4 = np.tile(np.eye(roh.NB)[roh.BN.index('spine_03')], (len(g['naht_P']), 1))
-    o.netz('Einfassung', [einfach(g['rim_P'], g['rim_F'], W3, rimUV) + (m_rand,), einfach(g['naht_P'], g['naht_F'], W4) + (m_naht,)])
-
-    print('Schuhe ...')
-    m_ob = o.material('schuh', farbe=(.012, .0125, .0135), rau=.9, metall=.6, doppelt=True)
-    m_so = o.material('sohle', farbe=(.007, .007, .0075), rau=.95, metall=.6, doppelt=True)
-    m_sn = o.material('senkel', farbe=(.008, .008, .009), rau=.9, metall=.6, doppelt=True)
-    flaechen = []
-    for s in (1, -1):
-        OP, OF, SP, SF, BP, BF = g['schuh'](s)
-        for P_, F_, mm in ((OP, OF, m_ob), (SP, SF, m_so), (BP, BF, m_sn)):
-            flaechen.append(einfach(P_, F_) + (mm,))
-    for mm in (m_ob, m_so, m_sn):
-        o.mats[mm]['extensions'] = {'KHR_materials_specular': {'specularFactor': .25}}
-    o.netz('Schuhe', flaechen)
-
+    m_rand = o.material('einfassung', farbe=(.085, .008, .016), rau=.9, doppelt=True)
+    m_naht = o.material('steppnaht', farbe=(.02, .002, .005), rau=.8, doppelt=True)
+    o.netz('Einfassung', [fest(g['rim_P'], g['rim_F'], m_rand), fest(g['naht_P'], g['naht_F'], m_naht)])
     m_haar = o.material('haar', rau=.8, bild=o.bild(jpg(haarbild(), 94), 'image/jpeg'), doppelt=True)
-    flaechen = [(g['haar_P'], g['haar_N'], g['haar_UV'], g['haar_W'], g['haar_F'], m_haar)]
-    for P_, W_, F_, UV3 in g['haar_netze']:
-        flaechen.append(mit_uv(P_, W_, F_, UV3) + (m_haar,))
-    o.netz('Haare', flaechen)
-    ziel = roh.SPIEL + '/modelle/figuren/held.glb'
-    o.schreibe(ziel, g['Jn'])
-    import os
-    tri = sum(o.acc[p['indices']]['count'] // 3 for m in o.meshes for p in m['primitives'])
-    print('fertig', os.path.getsize(ziel) // 1024, 'KB', tri, 'Dreiecke')
-    for m in o.meshes:
-        print(' ', m['name'], sum(o.acc[p['indices']]['count'] // 3 for p in m['primitives']))
+    o.netz('Haare', [(g['haar_P'], g['haar_N'], g['haar_UV'], g['haar_W'], g['haar_F'], m_haar)])
+    o.schreibe(ziel + 'kopf.glb', g['Jn'])
+    print('fertig')

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dueosiw1s6csy"
-path="res://.godot/imported/held_0.jpg-01309b086304021b44e6ed67f07b166e.ctex"
+uid="uid://c0gl5vg2esphh"
+path="res://.godot/imported/kopf_0.jpg-0dbe152cbdb6ed89c239fdda0b70bf6e.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "fb2b76de274155948c89b1a0781c441a"
+"md5": "2a640e35b280a9e3f74ceaa72b9fd1d8"
 }
 
 [deps]
 
-source_file="res://modelle/figuren/held_0.jpg"
-dest_files=["res://.godot/imported/held_0.jpg-01309b086304021b44e6ed67f07b166e.ctex"]
+source_file="res://modelle/figuren/kopf_0.jpg"
+dest_files=["res://.godot/imported/kopf_0.jpg-0dbe152cbdb6ed89c239fdda0b70bf6e.ctex"]
 
 [params]
 
