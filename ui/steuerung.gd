@@ -15,6 +15,7 @@ var groesse := 1.0
 var _arme := false
 var _greif := ""                    # Text auf dem Greifknopf, leer = kein Knopf
 var _zieh := false
+var probe_an := false               # Belastungsprobe laeuft (kern/probe.gd)
 
 var _stick_finger := -1
 var _stick_mitte := Vector2.ZERO
@@ -81,6 +82,7 @@ func _liste() -> Array:
 	var aus: Array = []
 	aus.append({"name": "sprung", "text": "Sprung", "ort": _ecke(-90, -90), "r": 54.0 * groesse})
 	aus.append({"name": "arme", "text": "Arme", "ort": _ecke(-78, -212), "r": 44.0 * groesse, "an": _arme})
+	aus.append({"name": "probe", "text": "Stopp" if probe_an else "Probe", "ort": Vector2(_rand.x + 48.0, 62.0), "r": 34.0, "an": probe_an})
 	if _arme:
 		aus.append({"name": "ziehen", "text": "Ziehen", "ort": _ecke(-188, -168), "r": 46.0 * groesse, "matt": not _zieh})
 		if _greif != "":
@@ -205,7 +207,7 @@ func _draw() -> void:
 	for k in _liste():
 		_kreis(k.ort, k.r, gehalten.has(k.name) or k.get("an", false))
 		_blass = k.get("matt", false)
-		var gr := 17 if (k.text as String).length() > 8 else 20
+		var gr := 17 if (k.text as String).length() > 8 or k.r < 40.0 else 20
 		_schreib(k.ort, k.text, gr, k.r * 1.75)
 	_blass = false
 	_schreibe_alles()

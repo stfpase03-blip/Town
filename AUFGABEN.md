@@ -27,7 +27,8 @@ Fertig und im Spiel.
 ## 6 Stadt vergrößern
 - [ ] Immer nur ein neues Viertel, dann melden. Jedes mit eigenem Charakter (z. B. Fluss mit Brücken, Hafen, Altstadt, reiche Gegend, arme Gegend). So oft wiederholen, bis er sagt, dass die Stadt groß genug ist.
 - [x] Flussviertel (Osten): Fluss mit Ufermauern, 3 Brücken (Stein, Hängebrücke, Stahlbogen mit Hochbahn), Promenade, unterer Kai, Boote, Kran, Backstein-Speicher. Getestet: „alles perfekt“, nur unter der Brücke steckte er in der Decke (behoben, wartet auf Test).
-- Vorschlag an ihn: EINE große Stadt (ca. 2 x 2 km, 8–12 Viertel) statt mehrerer. Vorher Belastungsprobe auf dem iPhone mit vielen Menschen und Autos (nur Test-Figuren). Er muss noch entscheiden.
+- Vorschlag an ihn: EINE große Stadt (ca. 2 x 2 km, 8–12 Viertel) statt mehrerer. Vorher Belastungsprobe auf dem iPhone mit vielen Menschen und Autos (nur Test-Figuren). Er hat „Belastungsprobe zuerst“ gesagt.
+- [x] Belastungsprobe: Knopf „Probe“ oben links (`kern/probe.gd`, Autos `stadt/auto.gd`). Bis 130 Menschen und 65 Autos in 9 Stufen, am Ende Ergebnistafel. Wartet auf sein Foto. Danach Knopf wieder ausbauen.
 - Wenn die Stadt viel größer wird: `Plan.alle()` in `stadt.schritt` nicht mehr jedes Bild durchgehen.
 
 ## ERST SPÄTER, nur wenn er es sagt

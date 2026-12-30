@@ -15,6 +15,7 @@ var kamera: Camera3D
 var steuerung: Control
 var wasser: Node3D
 var anzeige: Label
+var probe: Node3D
 
 
 func _ready() -> void:
@@ -56,6 +57,10 @@ func _ready() -> void:
 	ebene.add_child(anzeige)
 	klang = preload("res://kern/klang.gd").new()
 	add_child(klang)
+
+	probe = preload("res://kern/probe.gd").new()
+	probe.welt = self
+	add_child(probe)
 
 	get_viewport().size_changed.connect(_fenster)
 	_fenster()
@@ -121,6 +126,9 @@ func _physics_process(delta: float) -> void:
 			"arme": arme.umschalten()
 			"greifen": arme.greif_knopf()
 			"ziehen": arme.zieh_los()
+			"probe":
+				probe.umschalten()
+				steuerung.probe_an = probe.an
 	steuerung.gedrueckt.clear()
 	if arme.steuert():
 		arme.bewege(delta, r, sprung)
