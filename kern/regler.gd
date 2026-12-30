@@ -10,7 +10,7 @@ var stufe := 0
 var _t := -4.0            # Laden nicht mitzaehlen
 var _schlecht := 0
 var _gut := 0
-var _warte := 25          # so viele gute Sekunden bis zum Versuch, eine Stufe zurueckzugehen
+var _warte := 15          # so viele gute Sekunden bis zum Versuch, eine Stufe zurueckzugehen
 var _seit := 0            # Sekunden seit dem letzten Versuch
 var _ruhe := 0
 
@@ -18,6 +18,15 @@ var _ruhe := 0
 func _notification(was: int) -> void:
 	if was == NOTIFICATION_APPLICATION_RESUMED or was == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_t = -3.0
+
+
+## Nach dem Laden frisch anfangen.
+func anfang() -> void:
+	_schlecht = 0
+	_gut = 0
+	_t = -3.0
+	if stufe != 0:
+		_setze(0)
 
 
 func _process(delta: float) -> void:

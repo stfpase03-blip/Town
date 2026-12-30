@@ -21,6 +21,8 @@ Neues Spiel in **Godot 4 (4.7) für Xogot**, gespielt auf dem iPhone 16, Querfor
 ## Technik
 - `start.tscn` → `kern/spiel.gd`. Ordner: `stadt/` (Plan, Laden, Blöcke, Häuser), `spieler/`, `figuren/`, `ui/`, `bau/` (Formen, Material), `shader/`.
 - Stadt = Raster aus Zellen (`stadt/plan.gd`). Jede Zelle = ein Block mit Straße links und oben, entsteht in einem Nebenfaden, höchstens eine je Bild. Neues Viertel = neuer Eintrag in `plan.gd` + Bauplan.
+- Laden: Das Ladebild (`ui/laden.gd`, `stadt.lade()`) baut am Anfang die ganze Stadt; beim Spielen wird nichts nachgeladen (das ruckelte), Fernes ist nur unsichtbar. Gilt bis 70 Zellen (`GANZ` in `stadt.gd`), darüber lädt sie wie früher nach. Werkzeuge starten ohne Ladebild (`LADEBILD=1` zeigt es). Prüfen: `tools/laden.gd`.
+- Anzeige: Rechnen = alles auf dem Prozessor, Zeichnen = Prozessor für Grafik, Grafik = Grafikchip.
 - Alles Gebaute nutzt EIN Material (`bau/material.gd`), Formen über `bau/netz.gd`. Je Zelle ein Netz für große Formen und eines für Kleinteile (`n.fuer_klein()`, nur nah). Ziel ≤ 600.000 Dreiecke (zuletzt 460.000–690.000).
 - Häuser (`stadt/hochhaus.gd`): 8 Stile; Fensternischen und Räume rechnet `shader/welt.gdshader` (Maße stehen an beiden Stellen). In einer Zelle jeder Stil nur einmal, Nachbarzellen andere Farbe.
 - Vorhandene `.import`-Dateien nicht in Commits ändern (Xogot schreibt sie um, sonst hängt „Holen“).

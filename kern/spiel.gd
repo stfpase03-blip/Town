@@ -42,7 +42,10 @@ func _ready() -> void:
 	spieler.blick = PI
 	add_child(spieler)
 	spieler.figur.rotation.y = PI
-	stadt.sofort(spieler.position)
+	# im Spiel laedt das Ladebild die ganze Stadt; Werkzeuge (tools/) wollen sofort anfangen
+	var ladebild := get_tree().current_scene == self or OS.get_environment("LADEBILD") != ""
+	if not ladebild:
+		stadt.sofort(spieler.position)
 
 	arme = preload("res://figuren/greifarme.gd").new()
 	arme.welt = self
@@ -83,7 +86,20 @@ func _ready() -> void:
 
 	get_viewport().size_changed.connect(_fenster)
 	_fenster()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	_kamera(0.016)
+	if ladebild:
+		var l := preload("res://ui/laden.gd").new()
+		l.welt = self
+		l.fertig.connect(_los)
+		add_child(l)
+
+
+## Das Ladebild ist weg: ab jetzt zaehlen Bilder und Haenger.
+func _los() -> void:
+	steuerung.leeren()
+	anzeige.messung = preload("res://kern/messung.gd").new()
+	regler.anfang()
 
 
 func _rand() -> void:

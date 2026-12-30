@@ -1,6 +1,8 @@
 extends Node3D
 ## Laedt die Zellen um die Figur herum: gebaut wird im Nebenfaden, angehaengt
 ## in kleinen Schritten. Weit entfernte Zellen werden wieder entfernt.
+## Solange die Karte klein genug ist (GANZ), wird am Anfang alles geladen (ui/laden.gd) und bleibt da:
+## Nachladen beim Spielen ruckelt. Fernes wird dann nur unsichtbar.
 
 const Plan := preload("res://stadt/plan.gd")
 const Block := preload("res://stadt/block.gd")
@@ -12,6 +14,7 @@ const Wurfding := preload("res://stadt/wurfding.gd")
 
 const NAH := 460.0      # bis hier wird geladen (Abstand zur Zellenmitte)
 const SOFORT := 210.0   # beim Start gleich, der Rest kommt im Nebenfaden nach
+const GANZ := 70         # bis zu so vielen Zellen bleibt die ganze Stadt im Speicher
 const WEG := 520.0      # ab hier wieder entfernt
 const BAUM_WEIT := 230.0
 const KLEIN_WEIT := 115.0   # greifbare Dinge bis zu diesem Abstand (Mitte der Zelle)
@@ -22,6 +25,7 @@ var _dinge := {}        # Vector2i -> Liste der greifbaren Dinge (stadt/dinge.gd
 var ampeln := {}        # Vector2i -> Lampen der Ampeln (kern/verkehr.gd)
 var ampeln_neu := false
 var _auftraege := {}    # Vector2i -> {id, netz}
+var _alles := false     # ganze Stadt geladen
 var _baustelle := {}    # die Zelle, die gerade angehaengt wird
 
 
@@ -60,7 +64,46 @@ static func _baue(z: Vector2i, n: RefCounted) -> void:
 		n.klein.felder(m, 3, Plan.RASTER)
 
 
+## Ladebild: baut die ganze Stadt mit mehreren Faeden. Gibt zurueck, wie weit es ist (1 = fertig).
+func lade(pos: Vector3) -> float:
+	var alle := Plan.alle()
+	if alle.size() > GANZ:
+		sofort(pos)
+		return 1.0
+	var ab := Time.get_ticks_usec()
+	for z in _auftraege.keys():
+		var a: Dictionary = _auftraege[z]
+		if WorkerThreadPool.is_task_completed(a.id):
+			WorkerThreadPool.wait_for_task_completion(a.id)
+			_auftraege.erase(z)
+			_haenge_an(z, a.netz)
+			if Time.get_ticks_usec() - ab > 25000:
+				break
+	# nicht alles gleichzeitig: jede angefangene Zelle braucht viel Speicher
+	var frei := clampi(OS.get_processor_count() - 1, 2, 5) - _auftraege.size()
+	for z in alle:
+		if frei <= 0:
+			break
+		if not _zellen.has(z) and not _auftraege.has(z):
+			var n := _neues_netz()
+			_auftraege[z] = {"netz": n, "id": WorkerThreadPool.add_task(_baue.bind(z, n), true)}
+			frei -= 1
+	if _zellen.size() >= alle.size():
+		_alles = true
+		for z in _zellen:
+			_zellen[z].visible = _soll(z, pos, NAH)
+		return 1.0
+	return float(_zellen.size()) / alle.size()
+
+
 func schritt(pos: Vector3) -> void:
+	if _alles:
+		for z in _zellen:
+			var k: Node3D = _zellen[z]
+			if k.visible != _soll(z, pos, WEG if k.visible else NAH):
+				k.visible = not k.visible
+				break            # je Bild nur eine
+		return
 	# immer nur eine Zelle berechnen (die naechste zuerst): mehr Faeden nehmen dem Bild die Kerne weg
 	if _auftraege.size() < 1:
 		var beste := Vector2i.ZERO

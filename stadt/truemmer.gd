@@ -106,12 +106,16 @@ static func rauch() -> CPUParticles3D:
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		mat.vertex_color_use_as_albedo = true
 		mat.albedo_texture = bild
+		# dicht vor der Kamera durchsichtig: sonst fuellt ein Woelkchen das ganze Bild
+		mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		mat.distance_fade_min_distance = 2.0
+		mat.distance_fade_max_distance = 7.0
 		_rauchnetz = QuadMesh.new()
 		_rauchnetz.size = Vector2(1.1, 1.1)
 		_rauchnetz.material = mat
 	var p := CPUParticles3D.new()
 	p.mesh = _rauchnetz
-	p.amount = 9
+	p.amount = 7
 	p.lifetime = 2.6
 	p.local_coords = false
 	p.direction = Vector3.UP
