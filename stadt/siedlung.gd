@@ -10,6 +10,7 @@ const Schrift := preload("res://bau/schrift.gd")
 const Moebel := preload("res://stadt/moebel.gd")
 const Baum := preload("res://stadt/baum.gd")
 const Kram := preload("res://stadt/siedlung_kram.gd")
+const Innen := preload("res://stadt/innen.gd")
 
 const STOCK := 3.0
 const ACHSE := 3.0
@@ -154,8 +155,7 @@ static func _haus(n: RefCounted, T: Transform3D, x0: float, x1: float, z0: float
 	var top := erd + stock * STOCK + 0.5
 	for i in 4:
 		var L := _wand(n, T, x0, z0, x1, z1, i)
-		n.platte(Vector3(0, g - 1.5, 0), Vector3(L, g - 1.5, 0), Vector3(L, erd, 0), Vector3(0, erd, 0), farbe.darkened(0.35), Netz.BETON)
-		n.fassade(Vector3.ZERO, Vector3(L, 0, 0), erd, top, farbe, Netz.BETON, PLATTE, 0.0, STOCK)
+		_front(n, L, g, erd, top, farbe, _offen(L) if i == tuer else [])
 		if L < 15.0:
 			n.flaechen.pop_back()          # Giebel ohne Fenster
 			_k(n, L * 0.5 - 1.1, L * 0.5 + 1.1, erd, top, 0.0, 0.07, akzent, Netz.BETON)
@@ -167,10 +167,60 @@ static func _haus(n: RefCounted, T: Transform3D, x0: float, x1: float, z0: float
 		elif g < erd:
 			Kram.beschmiere(n, L, g, schmier, rng)
 	Kram.setze(n, T)
-	n.platte(Vector3(x0, top, z1), Vector3(x1, top, z1), Vector3(x1, top, z0), Vector3(x0, top, z0), Color(0.3, 0.3, 0.31), Netz.DACH)
-	n.fest_kiste(Vector3((x0 + x1) * 0.5, (top + g - 1.5) * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, top - g + 1.5, z1 - z0))
-	_dach(n, x0, x1, z0, z1, top, rng)
+	var L := _wand(n, T, x0, z0, x1, z1, tuer)
+	_koerper(n, L, (z1 - z0) if tuer % 2 == 0 else (x1 - x0), g, erd, stock, top, _offen(L), rng)
+	Kram.setze(n, T)
 	return top
+
+
+## Haustueren einer Wand: [Mitte, links Platz fuer eine Wohnung?, rechts?]. Die Tueren sitzen wie in _laengswand.
+static func _offen(L: float) -> Array:
+	var zahl := int(floorf((L - 1.2) / ACHSE))
+	var ab := (L - zahl * ACHSE) * 0.5
+	var aus := []
+	var i := 2 if zahl > 6 else zahl / 2
+	while i < zahl - 1:
+		var u := ab + (i + 0.5) * ACHSE
+		aus.append([u, u > 7.75, L - u > 7.75])
+		i += 8
+	return aus
+
+
+## Sockel und Fassade einer Wand, mit Loechern fuer die Haustueren
+static func _front(n: RefCounted, L: float, g: float, erd: float, top: float, farbe: Color, offen: Array) -> void:
+	var loch := []
+	for e: Array in offen:
+		loch.append([e[0] - Innen.TUER_B, e[0] + Innen.TUER_B, g, g + Innen.TUER_H])
+	for t: Array in Innen.stuecke(0.0, L, g - 1.5, erd, loch) if not loch.is_empty() else [[0.0, L, g - 1.5, erd]]:
+		n.platte(Vector3(t[0], t[2], 0), Vector3(t[1], t[2], 0), Vector3(t[1], t[3], 0), Vector3(t[0], t[3], 0), farbe.darkened(0.35), Netz.BETON)
+	if g + Innen.TUER_H > erd:
+		n.fassade_offen(L, erd, top, farbe, Netz.BETON, PLATTE, 0.0, STOCK, loch.map(func(l): return [l[0], l[1], l[3]]))
+	else:
+		n.fassade(Vector3.ZERO, Vector3(L, 0, 0), erd, top, farbe, Netz.BETON, PLATTE, 0.0, STOCK)
+
+
+## Fester, innen hohler Koerper mit Dach und Ausstiegen, in Koordinaten der Eingangswand; D = Tiefe des Hauses.
+static func _koerper(n: RefCounted, L: float, D: float, g: float, erd: float, stock: int, top: float, offen: Array, rng: RandomNumberGenerator) -> void:
+	Innen.hohl(n, L, D, g, erd, top, offen)
+	Innen.dachflaeche(n, L, D, top, offen, Color(0.3, 0.3, 0.31))
+	var eigen := RandomNumberGenerator.new()
+	eigen.seed = rng.randi()
+	for i in maxi(1, int(maxf(L, D) / 26.0)) * 9 - 1:
+		rng.randi()             # damit ringsum alles bleibt, wie es war
+	for e: Array in offen:
+		var u: float = e[0]
+		Innen.dachhaus(n, u, top, BETON)
+		n.tueren.append([n.basis * Transform3D(Basis(), Vector3(u, erd, 0)), erd - g, stock, e[1], e[2], eigen.randi() % 100000])
+		# Antennenwald
+		for j in 3:
+			var q := Vector3(u + eigen.randf_range(-6.0, 6.0), top, eigen.randf_range(-D + 1.0, -8.0))
+			if absf(q.x - u) < 1.3:
+				q.x += 2.6
+			var h := eigen.randf_range(2.2, 4.4)
+			var nah: RefCounted = n.fuer_mittel()
+			nah.rolle(q, 0.03, 0.03, h, Color(0.35, 0.35, 0.36), Netz.GLATT, Netz.MATT, 3, Basis(), false)
+			for a in 3:
+				nah.kiste(q + Vector3(0, h - 0.2 - a * 0.35, 0), Vector3(1.0 - a * 0.2, 0.03, 0.03), Color(0.45, 0.45, 0.46), Netz.GLATT, Netz.MATT, 0.0, 0.6 * j)
 
 
 static func _k(n: RefCounted, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, farbe: Color, schicht := Netz.GLATT, art := Netz.MATT) -> void:
@@ -353,9 +403,11 @@ static func _balkon(n: RefCounted, x: float, y: float, farbe: Color, akzent: Col
 			_k(o, a + 0.2 + i * 0.75, a + 0.75 + i * 0.75, y + 0.08, y + ho, 0.15, 0.8, [Color(0.55, 0.42, 0.26), Color(0.5, 0.5, 0.5), Color(0.3, 0.22, 0.2)][i], Netz.GLATT)
 
 
-static func _eingang(n: RefCounted, x: float, g: float, erd: float, akzent: Color, rng: RandomNumberGenerator, name: String) -> void:
+## offen: dahinter ist ein Treppenhaus (die Tuer selbst haengt kern/haeuser.gd ein), sonst zugenagelt
+static func _eingang(n: RefCounted, x: float, g: float, erd: float, akzent: Color, rng: RandomNumberGenerator, name: String, offen := true) -> void:
 	var o := maxf(erd, g + 2.7) + 0.05
-	_k(n, x - 1.7, x + 1.7, g, o, 0.0, 0.12, akzent.darkened(0.2), Netz.BETON)
+	for t: Array in Innen.stuecke(x - 1.7, x + 1.7, g, o, [[x - Innen.TUER_B, x + Innen.TUER_B, g, g + Innen.TUER_H]] if offen else []):
+		_k(n, t[0], t[1], t[2], t[3], 0.0, 0.12, akzent.darkened(0.2), Netz.BETON)
 	# Vordach auf zwei Scheiben
 	_k(n, x - 1.8, x + 1.8, g + 2.5, g + 2.68, 0.1, 1.9, BETON, Netz.BETON)
 	n.fest_huelle(Vector3(x, g + 2.6, 1.0), Vector3(3.6, 0.2, 1.8))
@@ -363,11 +415,11 @@ static func _eingang(n: RefCounted, x: float, g: float, erd: float, akzent: Colo
 	_k(n, x + 1.55, x + 1.75, g, g + 2.5, 0.12, 1.8, BETON, Netz.BETON)
 	n.fest_kiste(Vector3(x + 1.65, g + 1.25, 0.95), Vector3(0.22, 2.5, 1.7))
 	# Tuer: verbeultes Blech, Drahtglas
-	_k(n, x - 0.62, x + 0.62, g, g + 2.12, 0.12, 0.17, Color(0.3, 0.32, 0.33), Netz.BLECH)
-	_k(n, x - 0.5, x + 0.32, g + 1.05, g + 1.95, 0.17, 0.2, GLAS, Netz.GLATT, Netz.METALL)
-	n.merke_scheibe(x - 0.5, x + 0.32, g + 1.05, g + 1.95, 0.21)
+	if not offen:
+		_k(n, x - 0.62, x + 0.62, g, g + 2.12, 0.12, 0.17, Color(0.3, 0.32, 0.33), Netz.BLECH)
+		for i in 5:
+			n.kiste(Vector3(x, g + 0.35 + i * 0.4, 0.2 + 0.012 * (i % 2)), Vector3(1.7, 0.2, 0.05), Color(0.4, 0.3, 0.2).darkened(0.1 * (i % 3)), Netz.BRETTER, Netz.MATT, 0.0, 0.0, false, Basis(Vector3.BACK, [0.05, -0.12, 0.08, -0.04, 0.14][i]))
 	var k: RefCounted = n.fuer_klein()
-	_k(k, x + 0.42, x + 0.5, g + 0.9, g + 1.2, 0.17, 0.24, Color(0.6, 0.6, 0.6), Netz.GLATT, Netz.METALL)
 	# Klingeln
 	_k(k, x - 1.35, x - 0.85, g + 1.05, g + 1.75, 0.12, 0.17, Color(0.62, 0.62, 0.6), Netz.GLATT, Netz.METALL)
 	for i in 10:
@@ -629,13 +681,26 @@ static func _zentrum(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) 
 	var x0 := -42.0
 	var x1 := 2.0
 	var y := P1
-	_k(n, x0, x1, y, y + 4.4, 18.0, 31.0, Color(0.55, 0.54, 0.5), Netz.BETON)
-	n.fest_kiste(Vector3((x0 + x1) * 0.5, y + 2.2, 24.5), Vector3(x1 - x0, 4.4, 13.0))
 	_k(n, x0 - 0.6, x1 + 0.6, y + 4.4, y + 4.7, 14.6, 31.5, Color(0.42, 0.42, 0.42), Netz.BETON)
 	n.fest_kiste(Vector3((x0 + x1) * 0.5, y + 4.55, 23.05), Vector3(x1 - x0 + 1.2, 0.3, 16.9))
 	var L := _wand(n, T, x0, 18.0, x1, 31.0, 2)
 	var laeden := [["KIOSK", "#d8a82a"], ["WETTBÜRO", "#c8342a"], ["LEIHHAUS", "#3a7a4a"], ["SPIELHALLE", "#7a3aa8"], ["GETRÄNKE", "#2f6ab0"]]
 	var b := L / laeden.size()
+	# Mauern: vorn mit Loechern fuer die Tueren, innen hohl (stadt/innen.gd laden)
+	var grau := Color(0.55, 0.54, 0.5)
+	var loch := []
+	for i in laeden.size():
+		if i != 2:
+			loch.append([i * b + Innen.LT0, i * b + Innen.LT0 + Innen.LT_B, y, y + Innen.LT_H])
+			Innen.laden_hohl(n, i * b, y, 4.4)
+			n.tueren.append([n.basis * Transform3D(Basis(), Vector3(i * b, y, 0)), Innen.LAEDEN[[0, 1, 0, 2, 3][i]]])
+	n.fest_kiste(Vector3(L * 0.5, y + 2.2, (-13.0 + Innen.LADEN_T) * 0.5), Vector3(L, 4.4, 13.0 + Innen.LADEN_T))
+	n.fest_kiste(Vector3(2.5 * b, y + 2.2, Innen.LADEN_T * 0.5), Vector3(b, 4.4, -Innen.LADEN_T))
+	for t: Array in Innen.stuecke(0.0, L, y, y + 4.4, loch):
+		n.platte(Vector3(t[0], t[2], 0), Vector3(t[1], t[2], 0), Vector3(t[1], t[3], 0), Vector3(t[0], t[3], 0), grau, Netz.BETON)
+	n.platte(Vector3(0, y, -13), Vector3(0, y, 0), Vector3(0, y + 4.4, 0), Vector3(0, y + 4.4, -13), grau, Netz.BETON)
+	n.platte(Vector3(L, y, 0), Vector3(L, y, -13), Vector3(L, y + 4.4, -13), Vector3(L, y + 4.4, 0), grau, Netz.BETON)
+	n.platte(Vector3(L, y, -13), Vector3(0, y, -13), Vector3(0, y + 4.4, -13), Vector3(L, y + 4.4, -13), grau, Netz.BETON)
 	for i in laeden.size():
 		var a := i * b
 		var f := Color.html(laeden[i][1])
@@ -650,7 +715,8 @@ static func _zentrum(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) 
 			Kram.bild(n, a + b * 0.5, y + 1.4, 0.95, rng)
 			Kram.setze(n, n.basis * Transform3D(Basis(), Vector3(0, 0, -0.08)))
 		else:
-			_k(n, a + 0.3, a + b - 2.1, y + 0.6, y + 2.9, 0.0, 0.04, Color(0.25, 0.25, 0.26))
+			for r: Array in Innen.stuecke(a + 0.3, a + b - 2.1, y + 0.6, y + 2.9, [[a + 0.4, a + b - 2.2, y + 0.7, y + 2.8]]):
+				_k(n, r[0], r[1], r[2], r[3], 0.0, 0.1, Color(0.25, 0.25, 0.26))
 			var wand: Transform3D = n.basis
 			Kram.setze(n, wand * Transform3D(Basis(), Vector3(0, y, 0)))
 			n.scheibe(a + 0.4, a + b - 2.2, 0.7, 2.8, 0.09, rng.randf())
@@ -658,7 +724,8 @@ static func _zentrum(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) 
 			for g in 7:
 				var q := lerpf(a + 0.5, a + b - 2.3, g / 6.0)
 				_k(n, q - 0.02, q + 0.02, y + 0.7, y + 2.8, 0.12, 0.16, Color(0.2, 0.2, 0.2))
-			_k(n, a + b - 1.8, a + b - 0.6, y, y + 2.3, 0.0, 0.1, f.darkened(0.55), Netz.BLECH)
+			for r: Array in Innen.stuecke(a + b - 1.9, a + b - 0.5, y, y + 2.4, [[a + b - 1.8, a + b - 0.6, y, y + 2.3]]):
+				_k(n, r[0], r[1], r[2], r[3], 0.0, 0.1, f.darkened(0.55), Netz.BLECH)
 			n.platz("rauchen", Vector3(a + b - 2.6, y, 0.7), 0.2)
 			if i % 2 == 0:
 				n.platz("trinken", Vector3(a + 2.0, y, 1.0), 0.4)
@@ -791,7 +858,7 @@ static func _terrassen(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator
 							n.fest_duenn(Vector3(mx - 0.15, y + 0.35, 0.65), Vector3(0.9, 0.7, 0.7))
 			else:
 				Kram.beschmiere(n, L, S0, 1.0, rng)
-				_eingang(n, L * 0.5, S0, erd, Color(0.4, 0.3, 0.26), rng, ["AM HANG 1", "AM HANG 3", "AM HANG 5"][s])
+				_eingang(n, L * 0.5, S0, erd, Color(0.4, 0.3, 0.26), rng, ["AM HANG 1", "AM HANG 3", "AM HANG 5"][s], false)
 			Kram.setze(n, T)
 			var unten := S0 - 1.5 if e == 0 else erd + e * STOCK - 0.3
 			for wd in [1, 3]:

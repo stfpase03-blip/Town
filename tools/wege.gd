@@ -6,6 +6,7 @@ const Plan := preload("res://stadt/plan.gd")
 const Wege := preload("res://stadt/wege.gd")
 const Netz := preload("res://bau/netz.gd")
 const Block := preload("res://stadt/block.gd")
+const Innen := preload("res://stadt/innen.gd")
 const FEST := 1 | 8 | 16 | 64
 
 var spiel: Node
@@ -45,9 +46,26 @@ func _stadt() -> void:
 		var n: RefCounted = spiel.stadt._neues_netz()
 		Block.baue(z, n)
 		plaetze += n.plaetze + n.klein.plaetze
+		for e: Array in n.tueren:
+			_zu(e)
 		if spiel.stadt._zellen.has(z):
 			continue
 		spiel.stadt._haenge_an(z, n)
+
+
+## Begehbare Haeuser sind fuer die Wege massiv: Leute darin stellt kern/haeuser.gd auf
+func _zu(e: Array) -> void:
+	var laden: bool = e.size() == 2
+	var von := Vector3(0, -0.5, Innen.LADEN_T) if laden else Vector3(-7.5 if e[3] else -Innen.X, -e[1] - 0.5, Innen.TIEF)
+	var bis := Vector3(Innen.LADEN_B, 4.0, -0.05) if laden else Vector3(7.5 if e[4] else Innen.X, 6.0, -0.05)
+	var k := StaticBody3D.new()
+	var f := CollisionShape3D.new()
+	f.shape = BoxShape3D.new()
+	f.shape.size = bis - von
+	f.position = (von + bis) * 0.5
+	k.add_child(f)
+	k.transform = e[0]
+	spiel.add_child(k)
 
 
 ## Fahrbahn einer Strasse? (Zebrastreifen kommen spaeter einzeln dazu)

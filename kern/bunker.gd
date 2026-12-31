@@ -476,7 +476,7 @@ func schritt(delta: float) -> void:
 			_tief = k
 			welt.himmel.unter_tage(k)
 		_luft.volume_db = lerpf(_luft.volume_db, -20.0 if innen and p.y < -4.0 else -60.0, minf(1.0, delta * 2.0))
-		welt.klang.um.volume_db = lerpf(welt.klang.um.volume_db, -45.0 if innen and p.y < -2.0 else (-20.0 if innen else -10.0), minf(1.0, delta * 2.5))
+		welt.klang.um.volume_db = lerpf(welt.klang.um.volume_db, -45.0 if innen and p.y < -2.0 else (-20.0 if innen else -10.0 - 13.0 * welt.haeuser.dumpf), minf(1.0, delta * 2.5))
 		if not innen and _luft.playing and _luft.volume_db < -50.0:
 			_luft.stop()
 		_fahrton.volume_db = lerpf(_fahrton.volume_db, -10.0 if faehrt and _v > 0.2 else -60.0, minf(1.0, delta * (4.0 if faehrt else 7.0)))

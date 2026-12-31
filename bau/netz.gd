@@ -27,6 +27,7 @@ var huelle: Array = []   # Vorspruenge (Balkone, Feuerleitern): nur die klettern
 var balkone := PackedVector3Array()   # feste Balkone, Laubengaenge, Podeste: Dreiecke, je Zelle EIN Koerper
 var daecher: Array = []  # schraege Daecher zum Draufstehen: je eine Liste von Eckpunkten
 var plaetze: Array = []  # hier sitzt oder steht jemand: [Art, Lage] (Blick nach +z) -> tools/wege.gd
+var tueren: Array = []   # Haustueren mit Treppenhaus dahinter -> kern/haeuser.gd (siehe stadt/siedlung.gd _haus)
 var ampeln: Array = []   # Lampen, die umschalten: [Ort der Mitte, Blickrichtung] -> kern/verkehr.gd
 var flaechen: Array = [] # Hauswaende mit gemalten Fenstern und Scheiben: [links unten, rechts unten, y0, y1, Farbe, Muster] -> kern/schaden.gd
 var baeume: Array = []   # Kronen: [Ort, Groesse, Drehung, Sorte]
@@ -202,7 +203,7 @@ func fuer_mittel() -> RefCounted:
 func nimm_mittel() -> void:
 	if mittel == null:
 		return
-	for l in ["kisten", "duenn", "dinge", "huelle", "balkone", "daecher", "plaetze", "ampeln", "baeume"]:
+	for l in ["kisten", "duenn", "dinge", "huelle", "balkone", "daecher", "plaetze", "ampeln", "baeume", "tueren"]:
 		get(l).append_array(mittel.get(l))
 		mittel.get(l).clear()
 
@@ -260,6 +261,27 @@ func fassade(a: Vector3, b: Vector3, y0: float, y1: float, farbe: Color, schicht
 	uv2[i + 2] = Vector2(breit, breit)
 	uv2[i + 3] = Vector2(0, breit)
 	flaechen.append([basis * Vector3(a.x, y0, a.z), basis * Vector3(b.x, y0, b.z), basis.origin.y + y0, basis.origin.y + y1, farbe, muster])
+
+
+## Wie fassade (a = Ursprung, laengs x), aber unten mit Loechern [x0, x1, Oberkante] fuer Haustueren.
+func fassade_offen(breit: float, y0: float, y1: float, farbe: Color, schicht: int, muster: int, raster_y: float, stock: float, loecher: Array) -> void:
+	var f := Color(farbe.r, farbe.g, farbe.b, muster / 8.0)
+	var hoch := y0
+	for l: Array in loecher:
+		hoch = maxf(hoch, l[2])
+	var teile := [[0.0, breit, hoch, y1]]
+	if hoch > y0 + 0.001:
+		var ab := 0.0
+		for l: Array in loecher:
+			teile.append([ab, l[0], y0, hoch])
+			ab = l[1]
+		teile.append([ab, breit, y0, hoch])
+	for t: Array in teile:
+		var i := v.size()
+		platte(Vector3(t[0], t[2], 0), Vector3(t[1], t[2], 0), Vector3(t[1], t[3], 0), Vector3(t[0], t[3], 0), f, schicht, FASSADE)
+		for k in 4:
+			uv2[i + k] = Vector2(t[1] if k in [1, 2] else t[0], breit)
+	flaechen.append([basis * Vector3(0, y0, 0), basis * Vector3(breit, y0, 0), basis.origin.y + y0, basis.origin.y + y1, farbe, muster])
 
 
 ## Hier ist Glas, das springen kann (nur merken, nichts malen): alle Fenster, die nicht "fassade" malt.

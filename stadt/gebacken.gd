@@ -5,7 +5,7 @@ extends RefCounted
 const Netz := preload("res://bau/netz.gd")
 const Material_ := preload("res://bau/material.gd")
 const ORDNER := "res://gebacken/"
-const LISTEN := ["kisten", "duenn", "huelle", "balkone", "daecher", "dinge", "baeume", "ampeln", "flaechen"]
+const LISTEN := ["kisten", "duenn", "huelle", "balkone", "daecher", "dinge", "baeume", "ampeln", "flaechen", "tueren"]
 
 static var _gut := -1              # passt gebacken/ zum Quelltext? (-1 = noch nicht geprueft)
 
@@ -129,6 +129,32 @@ static func schreibe_autos(alle: Dictionary) -> int:
 		for name in alle[a]:
 			d[a][name] = _packe(alle[a][name])
 	return _schreibe(ORDNER + "autos.bin", d)
+
+
+## Bausteine der Innenraeume (stadt/innen.gd): Name -> {netz, kisten, duenn, daecher, gel, lampen, licht, plaetze}
+static func _innen_daten(m: Dictionary, netz: Variant) -> Dictionary:
+	return {"netz": netz, "kisten": m.n.kisten, "duenn": m.n.duenn, "daecher": m.n.daecher, "gel": m.gel,
+		"lampen": m.lampen, "licht": m.get("licht", []), "plaetze": m.n.plaetze}
+
+
+static func schreibe_innen(alle: Dictionary) -> int:
+	var d := {}
+	for name in alle:
+		d[name] = _innen_daten(alle[name], _packe(alle[name].n))
+	return _schreibe(ORDNER + "innen.bin", d)
+
+
+static func innen() -> Dictionary:
+	if gut() and FileAccess.file_exists(ORDNER + "innen.bin"):
+		var d: Dictionary = _lies(ORDNER + "innen.bin")
+		for name in d:
+			d[name].netz = _entpacke(d[name].netz, Material_.welt)
+		return d
+	var aus := {}
+	var alle: Dictionary = load("res://stadt/innen.gd").alle()
+	for name in alle:
+		aus[name] = _innen_daten(alle[name], alle[name].n.netz(Material_.welt))
+	return aus
 
 
 ## Art -> {Teil: ArrayMesh}, leer = nicht vorhanden

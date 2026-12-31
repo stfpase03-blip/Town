@@ -476,3 +476,68 @@ glut_ = np.tile(lies(G + "/opengameart/campfire-2.mp3"), 3)[:int(R * 7)]
 zug_ = np.tile(lies(SF + "thrusterFire_002.mp3")[:int(R * 1.2)], 7)[:int(R * 7)]
 hauch = band(z8.standard_normal(int(R * 7)), 260, 900) * (1 + 0.5 * np.sin(np.arange(int(R * 7)) / R * 2 * np.pi * 1.7))
 schreibe("autobrand_1", rund(mix(7.0, (band(tempo(glut_, 0.8), 250, 2600), 1.0, 0.0), (hauch, 0.4, 0.0)), 5.6, 1.0), 0.6, 0.0005)
+
+# ---------------------------------------------------------------- Haeuser: Tueren, Treppenhaus, was in den Wohnungen laeuft
+RP = G + "/rpg-audio/"
+
+
+def raum(x, k=0.3, hoch=2600):
+    """kahles Treppenhaus: ein paar dumpfe Rueckwuerfe"""
+    aus = np.concatenate([x, np.zeros(int(R * 0.55))])
+    for t0, st in [(0.031, 0.5), (0.053, 0.42), (0.089, 0.34), (0.137, 0.26), (0.21, 0.18), (0.31, 0.11)]:
+        a = int(R * t0)
+        aus[a:a + len(x)] += band(x, 200, 1800) * st * k * 2
+    return band(aus, 200, hoch)
+
+
+for i in range(2):
+    knarr = band(tempo(lies(RP + "creak%d.mp3" % (i + 1)), 0.72), 220, 1900)
+    klinke = band(tempo(lies(RP + "metalLatch.mp3"), 0.8), 240, 2200)[:int(R * 0.3)]
+    # Wohnungstuer: Klinke, Knarren / faellt ins Schloss
+    schreibe("tuer_auf_%d" % (i + 1), mix(1.3, (raum(klinke), 0.5, 0.0), (raum(knarr), 0.75, 0.12), (raum(band(lies(RP + "doorOpen_%d.mp3" % (i + 1)), 220, 2000)), 0.7, 0.03)), 0.55, 0.3)
+    schreibe("tuer_zu_%d" % (i + 1), mix(1.1, (raum(band(lies(RP + "doorClose_%d.mp3" % (i + 1)), 210, 1800)), 1.0, 0.0), (raum(klinke), 0.3, 0.16)), 0.7, 0.3)
+# Haustuer: Blech und Glas, schwer; Tuerschliesser schnauft
+zh = np.random.default_rng(90)
+blech_ = band(tempo(lies(I + "Metal_medium_001.mp3"), 0.6), 210, 1500)
+schreibe("haustuer_auf_1", mix(1.3, (raum(band(tempo(lies(RP + "metalLatch.mp3"), 0.6), 220, 1700)), 0.7, 0.0), (band(luft(0.7, 420, 260, 0.3, zh), 210, 1200), 0.3, 0.08), (raum(band(tempo(lies(RP + "creak2.mp3"), 0.55), 210, 1200)), 0.5, 0.1)), 0.55, 0.3)
+schreibe("haustuer_zu_1", mix(1.4, (raum(band(tempo(lies(RP + "doorClose_4.mp3"), 0.68), 210, 1400), 0.45), 1.0, 0.0), (raum(blech_, 0.4), 0.45, 0.01)), 0.75, 0.3)
+for i in range(2):
+    # eingetreten: Holz splittert, Tuer knallt auf den Boden
+    holz_ = band(rau(lies("%sWood_heavy_00%d.mp3" % (I, i)), 7), 210, 2300)
+    split = band(tempo(lies(G + "/opengameart/twig_snap-%d.mp3" % (i + 1)), 0.75), 260, 2600)
+    platt = band(rau(tempo(lies("%sPlank_medium_00%d.mp3" % (I, i + 1)), 0.62), 6), 200, 1500)
+    schreibe("tuer_tritt_%d" % (i + 1), mix(1.6, (raum(holz_), 1.0, 0.0), (split, 0.55, 0.02), (tempo(split, 1.2), 0.35, 0.11), (raum(platt, 0.45), 0.95, 0.36)), 0.92, 0.25)
+# laeuft im Kreis: Summen der Leuchte und weit weg ein Beat durch die Decke; Luefter der Pflanzen; Fernseher
+n_ = int(R * 7)
+t_ = np.arange(n_) / R
+summ = sum(np.sin(2 * np.pi * 100 * m * t_ + m) / m for m in (2, 3, 4, 6)) * (1 + 0.15 * np.sin(2 * np.pi * 3 / 7 * t_))
+hall_ = band(zh.standard_normal(n_), 220, 700)
+schreibe("hausflur_1", rund(mix(7.0, (summ, 0.35, 0.0), (hall_, 0.3, 0.0), (band(np.tile(beat(), 1)[:n_], 200, 420), 0.4, 0.0)), 5.6, 1.0), 0.4, 0.0005)
+kuehl = np.tile(lies(G + "/freesound/fridge-1.mp3"), 2)[:n_]
+schreibe("luefter_1", rund(mix(7.0, (band(kuehl, 210, 1500), 0.8, 0.0), (band(zh.standard_normal(n_), 300, 1300) * (1 + 0.12 * np.sin(2 * np.pi * 9 * t_)), 0.5, 0.0)), 5.6, 1.0), 0.4, 0.0005)
+menge = np.tile(lies(G + "/opengameart/crowd-1.mp3"), 1)[:int(R * 14)]
+melo = np.zeros(int(R * 14))
+for k_, (a_, h_) in enumerate([(0.4, 392), (0.7, 523), (1.0, 659), (1.45, 784), (7.6, 330), (7.9, 392), (8.2, 523)]):
+    tt = np.arange(int(R * 0.7)) / R
+    melo[int(R * a_):int(R * a_) + len(tt)] += np.sin(2 * np.pi * h_ * tt + 1.5 * np.sin(2 * np.pi * h_ * 2 * tt)) * np.exp(-tt * 6)
+schreibe("fernseher_1", rund(band(mix(14.0, (menge, 1.0, 0.0), (melo, 0.5, 0.0)), 380, 1900, (900, 0.8, 1.6)), 12.0, 1.0), 0.5, 0.0005)
+# Laeden: Glocke ueber der Tuer (zwei weiche, tiefe Toene), Kuehlschraenke, Spielhalle
+tt = np.arange(int(R * 0.9)) / R
+gong = lambda hz: sum(np.sin(2 * np.pi * hz * m_ * tt) * np.exp(-tt * (5 + 5 * k_)) / (1 + 2 * k_) for k_, m_ in enumerate((1, 2.02, 2.9)))
+schreibe("ladenglocke_1", band(mix(1.3, (gong(494), 0.8, 0.0), (gong(392), 0.9, 0.22)), 220, 1500), 0.45, 0.4)
+kalt = np.tile(lies(G + "/freesound/fridge-2.mp3"), 2)[:n_]
+schreibe("kuehlschrank_1", rund(mix(7.0, (band(kalt, 205, 900), 1.0, 0.0), (np.sin(2 * np.pi * 200 * t_) + 0.4 * np.sin(2 * np.pi * 300 * t_), 0.12, 0.0)), 5.6, 1.0), 0.4, 0.0005)
+zs_ = np.random.default_rng(95)
+halle = np.zeros(int(R * 12))
+for a_ in np.arange(0.1, 10.8, 0.42):
+    # Dudeln der Automaten: kurze Laeufe auf einer Fuenftonleiter, tief gestimmt
+    if zs_.random() < 0.62:
+        grund = 262 * 2 ** (zs_.choice([0, 3, 5, 7, 10]) / 12)
+        for s_ in range(zs_.integers(2, 6)):
+            t5 = np.arange(int(R * 0.1)) / R
+            h_ = grund * 2 ** ([0, 4, 7, 12, 7][s_] / 12)
+            i5 = int(R * (a_ + s_ * 0.085))
+            halle[i5:i5 + len(t5)] += (np.tanh(3 * np.sin(2 * np.pi * h_ * t5)) * np.exp(-t5 * 22) * zs_.uniform(0.25, 0.7))[:max(0, len(halle) - i5)]
+muenz = lies(G + "/casino-audio/" + sorted(f for f in os.listdir(G + "/casino-audio") if f.startswith("chips"))[0])
+teile_ = [(band(tempo(muenz, 0.8), 240, 2200), 0.5, w_) for w_ in (1.7, 4.9, 8.3)]
+schreibe("automaten_1", rund(band(mix(12.0, (halle, 1.0, 0.0), (band(kuehl[:n_], 210, 700), 0.15, 0.0), *teile_), 210, 1700), 10.4, 1.0), 0.45, 0.0005)

@@ -31,6 +31,7 @@ var schaden: Node3D
 var fetzen: Node3D             # zerplatzte Koerper
 var explosion: Node3D          # brennende Autos
 var durchblick: Node
+var haeuser: Node3D              # begehbare Haeuser (kern/haeuser.gd)
 var bunker: Node3D
 var rand: Node3D               # Wiese, Huegel und Haeuser ausserhalb der Stadt (im Bunker unsichtbar)
 
@@ -83,6 +84,9 @@ func _ready() -> void:
 	klang.welt = self
 	add_child(klang)
 
+	haeuser = preload("res://kern/haeuser.gd").new()
+	haeuser.welt = self
+	add_child(haeuser)
 	menschen = preload("res://figuren/menschen.gd").new()
 	menschen.welt = self
 	add_child(menschen)
@@ -221,11 +225,15 @@ func _physics_process(delta: float) -> void:
 				steuerung.probe_an = probe.an
 				menschen.ruhe(probe.an)
 				verkehr.ruhe(probe.an)
-			"schlagen": arme.schlag()
+			"schlagen":
+				arme.schlag()
+				haeuser.schlag()
+			"tuer": haeuser.tuer_knopf()
 			"tor": bunker.tor_knopf()
 			"fahr": bunker.fahr_knopf()
 	steuerung.gedrueckt.clear()
 	bunker.schritt(delta)
+	haeuser.schritt(delta)
 	if arme.steuert():
 		arme.bewege(delta, r, sprung)
 	else:
@@ -235,7 +243,7 @@ func _physics_process(delta: float) -> void:
 	verkehr.um_mich()
 	spieler.befreien()
 	arme.takt(delta, r.length())
-	steuerung.zeige_extra(bunker.knoepfe())
+	steuerung.zeige_extra(bunker.knoepfe() + haeuser.knoepfe())
 	steuerung.zeige(arme.draussen(), arme.knopf_text(), arme.kann_ziehen())
 	klang.schritt(delta, Vector2(spieler.velocity.x, spieler.velocity.z).length(), spieler.am_boden and not arme.traegt_mich())
 
@@ -257,5 +265,7 @@ func _kamera(delta: float) -> void:
 		weit = 7.0
 	elif arme.modus != "frei" or arme.traegt_mich() or not spieler.am_boden and arme.draussen():
 		weit = 7.0
+	if haeuser.drin:
+		weit = 3.1
 	kamera.folge(delta, spieler.get_global_transform_interpolated().origin + Vector3(0, 1.55 + spieler.hoch * 0.7, 0),
 		[spieler.get_rid()], spieler.velocity, weit, wand)

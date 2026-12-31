@@ -89,6 +89,7 @@ Fertig und im Spiel.
   - [x] Kritik zu 5 (Video 31.12.): nach der Explosion flimmerten lose Teile (sie zitterten und kreiselten am Boden). Behoben mit `kern/ruhe.gd`. Wartet auf Test. Stand davor: `8079a08`.
   - [x] Kritik zu 5 (Video 31.12.): Blut am kaputten Fenster flackerte (gleich tief wie das Glasloch), Flammen am getragenen Auto zappelten (Muster hing am Ort, 40 cm Verzug). Behoben. Wartet auf Test. Stand davor: `c380aba`.
   - [ ] 6. Gebäude begehbar, Viertel für Viertel, zuerst das Armenviertel.
+    - [x] Armenviertel und Koloss: 68 Treppenhäuser bis aufs Dach, auf jedem Stock Wohnungen (7 Arten), Türen auf, zu oder eintreten, Bewohner; Kiosk, Wettbüro, Spielhalle, Getränkeladen. Stand davor: `7a70705`. Wartet auf seinen Test.
   - [ ] 7. Neue Outfits.
   - [ ] 8. Seinen Bunker ausbauen, Feinarbeit, alles perfekt machen. Wie, besprechen wir, wenn es so weit ist.
   - Noch aus älteren Listen offen: Fahrer und Innenraum in Autos (F), Missionen, Knopf „Probe“ ausbauen.
@@ -112,6 +113,7 @@ Fertig und im Spiel.
 - `5108392`: Menschen (danach „weiter mit den Autos“, keine Kritik außer dem Schlag), Stand vor den Autos
 - `97caa11`: muskulöse Figur („Perfekt“), Stand vor dem Schaden an Boden und Wand
 - `2919f3b`: Schaden an Boden und Hauswand („Es ist perfekt“), Stand vor den Glasscheiben
+- `7a70705`: Verletzungen, Explosionen, Blut ohne Flimmern (danach „weiter mit den Gebäuden im Armenviertel“)
 
 ## Teile aus meinen anderen Projekten
 Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:

@@ -44,6 +44,9 @@ func _process(_d: float) -> bool:
 				else:
 					spiel.stadt._haenge_an(z, spiel.stadt.Gebacken.zelle(z))
 		_sammle(spiel.rand, rand_netz)
+		for z in spiel.stadt.tueren:
+			for e: Array in spiel.stadt.tueren[z]:
+				_tuer(e)
 		return false
 	if bild < 6:
 		return false
@@ -56,6 +59,35 @@ func _process(_d: float) -> bool:
 	for o in namen.slice(0, 400 if OS.get_environment("LAUT") != "" else 30):
 		print("  ", o, "  ", orte[o])
 	return true
+
+
+## Haustueren, Dachtueren und Ladentueren sind zu (im Spiel haengt sie kern/haeuser.gd ein, dahinter steht dann das Treppenhaus)
+func _tuer(e: Array) -> void:
+	var I := load("res://stadt/innen.gd")
+	var alle := [[Vector3(I.LT0 + I.LT_B * 0.5, I.LT_H * 0.5, -0.14), Vector3(I.LT_B, I.LT_H, 0.1)]] if e.size() == 2 else [
+		[Vector3(0, -e[1] + I.TUER_H * 0.5, -0.14), Vector3(I.TUER_B * 2.0, I.TUER_H, 0.1)],
+		[Vector3(0, (e[2] - 1) * 3.0 + I.DACH + I.DT_H * 0.5, I.HINTEN - 0.1), Vector3(I.DT_B * 2.0, I.DT_H, 0.1)]]
+	# das Innere selbst steht nur zur Laufzeit da: hier massiv
+	var hoch: float = 4.0 if e.size() == 2 else e[2] * 3.0 + 0.4
+	var von := Vector3(0, -0.5, I.LADEN_T) if e.size() == 2 else Vector3(-7.5 if e[3] else -I.X, -e[1] - 0.5, I.TIEF)
+	var bis := Vector3(I.LADEN_B, hoch, -0.24) if e.size() == 2 else Vector3(7.5 if e[4] else I.X, hoch, -0.24)
+	alle.append([(von + bis) * 0.5, bis - von])
+	if e.size() > 2:
+		alle.append([Vector3(0, hoch + 1.4, (I.HINTEN - 0.2) * 0.5), Vector3(I.X * 2.0, 2.9, -I.HINTEN - 0.2)])
+	for a: Array in alle:
+		var k := StaticBody3D.new()
+		var form := CollisionShape3D.new()
+		form.shape = BoxShape3D.new()
+		form.shape.size = a[1]
+		k.add_child(form)
+		k.transform = e[0] * Transform3D(Basis(), a[0])
+		spiel.add_child(k)
+		var kiste := BoxMesh.new()
+		kiste.size = a[1]
+		var st := SurfaceTool.new()
+		st.append_from(kiste, 0, k.transform)
+		var netz := st.commit()
+		rand_netz.append([netz.get_aabb().grow(0.1), netz.generate_triangle_mesh(), netz.get_faces()])
 
 
 func _sammle(knoten: Node, wohin: Array) -> void:

@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60], [_verletzt, 90], [_knall, 420]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60], [_verletzt, 90], [_knall, 420], [_haeuser, 420]]
 
 
 func _process(d: float) -> bool:
@@ -274,3 +274,47 @@ func _knall(b: int) -> void:
 		_pruef("Auto faengt Feuer und brennt hoerbar", _hat("zuendet") and spiel.explosion._ton.playing and not _hat("explosion"), gehoert)
 	if b == 419:
 		_pruef("Explosion", _hat("explosion"), gehoert)
+
+
+## Haustuer, Wohnungstuer, eintreten, Laden: jedes klingt anders; drinnen ist die Stadt leiser
+func _haeuser(b: int) -> void:
+	var g = spiel.haeuser
+	if b == 0:
+		var p := Vector3(-91.0, 9.0 - 1.85, 393.0)
+		spiel.stadt.sofort(p)
+	if b == 30:
+		for h in g._haeuser:
+			if h.l and h.r:
+				merk = {"h": h}
+				break
+		_hin(merk.h.t * Vector3(0, -merk.h.tief + 0.1, 5.5), 0.0)
+		_arme(false)
+	if b == 60:
+		_still()
+		_hin(merk.h.t * Vector3(0, -merk.h.tief + 0.1, 1.2), 0.0)
+	if b == 80:
+		_pruef("Haustuer", _hat("haustuer_auf"), gehoert)
+		var d: Vector3 = merk.h.t.basis.x
+		_hin(merk.h.t * Vector3(1.0, 0.1, -5.7), atan2(d.x, d.z))
+		_still()
+	if b == 110:
+		_knopf("tuer")
+	if b == 150:
+		_pruef("Wohnungstuer auf", _hat("tuer_auf") and not _hat("haustuer_auf"), gehoert)
+		_knopf("tuer")
+	if b == 200:
+		_pruef("Wohnungstuer zu", _hat("tuer_zu"), gehoert)
+		_still()
+		_knopf("schlagen")
+	if b == 240:
+		_pruef("Tuer eingetreten", _hat("tuer_tritt"), gehoert)
+		_pruef("Summen im Treppenhaus, Stadt leiser", g._flur.playing and g._flur.volume_db > -22.0 and spiel.klang.um.volume_db < -19.0, [g._flur.volume_db, spiel.klang.um.volume_db])
+		_hin(Vector3(-20, 9.3, 395), 0.0)
+	if b == 270:
+		_still()
+		_hin(g._laeden[2].t * Vector3(7.6, 0.1, 1.0), 0.0)
+	if b == 300:
+		_pruef("Ladenglocke", _hat("ladenglocke"), gehoert)
+		_hin(g._laeden[2].t * Vector3(6.0, 0.1, -3.0), 0.0)
+	if b == 400:
+		_pruef("Automaten in der Spielhalle", g._quelle.playing and g._klang_art == "automaten" and g._quelle.volume_db > -30.0 and not g._flur.playing, [g._klang_art, g._quelle.volume_db])

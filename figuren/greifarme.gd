@@ -793,7 +793,7 @@ func _klettere(delta: float, stick: Vector2, springen: bool) -> void:
 func pruefe_wand(richtung: Vector3) -> void:
 	var sp: CharacterBody3D = welt.spieler
 	_sprung_alt = welt.steuerung.gehalten.has("sprung")
-	if not draussen() or _frei_t > 0.0 or richtung.length() < 0.35:
+	if not draussen() or _frei_t > 0.0 or richtung.length() < 0.35 or welt.haeuser.drin:
 		return
 	var p := sp.global_position
 	var d := richtung.normalized()
@@ -886,6 +886,8 @@ func takt(delta: float, stick: float) -> void:
 	var schiebt := draussen() and modus == "frei" and stick > GEHEN_BIS
 	_laufzeit = _laufzeit + delta if schiebt else 0.0
 	var tempo := lerpf(LANGSAM, SCHNELL, clampf((stick - GEHEN_BIS) / 0.42, 0.0, 1.0))
+	if welt.haeuser.drin:
+		tempo = minf(tempo, 5.0)       # im Treppenhaus nicht rasen
 	sp.getragen = tempo * (0.72 if traegt is Wagen else (0.85 if traegt != null else 1.0)) if _laufzeit > 0.08 else 0.0
 	_abstand = 99.0
 	if draussen() and not sp.am_boden and sp.velocity.y < 0.0:
@@ -896,7 +898,7 @@ func takt(delta: float, stick: float) -> void:
 	if _such_t <= 0.0:
 		_such_t = 0.1
 		_ziel = _suche()
-		_punkt = _suche_punkt() if draussen() and modus != "ziehen" else {}
+		_punkt = _suche_punkt() if draussen() and modus != "ziehen" and not welt.haeuser.drin else {}
 
 
 # ---------------------------------------------------------------- Bild

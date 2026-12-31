@@ -26,6 +26,7 @@ func _initialize() -> void:
 	for a in Auto.ARTEN:
 		autos[a] = Auto.fein(a)
 	summe += Gebacken.schreibe_autos(autos)
+	summe += Gebacken.schreibe_innen(load("res://stadt/innen.gd").alle())
 	var f := FileAccess.open(Gebacken.ORDNER + "stempel.txt", FileAccess.WRITE)
 	f.store_string(Gebacken.stempel())
 	f.close()

@@ -18,6 +18,8 @@ var wege: Resource
 var figur: Node3D
 var was := "geht"                # geht, platz, staunt, duckt, taumelt, fliegt, liegt, steht_auf, flieht, gehalten, schwimmt, gestrandet, kriecht, tot, weg (zerplatzt)
 var v := Vector3.ZERO            # im Flug
+var drinnen := false             # in einem Haus, ohne Wegenetz
+var _lage := ""                  # seine Haltung dort
 var platz := -1                  # besetzter Platz im Wegenetz
 var gehalten := false
 var angst := 0.0                 # so lange rennt er noch weg
@@ -112,7 +114,7 @@ func tief() -> bool:
 
 
 func _ort_art() -> String:
-	return wege.ARTEN[wege.platz_art[platz]] if platz >= 0 else ""
+	return wege.ARTEN[wege.platz_art[platz]] if platz >= 0 else _lage
 
 
 ## Flasche, Dose oder Zigarette in die Hand ("" = nichts)
@@ -168,7 +170,24 @@ func setze_platz(i: int) -> void:
 	position = wege.platz_ort[i]
 	rotation.y = wege.platz_blick[i]
 	_platz_t = randf_range(25.0, 90.0)
-	match wege.ARTEN[wege.platz_art[i]]:
+	_haltung(wege.ARTEN[wege.platz_art[i]])
+
+
+## In einem Haus (kern/haeuser.gd): irgendwo, ohne Wegenetz
+func setze_lage(art: String, ort: Vector3, blick: float) -> void:
+	_frisch()
+	_lage = art
+	drinnen = true
+	was = "platz"
+	_ziel = -1
+	position = ort
+	rotation.y = blick
+	_haltung(art)
+	_platz_t = INF
+
+
+func _haltung(art: String) -> void:
+	match art:
 		"sitzen":
 			# in der Haltung liegt die Huefte weit hinten: vorruecken, sonst steckt der Ruecken in der Lehne
 			position += Vector3(sin(rotation.y), 0, cos(rotation.y)) * 0.23 + Vector3.UP * 0.015
@@ -220,6 +239,12 @@ func setze_platz(i: int) -> void:
 			nimm("")
 			figur.spiele("x/sonnen", randf_range(0.8, 1.0))
 			_platz_t = INF
+		"reden":
+			nimm("")
+			figur.spiele("reden", randf_range(0.9, 1.1))
+		"stehen":
+			nimm("")
+			figur.spiele("stehen")
 		"tanzen":
 			nimm("")
 			figur.spiele("x/tanzen", 1.0)
@@ -241,6 +266,7 @@ func setze_gespraech(ort: Vector3, blick: float, punkt: int) -> void:
 
 func _frisch() -> void:
 	verlasse_platz()
+	drinnen = false
 	_auf = Vector3.INF
 	_um = Vector3.ZERO
 	versteckt = 0
@@ -265,6 +291,7 @@ func _frisch() -> void:
 
 
 func verlasse_platz() -> void:
+	_lage = ""
 	if platz >= 0:
 		leute.besetzt.erase(platz)
 		_ziel = wege.platz_punkt[platz]
@@ -439,9 +466,16 @@ func _weiter() -> void:
 	if platz >= 0 and angst <= 0.0:
 		setze_platz(platz)
 		return
+	if _lage != "" and angst <= 0.0:
+		was = "platz"
+		_haltung(_lage)
+		return
 	verlasse_platz()
 	if not _heim():
 		was = "gestrandet"
+		if drinnen and angst > 0.0:
+			figur.spiele("x/kauern", 1.2)       # kein Weg hinaus: macht sich klein
+			return
 		figur.spiele(["arme_verschraenkt", "telefonieren", "x/filmen"].pick_random())
 		return
 	if angst > 0.0:
