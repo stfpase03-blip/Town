@@ -25,7 +25,7 @@ const HAUS := 1                 # Kollisionsebenen, siehe stadt/stadt.gd
 const VORSPRUNG := 1 | 32
 
 # Ansatz am Geraet (Ruhelage des Skeletts) und schwebende Haltung der Haende (x seitlich, y hoch, z vorn)
-const MITTE := Vector3(0, 1.325, -0.155)
+const MITTE := Vector3(0, 1.325, -0.185)
 const ANSATZ := [Vector3(-0.036, 0.036, 0), Vector3(0.036, 0.036, 0), Vector3(-0.036, -0.036, 0), Vector3(0.036, -0.036, 0)]
 const RUHE := [Vector3(-1.0, 2.05, 0.25), Vector3(1.0, 2.05, 0.25), Vector3(-1.15, 0.8, -0.2), Vector3(1.15, 0.8, -0.2)]
 # Standplatz der Haende beim Rennen (seitlich, vorn) und an der Wand (seitlich, hoch)

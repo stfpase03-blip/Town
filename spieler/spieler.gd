@@ -41,9 +41,9 @@ func _ready() -> void:
 	_schmal.height = 1.4
 	var c := CapsuleShape3D.new()
 	c.radius = 0.32
-	c.height = 1.72
+	c.height = 1.88
 	_form.shape = c
-	_form.position.y = 0.87
+	_form.position.y = 0.95
 	add_child(_form)
 	figur = Ich.baue()
 	add_child(figur)
@@ -274,7 +274,7 @@ func _platz_oben() -> float:
 		if not h.is_empty() and h.normal.y < -0.3:
 			frei = minf(frei, h.position.y - position.y)
 	decke = position.y + frei if frei < 9.0 else INF
-	return clampf(frei - 2.05, 0.0, 9.0)
+	return clampf(frei - 2.2, 0.0, 9.0)
 
 
 ## Liegt etwas Niedriges unter meinen Fuessen?

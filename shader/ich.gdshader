@@ -10,6 +10,7 @@ uniform vec3 hemd : source_color = vec3(0.43, 0.08, 0.15);
 uniform vec3 hose : source_color = vec3(0.09, 0.09, 0.1);
 
 varying vec3 ort;
+varying float furche;     // 0.5 glatt, mehr = Rinne zwischen Muskeln
 
 // jeweils > 0 = innerhalb (Meter bis zum Rand)
 float hemd_rand(vec3 p) {
@@ -23,8 +24,9 @@ float hose_rand(vec3 p) {
 
 void vertex() {
 	ort = CUSTOM0.xyz;
+	furche = COLOR.r;
 	// Kleidung traegt etwas auf und verdeckt die Muskeln
-	VERTEX += NORMAL * (step(0.0, hemd_rand(ort)) * 0.011 + step(0.0, hose_rand(ort)) * step(ort.y, 1.040) * 0.013);
+	VERTEX += NORMAL * (step(0.0, hemd_rand(ort)) * 0.011 + step(0.0, hose_rand(ort)) * step(ort.y, 1.040) * 0.013) * 0.55;
 }
 
 void fragment() {
@@ -45,7 +47,7 @@ void fragment() {
 	farbe = mix(farbe, hose * korn * saum_g, ist_hose);
 	farbe = mix(farbe, hemd * korn * saum_h, ist_hemd);
 	float stoff = max(ist_hemd, ist_hose);
-	ALBEDO = farbe;
+	ALBEDO = farbe * clamp(1.0 - (furche - 0.5) * 1.5, 0.62, 1.12);
 	ROUGHNESS = mix(0.6, 0.92, stoff);
 	SPECULAR = 0.25;
 	RIM = 0.25 * (1.0 - stoff);

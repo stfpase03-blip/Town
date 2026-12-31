@@ -58,6 +58,14 @@ Fertig und im Spiel.
 - [x] Töne (30.12.): Springen, Landen, Faust, Greifarm, Werfen (je Material) und Unfall klingen verschieden; Menschen schreien mit eigener Stimme (Mann/Frau). Kritik 31.12.: Stimmen verstimmt, Männer mit Frauenschrei → neue Aufnahmen (8 Männer, u. a. Medieval Underground, 9 Frauen), nicht mehr verzerrt. Wartet auf Test. Stand davor: `b60417f`.
 - [x] Feinschliff 1, freie Sicht: Masten, Stämme, Kisten, Bordwände zwischen Kamera und Figur lösen sich auf (danach „weiter“). Stand davor: `ece3148`.
 - [ ] Weiter mit dem Feinschliff (er wählt), keine neuen Viertel.
+- **Sein Auftrag vom 31.12. („Aufgabe nach Aufgabe, immer Bescheid sagen“), Reihenfolge:**
+  - [x] A. Figur muskulös, ein bisschen wie Hulk, Hautfarbe wie jetzt, nicht ganz so riesig: `tools/figur/muskeln.gd` → `modelle/figuren/ich_netz.res` (`KRAFT=` macht mehr oder weniger), Größe und Schultern in `figuren/ich.gd`. Wartet auf Test („einmal sehen, wie das wäre“). Stand davor: `286b531`.
+  - [ ] B. Boden nimmt sichtbar Schaden beim Sprung aus großer Höhe, die Hauswand beim Sprung dagegen.
+  - [ ] C. Glasscheiben: Risse, wenn etwas oder jemand mit voller Wucht dagegen fliegt.
+  - [ ] D. Menschen haben begrenzt Leben und können sterben.
+  - [ ] E. Knochenbrüche: gegen etwas geworfen humpeln sie oder halten sich den Arm.
+  - [ ] F. Autos: Fahrer sitzt drin, Scheiben durchsichtig, innen Sitze und Lenkrad.
+- Gemerkt für später (31.12.): in Läden und Gebäude hineingehen, Unterschlupf, andere Outfits.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 
 - [ ] Seine Wünsche dazu: in Läden hineingehen; Autos bekommen Schaden (Würfe, Draufspringen); Boden bricht auf bei Sprung aus großer Höhe; andere Outfits; Menschen und Verkehr müssen Sinn ergeben, nicht nur dastehen.
