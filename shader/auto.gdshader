@@ -7,6 +7,7 @@ uniform vec3 lack = vec3(0.5);
 uniform vec4 delle[8];        // Ort im Auto, Tiefe
 uniform vec4 richt[8];        // wohin eingedrueckt, Weite
 uniform vec4 riss = vec4(0.0);
+uniform float russ = 0.0;     // ausgebrannt
 uniform vec2 aus = vec2(0.0); // Lampen vorn, hinten kaputt
 
 varying vec3 ort;
@@ -112,5 +113,14 @@ void fragment() {
 			ROUGHNESS = mix(ROUGHNESS, 0.5, b);
 		}
 		ALBEDO *= 1.0 - smoothstep(0.3, 1.0, schaden) * 0.45 * rauschen(ort * 6.0);
+	}
+	if (russ > 0.01) {
+		float f = rauschen(ort * 3.1) * 0.6 + rauschen(ort * 11.0) * 0.4;
+		vec3 kohle = mix(vec3(0.010, 0.009, 0.009), vec3(0.075, 0.040, 0.026), smoothstep(0.52, 0.75, f));
+		ALBEDO = mix(ALBEDO, kohle, russ * 0.96);
+		ROUGHNESS = mix(ROUGHNESS, 0.95, russ);
+		METALLIC *= 1.0 - russ;
+		SPECULAR *= 1.0 - 0.7 * russ;
+		EMISSION *= 1.0 - russ;
 	}
 }

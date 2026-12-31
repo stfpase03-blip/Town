@@ -28,6 +28,8 @@ var wracks: Node3D
 var regler: Node
 var blut: Node3D
 var schaden: Node3D
+var fetzen: Node3D             # zerplatzte Koerper
+var explosion: Node3D          # brennende Autos
 var durchblick: Node
 var bunker: Node3D
 var rand: Node3D               # Wiese, Huegel und Haeuser ausserhalb der Stadt (im Bunker unsichtbar)
@@ -98,6 +100,13 @@ func _ready() -> void:
 	schaden = preload("res://kern/schaden.gd").new()
 	schaden.welt = self
 	add_child(schaden)
+
+	fetzen = preload("res://kern/fetzen.gd").new()
+	fetzen.welt = self
+	add_child(fetzen)
+	explosion = preload("res://kern/explosion.gd").new()
+	explosion.welt = self
+	add_child(explosion)
 
 	durchblick = preload("res://kern/durchblick.gd").new()
 	durchblick.welt = self

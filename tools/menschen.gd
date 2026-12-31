@@ -29,7 +29,7 @@ func _initialize() -> void:
 	if teil in ["", "b"]:
 		schritte += [[_packen, 110], [_klettern, 190], [_werfen, 560], [_wasser, 700]]
 	if teil in ["", "c"]:
-		schritte += [[_faust, 420], [_armschlag, 420], [_drueber, 200], [_zu_fuss, 160], [_drauf, 160]]
+		schritte += [[_faust, 620], [_armschlag, 420], [_drueber, 200], [_zu_fuss, 160], [_drauf, 160]]
 
 
 func _pruef(was: String, ok: bool, wert: Variant = "") -> void:
@@ -154,13 +154,13 @@ func _werfen(b: int) -> void:
 		merk.h = wer.position.y
 		_knopf("greifen")
 	if b in [12, 40]: _foto("wurf")
-	if b > 8 and wer.was == "liegt" and not merk.has("lag"):
+	if b > 8 and wer.was in ["liegt", "tot", "weg"] and not merk.has("lag"):
 		merk.lag = true
 		merk.lieg_h = wer.position.y
 		_foto("liegt")
 	if b == 559:
 		_pruef("von der Wand geworfen, liegt unten", merk.has("lag") and merk.lieg_h < merk.h - 5.0, "%.1f -> %.1f" % [merk.h, merk.get("lieg_h", -1)])
-		_pruef("steht wieder auf", wer.was in ["flieht", "geht", "platz", "gestrandet", "staunt"], wer.was)
+		_pruef("steht wieder auf (oder ist tot)", wer.was in ["tot", "weg", "kriecht", "flieht", "geht", "platz", "gestrandet", "staunt"], wer.was)
 
 
 func _wasser(b: int) -> void:
@@ -186,7 +186,7 @@ func _faust(b: int) -> void:
 	if b == 72: _pruef("Faust trifft", wer.was == "taumelt", wer.was)
 	if b == 170: _pruef("nach drei Schlaegen am Boden", wer.was in ["liegt", "fliegt"], wer.was)
 	if b == 240: _foto("aufstehen")
-	if b == 419: _pruef("rennt danach weg", wer.was in ["flieht", "geht", "steht_auf"] and wer.position.distance_to(spiel.spieler.position) > 4.0, "%s %.1f" % [wer.was, wer.position.distance_to(spiel.spieler.position)])
+	if b == 619: _pruef("rennt danach weg", wer.was in ["flieht", "geht"] and wer.position.distance_to(spiel.spieler.position) > 4.0, "%s %.1f" % [wer.was, wer.position.distance_to(spiel.spieler.position)])
 
 
 func _armschlag(b: int) -> void:

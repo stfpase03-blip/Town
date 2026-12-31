@@ -441,3 +441,38 @@ def klavier():
 
 
 schreibe("klavier_1", klavier(), 0.5, 0.0005)
+
+# ---------------------------------------------------------------- Verletzungen: Knochen, Platzen, Fetzen; explodierende Autos
+SF = G + "/sci-fi-sounds/"
+for i in range(3):
+    # Knochen bricht: trockener Knacks im Fleisch, dumpf (kein helles Holz)
+    ast = tempo(lies(G + "/opengameart/twig_snap-%d.mp3" % (i % 2 + 1)), [0.62, 0.7, 0.52][i])
+    knack = band(ast, 260, 2300, (750, 0.9, 2.2))
+    dumpf_ = band(rau(lies("%sPunch_medium_00%d.mp3" % (I, i)), 5), 220, 1100)
+    schreibe("knochen_%d" % (i + 1), mix(0.42, (knack[:int(R * 0.2)], 1.0, 0.0), (dumpf_, 0.5, 0.0), (tempo(knack, 1.25)[:int(R * 0.12)], 0.55, 0.055)), 0.8, 0.001)
+    # Koerper platzt: dumpfer Schlag, dann nass und lang
+    nass = band(tempo(lies(G + "/opengameart/squish-%d.mp3" % (i + 1)), 0.68), 230, 2600)
+    schleim = band(tempo(lies(SF + "slime_00%d.mp3" % (i % 2)), 0.72 + 0.1 * i), 230, 2200)
+    wumm = band(rau(lies("%sPunch_heavy_00%d.mp3" % (I, i)), 9), 210, 1500, (380, 0.9, 2.2))
+    schreibe("platzen_%d" % (i + 1), mix(1.15, (wumm, 1.0, 0.0), (nass, 0.9, 0.02), (schleim, 0.75, 0.08), (tempo(nass, 1.3), 0.45, 0.3), (knack[:int(R * 0.2)], 0.35, 0.01)), 0.9, 0.001)
+    # Fetzen klatscht auf den Boden: kurz und nass
+    klatsch = band(tempo(lies(G + "/opengameart/squish-%d.mp3" % (i + 3)), 1.05), 260, 2400)
+    schreibe("fetzen_%d" % (i + 1), mix(0.34, (klatsch, 1.0, 0.0), (dumpf_, 0.45, 0.0)), 0.6, 0.001)
+    # Auto explodiert: harter Knall, Druckwelle, dann regnet Blech
+    z7 = np.random.default_rng(70 + i)
+    knall_ = band(rau(lies(SF + "explosionCrunch_00%d.mp3" % [0, 2, 4][i]), 9), 200, 3000, (420, 1.2, 2.4))
+    tief_ = band(rau(lies(SF + "lowFrequency_explosion_00%d.mp3" % (i % 2)), 14), 200, 900)
+    stuecke = [(band(tempo(lies("%sMetal_medium_00%d.mp3" % (I, z7.integers(0, 5))), z7.uniform(0.6, 0.95)), 260, 2400), z7.uniform(0.1, 0.24), 0.45 + 0.16 * k + z7.uniform(0, 0.1)) for k in range(9)]
+    schreibe("explosion_%d" % (i + 1), mix(2.5, (knall_, 1.0, 0.0), (tempo(knall_, 0.7), 0.6, 0.05), (tief_, 0.85, 0.0), *stuecke), 0.97, 0.001)
+for i in range(2):
+    # abgerissen: Stoff reisst, Knacks, nass
+    riss_ = band(tempo(lies(G + "/rpg-audio/cloth%d.mp3" % (i + 2)), 1.2), 300, 3000)
+    schreibe("abriss_%d" % (i + 1), mix(0.6, (riss_, 0.5, 0.0), (band(tempo(lies(G + "/opengameart/twig_snap-%d.mp3" % (i + 1)), 0.6), 250, 2300)[:int(R * 0.2)], 0.9, 0.05), (band(tempo(lies(G + "/opengameart/squish-%d.mp3" % (i + 4)), 0.85), 230, 2400), 0.9, 0.08)), 0.8, 0.001)
+# Benzin faengt Feuer: fauchender Zug, dann brennt es
+z8 = np.random.default_rng(80)
+schreibe("zuendet_1", mix(1.1, (band(luft(1.0, 260, 900, 0.18, z8), 210, 1800), 1.0, 0.0), (band(lies(SF + "thrusterFire_001.mp3"), 220, 1500), 0.4, 0.05)), 0.75, 0.001)
+# Autobrand (laeuft im Kreis): voller und fauchender als die Tonne
+glut_ = np.tile(lies(G + "/opengameart/campfire-2.mp3"), 3)[:int(R * 7)]
+zug_ = np.tile(lies(SF + "thrusterFire_002.mp3")[:int(R * 1.2)], 7)[:int(R * 7)]
+hauch = band(z8.standard_normal(int(R * 7)), 260, 900) * (1 + 0.5 * np.sin(np.arange(int(R * 7)) / R * 2 * np.pi * 1.7))
+schreibe("autobrand_1", rund(mix(7.0, (band(tempo(glut_, 0.8), 250, 2600), 1.0, 0.0), (hauch, 0.4, 0.0)), 5.6, 1.0), 0.6, 0.0005)

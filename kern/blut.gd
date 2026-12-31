@@ -3,7 +3,7 @@ extends Node3D
 ## Aufgerufen aus figuren/mensch.gd. Flecken auf der Kleidung: "blut" in shader/figur.gdshader.
 
 const Plan := preload("res://stadt/plan.gd")
-const FLECKEN := 90                # mehr gibt es nie, der aelteste verschwindet
+const FLECKEN := 130               # mehr gibt es nie, der aelteste verschwindet
 const ARTEN := {"tropfen": 0.0, "spritzer": 1.0, "lache": 2.0}
 
 var welt: Node3D

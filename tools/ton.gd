@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60], [_verletzt, 90], [_knall, 420]]
 
 
 func _process(d: float) -> bool:
@@ -26,6 +26,8 @@ func _process(d: float) -> bool:
 func _still() -> void:
 	for a in spiel.klang._spieler + spiel.klang._rufer:
 		a.stop()
+	for m in spiel.menschen.liste:
+		m._ruf_t = 0.0             # ein angefangener Schrei sperrt sonst den naechsten
 	_vorher.clear()
 	gehoert.clear()
 
@@ -239,3 +241,36 @@ func _horn(b: int) -> void:
 		spiel.seefahrt._glocke = 0.1
 	if b == 50:
 		_pruef("Schiffshorn und Glockenboje", _hat("schiffshorn") and _hat("boje"), gehoert)
+
+
+func _verletzt(b: int) -> void:
+	if b == 0:
+		_hin(Vector3(-52.2, 0.2, 20), PI)
+		_arme(false)
+		_einer(3.0)
+	if b == 10:
+		_still()
+		wer.brich("arm_l")
+	if b == 25:
+		_pruef("Knochen bricht: Knacks und Schrei", _hat("knochen") and _hat("stimme") and not _hat("platzen"), gehoert)
+		_still()
+		wer.reiss_ab("unterarm_l", Vector3(2, 2, 0))
+	if b == 40:
+		_pruef("Arm reisst ab", _hat("abriss"), gehoert)
+		_still()
+		wer.platzen(Vector3(-3, 1, 0), 0.8)
+	if b == 89:
+		_pruef("zerplatzt, Fetzen klatschen auf", _hat("platzen") and _hat("fetzen"), gehoert)
+
+
+func _knall(b: int) -> void:
+	if b == 0:
+		_still()
+		var w: Node3D = spiel.wracks.loese(spiel.verkehr.autos[0])
+		w.global_position = Vector3(-61, 0.8, 10)
+		w.wecke(Vector3.ZERO)
+		w.bild.wert = 1.0
+	if b == 30:
+		_pruef("Auto faengt Feuer und brennt hoerbar", _hat("zuendet") and spiel.explosion._ton.playing and not _hat("explosion"), gehoert)
+	if b == 419:
+		_pruef("Explosion", _hat("explosion"), gehoert)

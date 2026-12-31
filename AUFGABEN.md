@@ -62,8 +62,8 @@ Fertig und im Spiel.
   - [x] A. („Perfekt“) Figur muskulös, ein bisschen wie Hulk, Hautfarbe wie jetzt, nicht ganz so riesig: `tools/figur/muskeln.gd` → `modelle/figuren/ich_netz.res` (`KRAFT=` macht mehr oder weniger), Größe und Schultern in `figuren/ich.gd`. Guter Stand: `97caa11`.
   - [x] B. Boden nimmt sichtbar Schaden beim Sprung aus großer Höhe (ab etwa 6 m), die Hauswand beim Sprung oder Ziehen dagegen (`kern/schaden.gd`). Fenster in der Nähe bekommen schon Risse. Nebenbei: Landungen auf der Straße wurden nie erkannt (kein Landeton), jetzt schon. („Es ist perfekt“) Guter Stand: `2919f3b`.
   - [x] C. Glasscheiben: Risse, Löcher und Scherben an allen Fenstern (Läden, Hochhäuser, Altstadt, Wohnhäuser), wenn Kisten, Bälle, Menschen, Autos, Faust oder Greifarm treffen (`schaden.wurf()`), je fester, desto größer. Eigene Töne `glas_sprung`, `glas_bruch`. Wartet auf Test. Stand davor: `2919f3b`.
-  - [ ] D. Menschen haben begrenzt Leben und können sterben.
-  - [ ] E. Knochenbrüche: gegen etwas geworfen humpeln sie oder halten sich den Arm.
+  - [x] D. (siehe Inselplan 5) Menschen haben begrenzt Leben und können sterben.
+  - [x] E. (siehe Inselplan 5) Knochenbrüche: gegen etwas geworfen humpeln sie oder halten sich den Arm.
   - [ ] F. Autos: Fahrer sitzt drin, Scheiben durchsichtig, innen Sitze und Lenkrad.
 - **Seine neue Reihenfolge (31.12., ersetzt „keine neuen Viertel“), immer eins, dann melden:**
   - [x] 1. Armenviertel am Hügel (Süden, wie Plattenbau in Osteuropa und Medinghoven): 10 Grundstücke in `stadt/siedlung.gd`, vermüllt, Leute hocken, kauern, trinken, rauchen, liegen herum, Feuertonnen (danach gleich Bunker gewünscht, keine Kritik; auf seinem Bild 59 Bilder/s). Kritik davor: **keine Kopfbedeckungen** (Kappen, Kapuzen, Mützen, Tücher), sind raus. Stand davor: `aa453c2`.
@@ -85,11 +85,11 @@ Fertig und im Spiel.
     - Strand und Übergang ins Meer passen jeweils zur Gegend dahinter (Armenviertel, Reichenviertel, Altstadt, Stadt, Wohnviertel).
     - Ab und zu fährt draußen ein Schiff vorbei oder Ähnliches. Es darf nie so aussehen, als wäre die Karte dort zu Ende. Es soll seriös (echt) wirken.
     - Neues bekommt gleich eigene Töne.
-  - [ ] 5. Menschen bekommen Leben (können sterben), Autos explodieren bei zu viel Schaden.
+  - [x] 5. Menschen bekommen Leben (können sterben), Autos explodieren bei zu viel Schaden. Sein Zusatz: „mehr Gore“, Knochenbrüche, Körper können platzen, echte Reaktionen. Gebaut: Leben, Brüche (halten sich den Arm, humpeln, kriechen), schlaffe Tote, abgerissene Teile, Zerplatzen, brennende und explodierende Autos mit Kettenreaktion, 7 neue Töne. Wartet auf Test. Stand davor: `ee947a0`.
   - [ ] 6. Gebäude begehbar, Viertel für Viertel, zuerst das Armenviertel.
   - [ ] 7. Neue Outfits.
   - [ ] 8. Seinen Bunker ausbauen, Feinarbeit, alles perfekt machen. Wie, besprechen wir, wenn es so weit ist.
-  - Noch aus älteren Listen offen: Knochenbrüche (E), Fahrer und Innenraum in Autos (F), Missionen, Knopf „Probe“ ausbauen.
+  - Noch aus älteren Listen offen: Fahrer und Innenraum in Autos (F), Missionen, Knopf „Probe“ ausbauen.
 - Gemerkt für später (31.12.): in Läden und Gebäude hineingehen, Unterschlupf, andere Outfits.
 - Offen, sehr selten (etwa 1 von 6 Härtetests in der Altstadt): beim Klettern um eine Ecke springt die Figur 3–4 m weit.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
@@ -122,6 +122,7 @@ Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts �
 - Aufgabe 10: Trefferklänge aus Fighting-Underground und Medieval-Underground (dort Lizenzen prüfen).
 - `ae73f7c`: Armenviertel (keine Kritik), Stand vor dem Bunker
 - `092b400`: Bunker, Aufzug und Greifen („Perfekt“), Stand vor dem Reichenviertel
+- `ee947a0`: Kaskade und Insel (danach weiter, keine Kritik), Stand vor den Verletzungen
 - `21248e3`: Reichenviertel (keine Kritik), Stand vor den Hügeln bis zum Meer
 - `82fc257`: Hügel bis zum Meer (keine Kritik), Stand vor dem Koloss
 - `af95710`: Koloss und Balkone (danach „weiter mit dem Reichenviertel“, keine Kritik), Stand vor Kaskade und Insel

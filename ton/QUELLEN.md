@@ -9,6 +9,7 @@ Alles ist frei nutzbar (CC0 oder gemeinfrei).
 | `brandung_sanft`, `brandung_rau`, `steg`, `wassertreppe` | npm-Paket `game-sound-effects` 0.2.6, dort von OpenGameArt und Kenney (CC0) |
 | `boje`, `casino` | npm-Paket `game-sound-effects` 0.2.6, dort von Kenney (CC0) |
 | `schiffshorn`, `klavier` (eigene Melodie) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
+| `knochen`, `platzen`, `fetzen`, `abriss`, `explosion`, `zuendet`, `autobrand` | npm-Paket `game-sound-effects` 0.2.6 (Kenney, OpenGameArt; CC0), gemischt mit `tools/ton/echt.py` |
 | `heizwerk`, `bruzzeln`, `tropfen` (Koloss) | npm-Paket `game-sound-effects` 0.2.6, dort von Freesound (CC0) |
 | `beat` (Koloss) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
 | `motor_sport` | aus `motor.wav` (Wikimedia „Rover-v8-rr79“, gemeinfrei) |

@@ -14,6 +14,8 @@ extends Node
 ## schiffshorn = Schiff weit draussen, boje = Glockenboje (kern/seefahrt.gd, ab und zu).
 ## Kaskade (pools.gd, im Kreis): wassertreppe, casino = Chips und Karten am Eingang, klavier = Bar auf der Dachterrasse.
 ## Koloss (auch kern/pools.gd, alle im Kreis): beat = Musik aus Fenstern, heizwerk = Brummen, bruzzeln = Dönerbude, tropfen = Durchgaenge.
+## Verletzungen: knochen = Bruch, abriss = Koerperteil ab, platzen = Koerper zerplatzt, fetzen = Stuecke klatschen auf.
+## Autos: zuendet = faengt Feuer, autobrand = brennt (im Kreis), explosion = fliegt in die Luft (kern/explosion.gd).
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const SCHRITT := 1.45            # Meter je Schritt
@@ -21,7 +23,8 @@ const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_s
 	"sprung": 3, "landung": 3, "wusch": 3, "pranke": 3, "koerper": 3, "beule": 3, "crash": 3, "glas_mittel": 3, "glas_sprung": 3, "glas_bruch": 3, "hupe": 1,
 	"scherben": 3, "boden_krach": 3, "wand_krach": 3, "ball": 3, "federn": 2,
 	"bellen": 3, "ruelps": 3, "schluck": 2, "feuerzeug": 2,
-	"schloss": 2, "tor_auf": 1, "tor_zu": 1, "aufzug_halt": 1, "vogel": 3, "moewe": 3, "schiffshorn": 2, "boje": 2}
+	"schloss": 2, "tor_auf": 1, "tor_zu": 1, "aufzug_halt": 1, "vogel": 3, "moewe": 3, "schiffshorn": 2, "boje": 2,
+	"knochen": 3, "platzen": 3, "fetzen": 3, "abriss": 2, "zuendet": 1, "explosion": 3}
 
 # Sprecher -> [Schreie, kurze Laute]
 const SPRECHER := {

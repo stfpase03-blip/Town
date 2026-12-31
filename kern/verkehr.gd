@@ -451,7 +451,7 @@ func _denke(e: Dictionary, dt: float) -> void:
 	# --- Menschen und ich
 	var mensch := 60.0
 	for m in welt.menschen.liste:
-		if m.gehalten or ueber_strasse(m.position) > 1.4 or not m.visible:
+		if m.gehalten or ueber_strasse(m.position) > 1.4 or not m.visible or m.was == "tot":
 			continue
 		var f := _im_weg(e, m.position, m.v if m.was == "fliegt" else m.laufweg() * (1.4 if e.v < 3.0 else 1.0) / 0.6)
 		mensch = minf(mensch, f)
@@ -674,7 +674,12 @@ func um_mich() -> void:
 				welt.kamera.stoss(0.15)
 		if e.v > 3.0 and (_nr + nr) % 3 == 0:
 			for m in welt.menschen.liste:
-				if absf(m.position.y - e.ort.y) < 1.0 and m.steht() and absf(m.position.x - e.ort.x) + absf(m.position.z - e.ort.z) < 4.5 and _beruehrt(e, m.position, 0.3):
+				if absf(m.position.y - e.ort.y) < 1.0 and (m.steht() or m.unten() and m._hieb_t <= 0.0) and absf(m.position.x - e.ort.x) + absf(m.position.z - e.ort.z) < 4.5 and _beruehrt(e, m.position, 0.3):
+					if m.unten():             # ueberrollt
+						m.schlag(e.h * e.v * 0.35 + Vector3.UP * 1.5, true, clampf(e.v / 14.0, 0.3, 0.9))
+						m._hieb_t = 1.2
+						welt.menschen.ton("koerper", e.ort, -8.0)
+						continue
 					m.schlag(e.h * e.v * 0.8 + Vector3.UP * 3.0, true, clampf(e.v / 12.0, 0.2, 1.0))
 					e.v *= 0.4
 					welt.menschen.ton("beule", e.ort, -7.0)

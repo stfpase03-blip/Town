@@ -9,6 +9,7 @@ uniform vec3 hemd : source_color = vec3(0.3, 0.5, 0.7);
 uniform vec3 hose : source_color = vec3(0.2, 0.25, 0.4);
 uniform vec3 schuhe : source_color = vec3(0.2, 0.15, 0.1);
 uniform float kurz = 1.0;
+uniform float russ = 0.0;       // verbrannt (Explosion)
 uniform float blut = 0.0;       // 0 sauber .. 1 schwer verletzt
 
 varying vec4 teil;
@@ -40,5 +41,11 @@ void fragment() {
 		float b = smoothstep(ab, ab + 0.035, f);
 		ALBEDO = mix(ALBEDO, vec3(0.2, 0.006, 0.008), b * 0.92);
 		ROUGHNESS = mix(ROUGHNESS, 0.4, b);
+	}
+	if (russ > 0.01) {
+		float f = texture(rauschen, UV * 0.8 + 0.2).r * 0.6 + texture(rauschen, UV * 2.7).r * 0.4;
+		float b = smoothstep(1.0 - russ, 1.25 - russ, f);
+		ALBEDO = mix(ALBEDO, vec3(0.012, 0.01, 0.009), b * 0.93);
+		ROUGHNESS = mix(ROUGHNESS, 0.95, b);
 	}
 }

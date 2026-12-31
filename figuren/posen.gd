@@ -672,13 +672,36 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 	var stuetzt_boden := {"fall": -0.72, "kopf": -0.5, "al": [Vector3(0.25, -1, 0.1), Vector3(0.0, -1, 0.2)], "ar": [Vector3(-0.25, -1, 0.1), Vector3(0.0, -1, 0.2)],
 		"bl": [Vector3(0.1, -1, 0.5), Vector3(0, -0.2, -1)], "br": [Vector3(-0.1, -1, 0.35), Vector3(0, -0.3, -1)]}
 	lib.add_animation("aufstehen_bauch", b.animation([[0.0, liegt_vor], [0.55, stuetzt_boden], [1.05, kniet], [1.55, hocke], [2.1, steh]]))
-	var hink_a := {"neig": 0.2, "kopf": 0.1, "dreh": 0.1, "tief": 0.04, "al": [Vector3(0.2, -1, 0.1), Vector3(0, -1, 0.2)], "ar": [Vector3(-0.25, -0.8, 0.2), Vector3(0.5, -0.3, 0.5)],
-		"bl": [Vector3(0.05, -1, 0.35), Vector3(0, -1, -0.1)], "br": [Vector3(-0.08, -1, -0.2), Vector3(-0.0, -1, -0.45)]}
-	var hink_b := {"neig": 0.14, "dreh": -0.08, "al": [Vector3(0.2, -1, -0.15), Vector3(0, -1, 0.1)], "ar": [Vector3(-0.25, -0.8, 0.2), Vector3(0.5, -0.3, 0.5)],
-		"bl": [Vector3(0.05, -1, -0.2), Vector3(0, -1, -0.3)], "br": [Vector3(-0.05, -1, 0.12), Vector3(0.0, -1, -0.2)]}
+	b.genau = true
+	var hink_a := {"neig": 0.22, "kopf": 0.06, "dreh": 0.1, "tief": 0.05, "al": [Vector3(0.3, -0.92, 0.1), Vector3(0.1, -0.9, 0.35)], "ar": [Vector3(-0.22, -0.93, 0.18), Vector3(0.12, -0.9, 0.32)],
+		"bl": [Vector3(0.05, -1, 0.36), Vector3(0, -1, -0.06)], "br": [Vector3(-0.08, -1, -0.16), Vector3(-0.02, -1, -0.5)]}
+	var hink_b := {"neig": 0.32, "kopf": -0.04, "dreh": -0.08, "tief": 0.02, "al": [Vector3(0.45, -0.85, -0.12), Vector3(0.2, -0.95, 0.2)], "ar": [Vector3(-0.22, -0.92, 0.26), Vector3(0.12, -0.9, 0.4)],
+		"bl": [Vector3(0.05, -1, -0.2), Vector3(0, -1, -0.32)], "br": [Vector3(-0.05, -1, 0.14), Vector3(0.0, -1, -0.14)]}
 	var hinken := b.animation([[0.0, hink_a], [0.45, hink_b], [0.95, hink_a]])
 	hinken.loop_mode = Animation.LOOP_LINEAR
 	lib.add_animation("hinken", hinken)
+	# dasselbe mit dem linken Bein
+	var anders := func(h: Dictionary) -> Dictionary:
+		var d := {}
+		for k: String in h:
+			var w: Variant = h[k]
+			if k.length() == 2 and k[1] in ["l", "r"]:
+				d[k[0] + ("r" if k[1] == "l" else "l")] = w.map(func(q): return q * Vector3(-1, 1, 1))
+			else:
+				d[k] = -w if k == "dreh" else w
+		return d
+	var hinken_l := b.animation([[0.0, anders.call(hink_a)], [0.45, anders.call(hink_b)], [0.95, anders.call(hink_a)]])
+	hinken_l.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("hinken_l", hinken_l)
+	b.genau = false
+	# Schwerverletzte ziehen sich mit den Armen ueber den Boden
+	var kr_a := {"fall": -1.0, "neig": -0.3, "kopf": -0.45, "al": [Vector3(0.45, 0.85, 0.35), Vector3(-0.1, 0.95, 0.35)], "ar": [Vector3(-0.85, -0.1, 0.35), Vector3(-0.1, 0.9, 0.5)],
+		"bl": [Vector3(0.12, -1, 0.0), Vector3(0.05, -1, 0.0)], "br": [Vector3(-0.35, -0.9, 0.05), Vector3(0.0, -1, 0.0)]}
+	var kr_b := anders.call(kr_a) as Dictionary
+	kr_b.merge({"bl": [Vector3(0.18, -1, 0.0), Vector3(0.02, -1, 0.0)], "br": [Vector3(-0.15, -1, 0.0), Vector3(0.0, -1, 0.0)], "dreh": 0.12}, true)
+	var kriechen := b.animation([[0.0, kr_a], [0.9, kr_b], [1.8, kr_a]])
+	kriechen.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("kriechen", kriechen)
 	# gepackt oder in der Luft: mit Armen und Beinen zappeln
 	var z1 := {"neig": 0.25, "kopf": -0.3, "al": [Vector3(0.9, 0.35, 0.3), Vector3(0.4, 0.7, 0.5)], "ar": [Vector3(-0.8, -0.2, 0.5), Vector3(-0.5, 0.4, 0.8)],
 		"bl": [Vector3(0.15, -0.7, 0.7), Vector3(0.05, -0.8, -0.6)], "br": [Vector3(-0.15, -1, -0.35), Vector3(0.0, -0.7, -0.7)]}

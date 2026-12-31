@@ -8,6 +8,7 @@ const Figur := preload("res://figuren/figur.gd")
 
 const HOECHSTENS := 40
 const WEIT := 72.0              # bis hier werden sie hingestellt
+const LEICHEN := 9              # mehr Tote liegen nie herum
 const WEG := 95.0               # ab hier woanders neu
 # Kleidung je Viertel: [Oberteile, Hosen]
 const KLEIDER := {
@@ -26,6 +27,7 @@ var soll := 0
 var regeln := true              # darf kern/regler.gd die Zahl aendern?
 var _nr := 0
 var _neu_t := 0.0
+var _leichen_t := 0.0
 var _paar := {}                 # der zweite eines Gespraechs: {ort, blick, punkt}
 
 
@@ -77,6 +79,10 @@ func _process(delta: float) -> void:
 			fern.queue_free()
 	var kam: Vector3 = welt.kamera.global_position
 	var ich: Vector3 = welt.spieler.global_position
+	_leichen_t -= delta
+	if _leichen_t <= 0.0:
+		_leichen_t = 1.0
+		_leichen(ich)
 	for i in liste.size():
 		var m: Node3D = liste[i]
 		m.weit = m.position.distance_to(kam)
@@ -89,8 +95,33 @@ func _process(delta: float) -> void:
 				m.versteckt += 1
 			else:
 				m.versteckt = 0
-			if not m.gehalten and (d > WEG or m.versteckt > 20):
+			if m.was == "weg":
+				if m._t > 5.0:
+					m._t = 0.0
+					_stelle(m, false)
+			elif not m.gehalten and (d > WEG or m.versteckt > (90 if m.was == "tot" else 20)):
 				_stelle(m, false)
+
+
+## Tote liegen lange da. Zu viele, oder lange nicht gesehen: dann kommt woanders jemand Neues.
+## Wer lebt und einen sieht, erschrickt.
+func _leichen(ich: Vector3) -> void:
+	var tote: Array = liste.filter(func(m): return m.was == "tot" and not m.gehalten)
+	var weg: Node3D = null
+	for t in tote:
+		if (tote.size() > LEICHEN or t._t > 70.0) and t.position.distance_to(ich) > 14.0 and not _sichtbar(t.position) and (weg == null or t._t > weg._t):
+			weg = t
+		if t.weit > 50.0:
+			continue
+		for m in liste:
+			if m.was in ["geht", "staunt"] and m._neugier <= 0.0 and m.position.distance_squared_to(t.position) < 49.0 and randf() < 0.5:
+				m.staunen(randf_range(1.2, 2.5))
+				m.angst = randf_range(5.0, 9.0)      # erst starren, dann rennen
+				if randf() < 0.4:
+					m._ruf_in = randf_range(0.3, 1.2)
+				break
+	if weg:
+		_stelle(weg, false)
 
 
 # ---------------------------------------------------------------- Hinstellen
@@ -223,9 +254,12 @@ func schreck(ort: Vector3, nah := 13.0) -> void:
 ## Etwas fliegt durch p: wer dort steht, wird umgerissen.
 func treffe(wer: Node3D, p: Vector3, weite: float, v: Vector3) -> void:
 	for m in liste:
-		if m == wer or m.gehalten or m.was in ["fliegt", "schwimmt"]:
+		if m == wer or m.gehalten or m.was in ["fliegt", "schwimmt", "weg"] or m.was == "tot" and m._hieb_t > 0.0:
 			continue
 		if m.mitte().distance_squared_to(p) < weite * weite and strahl(p, m.mitte(), 1).is_empty():
+			if v.length() > 13.0 and wer.is_in_group("auto") and randf() < 0.65:
+				m.platzen(v * 0.45, clampf(v.length() / 25.0, 0.4, 1.0))      # ein ganzes Auto
+				continue
 			m.schlag(Vector3(v.x, 0, v.z).limit_length(14.0) * 0.55 + Vector3.UP * 3.5, true, clampf(v.length() / 20.0, 0.3, 1.0))
 			ton("koerper", p, -7.0)
 
@@ -235,7 +269,7 @@ func ziel(p: Vector3, vor: Vector3, weit: float, winkel: float) -> Node3D:
 	var best: Node3D = null
 	var wert := 1e9
 	for m in liste:
-		if m.gehalten or m.was == "schwimmt":
+		if m.gehalten or m.was in ["schwimmt", "weg"]:
 			continue
 		var w: Vector3 = m.mitte() - p
 		var l := w.length()
@@ -264,7 +298,7 @@ func um_mich(delta: float) -> void:
 	var voraus := 1.2 + tempo * 0.36
 	for m in liste:
 		var w: Vector3 = m.position - p
-		if absf(w.x) > 9.0 or absf(w.z) > 9.0 or absf(w.y) > 3.0 or m.gehalten:
+		if absf(w.x) > 9.0 or absf(w.z) > 9.0 or absf(w.y) > 3.0 or m.gehalten or not m.visible:
 			continue
 		var hoehe := w.y
 		w.y = 0.0
@@ -277,7 +311,7 @@ func um_mich(delta: float) -> void:
 			continue
 		# von oben auf jemanden gesprungen
 		if l < 0.62 and sp.velocity.y < -3.0 and not sp.am_boden and hoehe < -0.4 and hoehe > -2.1:
-			m.umwerfen()
+			m.umwerfen(-sp.velocity.y)
 			ton("koerper", m.mitte(), -5.0)
 			sp.velocity.y = 6.0
 			continue

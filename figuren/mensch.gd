@@ -5,6 +5,9 @@ extends Node3D
 const Plan := preload("res://stadt/plan.gd")
 const Figur := preload("res://figuren/figur.gd")
 const Zubehoer := preload("res://figuren/zubehoer.gd")
+const Schlaff := preload("res://figuren/schlaff.gd")
+const Bruch := preload("res://figuren/bruch.gd")
+const Fetzen := preload("res://kern/fetzen.gd")
 const MITTE := 0.92              # Koerpermitte ueber den Fuessen
 const SCHWERE := 20.0
 const FEST := 1 | 8 | 16 | 64
@@ -13,7 +16,7 @@ var welt: Node3D
 var leute: Node3D                # figuren/menschen.gd
 var wege: Resource
 var figur: Node3D
-var was := "geht"                # geht, platz, staunt, duckt, taumelt, fliegt, liegt, steht_auf, flieht, gehalten, schwimmt, gestrandet
+var was := "geht"                # geht, platz, staunt, duckt, taumelt, fliegt, liegt, steht_auf, flieht, gehalten, schwimmt, gestrandet, kriecht, tot, weg (zerplatzt)
 var v := Vector3.ZERO            # im Flug
 var platz := -1                  # besetzter Platz im Wegenetz
 var gehalten := false
@@ -57,6 +60,18 @@ var _schatten := true
 var torkelt := false             # betrunken: schwankt und geht Schlangenlinien
 var _hand := ""                  # was er gerade in der Hand hat
 var reich := false               # aus dem Reichenviertel: Schmuck, Sonnenbrille, Handtasche
+# --- Verletzungen
+var leben := 1.0                 # 0 = tot
+var brueche := {}                # gebrochen: arm_l, arm_r, bein_l, bein_r
+var ab := {}                     # abgerissen: kopf, unterarm_l/_r, unterbein_l/_r
+var schlaff: RefCounted          # figuren/schlaff.gd, nur bei Toten
+var _bruch: SkeletonModifier3D
+var _sk: Skeleton3D
+var _beschaedigt := false        # Figur muss vor dem naechsten Einsatz geflickt werden
+var _verblutet := INF            # so lange lebt er noch
+var _leiche := 0.0               # was der Tote schon abbekommen hat
+var _lachen := 0
+var _hieb_t := 0.0
 var _laut_in := 0.0              # bis zum naechsten Ruelpser, Schluck, Feuerzeug
 
 
@@ -83,12 +98,12 @@ func baue(s: Dictionary) -> void:
 
 
 func mitte() -> Vector3:
-	return global_position + Vector3.UP * (0.3 if unten() else 0.6 if tief() else MITTE)
+	return global_position + Vector3.UP * (0.3 if unten() and not gehalten else 0.6 if tief() else MITTE)
 
 
 ## Liegt er am Boden (hingefallen oder dort eingeschlafen)?
 func unten() -> bool:
-	return was == "liegt" or was == "platz" and _ort_art() in ["liegen", "sonnen"]
+	return was in ["liegt", "kriecht", "tot"] or was == "platz" and _ort_art() in ["liegen", "sonnen"]
 
 
 ## Hockt, kauert, liegt oder haengt vornueber: bekommt wenig mit
@@ -240,6 +255,13 @@ func _frisch() -> void:
 	_achse.rotation = Vector3.ZERO
 	figur.rotation = Vector3.ZERO
 	_laut_in = randf_range(3.0, 25.0)
+	visible = true
+	leben = 1.0
+	_verblutet = INF
+	_leiche = 0.0
+	_lachen = 0
+	if _beschaedigt:
+		_flicke()
 
 
 func verlasse_platz() -> void:
@@ -248,6 +270,27 @@ func verlasse_platz() -> void:
 		_ziel = wege.platz_punkt[platz]
 		_auf = position + Vector3(sin(rotation.y), 0, cos(rotation.y)) * 0.9 if wege.platz_art[platz] == 0 else Vector3.INF
 		platz = -1
+
+
+## Wieder ein heiler Mensch (jemand Neues mit derselben Figur).
+func _flicke() -> void:
+	_beschaedigt = false
+	brueche.clear()
+	ab.clear()
+	schlaff = null
+	if _bruch:
+		_bruch.active = false
+		_bruch.haelt = true
+	skelett().reset_bone_poses()
+	_weg_damit("Zub_Stumpf")
+	figur.koerper.set_shader_parameter("russ", 0.0)
+	figur.jetzt = ""
+
+
+func skelett() -> Skeleton3D:
+	if _sk == null:
+		_sk = figur.find_children("*", "Skeleton3D", true, false)[0]
+	return _sk
 
 
 ## Wer sass, geht zuerst nach vorn von der Bank weg, nicht durch die Lehne.
@@ -262,12 +305,26 @@ func _steh_auf() -> void:
 func _geh_los() -> void:
 	was = "geht"
 	_tempo = _gang
-	figur.geh(_tempo)
+	_gangart()
 	if _ziel < 0:
 		_heim()
 	else:
 		_ziel_ort = _neben(_ziel)
 	_steh_auf()
+
+
+## Gehen oder rennen; mit gebrochenem Bein nur humpeln.
+func _gangart() -> void:
+	_tempo *= 0.55 + 0.45 * leben
+	var links := brueche.has("bein_l")
+	if links or brueche.has("bein_r"):
+		_tempo = minf(_tempo, 1.35 if angst > 0.0 else 0.7)
+		figur._zusatz()
+		figur.spiele("x/hinken_l" if links else "x/hinken", _tempo / 0.75)
+	else:
+		figur.geh(_tempo)
+	if _bruch:
+		_bruch.aufrecht = true
 
 
 ## Schreien ("schrei") oder kurz aufstoehnen ("au"), mit der eigenen Stimme. Ein Schrei geht vor.
@@ -296,9 +353,12 @@ func schritt(delta: float, nr: int) -> void:
 				_ruf_in = randf_range(1.8, 4.0)
 			elif steht():
 				ruf("schrei" if randf() < 0.5 else "au", -13.0)
+	_hieb_t -= delta
+	if was == "weg":
+		return
 	# weit weg: seltener rechnen
 	_dt += delta
-	var takt := 1 if weit < 25.0 or was == "fliegt" else (2 if weit < 45.0 else 4)
+	var takt := 1 if weit < 25.0 or was in ["fliegt", "tot"] else (2 if weit < 45.0 else 4)
 	if nr % takt != 0:
 		return
 	var dt := _dt
@@ -333,8 +393,15 @@ func schritt(delta: float, nr: int) -> void:
 				_weiter()
 		"fliegt":
 			_fliege(dt)
+		"kriecht":
+			_kriech(dt)
+		"tot":
+			_tot(dt)
+			return
 		"liegt":
-			if _t > _warte:
+			if _t > _warte and _schwer():
+				_kriech_los()
+			elif _t > _warte:
 				was = "steht_auf"
 				_t = 0.0
 				figur.einmal("aufstehen_bauch" if _bauch else "aufstehen_ruecken", 1.25)
@@ -346,6 +413,16 @@ func schritt(delta: float, nr: int) -> void:
 			_schwimme(dt)
 		"gestrandet":
 			_schau(welt.spieler.global_position, dt)
+	if was in ["tot", "weg"]:
+		return
+	if leben <= 0.0 and not was in ["fliegt", "gehalten", "schwimmt"]:
+		sterben(Vector3.ZERO)
+		return
+	if _verblutet < INF and was != "gehalten":
+		_verblutet -= dt
+		if _verblutet <= 0.0:
+			sterben(Vector3.ZERO)
+			return
 	figur.anim.advance(dt)
 	var nah := weit < 30.0
 	if nah != _schatten:
@@ -356,6 +433,9 @@ func schritt(delta: float, nr: int) -> void:
 
 ## Nach einer Stoerung: wegrennen, weitergehen, oder (kein Weg in der Naehe) stehen bleiben.
 func _weiter() -> void:
+	if _schwer():
+		_kriech_los()
+		return
 	if platz >= 0 and angst <= 0.0:
 		setze_platz(platz)
 		return
@@ -370,7 +450,7 @@ func _weiter() -> void:
 	else:
 		was = "geht"
 		_tempo = _gang
-	figur.geh(_tempo)
+	_gangart()
 	_steh_auf()
 
 
@@ -410,7 +490,7 @@ func _gehe(dt: float) -> void:
 				return
 		if _warte <= 0.0:
 			_zebra = Vector3.INF
-			figur.geh(_tempo)
+			_gangart()
 		return
 	if was == "flieht":
 		angst -= dt
@@ -637,12 +717,23 @@ func ducken() -> void:
 ## Ein Schlag oder Stoss: stolpern, beim dritten Mal (oder wenn es stark ist) umfallen.
 ## wunde 0..1: so stark blutet es.
 func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
-	if was == "gehalten":
+	if was in ["gehalten", "weg"]:
+		return
+	if was == "tot":
+		_leiche_trifft(stoss, wunde)
 		return
 	if wunde > 0.0:
 		_blute(wunde)
+		leben -= wunde * wunde * 0.33 + wunde * 0.09
+		if wunde >= 0.5 and randf() < wunde * 0.5:
+			brich(["arm_l", "arm_r", "arm_l", "arm_r", "bein_l", "bein_r"].pick_random())
 		var kopf := Vector3.UP * (0.25 if unten() else 0.8 if tief() else 1.5 if wunde < 0.4 else 1.15)
 		welt.blut.treffer(global_position + kopf, stoss, wunde)
+	if leben <= 0.0:
+		if wunde >= 0.75 and randf() < 0.4:
+			reiss_ab(["kopf", "unterarm_l", "unterarm_r", "unterbein_l", "unterbein_r"].pick_random(), stoss)
+		sterben(stoss)
+		return
 	angst = maxf(angst, randf_range(9.0, 15.0))
 	verlasse_platz()
 	_treffer = _treffer + 1 if _treffer_t > 0.0 else 1
@@ -667,9 +758,18 @@ func _blute(w: float) -> void:
 		figur.koerper.set_shader_parameter("blut", blut)
 
 
-## Einfach zu Boden (jemand springt auf ihn).
-func umwerfen() -> void:
-	if was in ["gehalten", "fliegt", "schwimmt"]:
+## Zu Boden (jemand springt auf ihn, wucht = Tempo in m/s).
+func umwerfen(wucht := 5.0) -> void:
+	if was in ["gehalten", "fliegt", "schwimmt", "tot", "weg"]:
+		return
+	if wucht > 21.0:
+		platzen(Vector3.DOWN * 3.0, 0.7)
+		return
+	leben -= clampf((wucht - 4.0) / 16.0, 0.05, 1.0) * 0.9
+	if wucht > 9.0:
+		brich(["arm_l", "arm_r", "bein_l", "bein_r"].pick_random())
+	if leben <= 0.0:
+		sterben(Vector3.DOWN * 4.0)
 		return
 	verlasse_platz()
 	angst = randf_range(9.0, 15.0)
@@ -682,19 +782,38 @@ func umwerfen() -> void:
 
 func gepackt() -> void:
 	verlasse_platz()
+	if was == "tot":
+		gehalten = true
+		position = schlaff.p[1] - Vector3.UP * MITTE
+		schlaff.wach = true
+		welt.klang.kurz("fetzen", -14.0, 0.8)
+		return
 	was = "gehalten"
 	gehalten = true
+	if _bruch:
+		_bruch.aufrecht = false
 	ruf("schrei", -7.0)
 	_ruf_in = randf_range(2.0, 3.5)
 	angst = 14.0
 	_achse.rotation = Vector3.ZERO
-	figur.spiele("x/zappelt", 1.15)
+	figur.spiele("x/zappelt", 0.35 + 0.8 * leben)
 
 
 ## Fliegt los (geworfen oder weggeschlagen).
 func werfen(mit: Vector3) -> void:
 	verlasse_platz()
 	gehalten = false
+	if was == "tot":
+		schlaff.halter = Vector3.INF
+		for i in schlaff.v.size():
+			schlaff.v[i] = Vector3.ZERO
+		schlaff.stoss(mit)
+		_lachen = mini(_lachen, 1)
+		return
+	if was == "weg":
+		return
+	if _bruch:
+		_bruch.aufrecht = false
 	_ruf_in = 0.0
 	was = "fliegt"
 	_t = 0.0
@@ -730,9 +849,24 @@ func _fliege(dt: float) -> void:
 		if tempo > 9.0:
 			var s := clampf((tempo - 6.0) / 22.0, 0.15, 1.0)
 			_blute(s)
+			leben -= pow(s, 1.5) * 0.75
+			if tempo > 35.0 or leben < -0.3 and tempo > 22.0:
+				position = h.position + h.normal * 0.3 - Vector3.UP * MITTE
+				welt.schaden.wurf(h.position, h.normal, s)
+				platzen(v.bounce(h.normal) * 0.25, clampf(tempo / 45.0, 0.4, 1.0))
+				return
+			if randf() < s * 1.25:
+				# mit den Beinen voran auf den Boden, sonst eher die Arme
+				var beine: bool = h.normal.y > 0.6 and absf(pitch) < 1.2
+				brich((["bein_l", "bein_r"] if beine or randf() < 0.3 else ["arm_l", "arm_r"]).pick_random())
+				if s > 0.7:
+					brich(["bein_l", "bein_r", "arm_l", "arm_r"].pick_random())
 			if not h.collider.is_in_group("auto"):
 				welt.blut.aufprall(h.position, h.normal, s)
 				welt.schaden.wurf(h.position, h.normal, s)
+		if leben <= 0.0:
+			sterben(v.bounce(h.normal) * 0.3)
+			return
 		if h.collider.is_in_group("auto"):
 			# auf Autos bleibt niemand liegen: seitlich herunter
 			if tempo > 9.0:
@@ -789,8 +923,10 @@ func _lege(ort: Vector3) -> void:
 		ort = h.position
 	was = "liegt"
 	_t = 0.0
-	_bauch = wrapf(_achse.rotation.x, -PI, PI) > 0.0
-	_warte = randf_range(1.4, 3.0)
+	_bauch = wrapf(_achse.rotation.x, -PI, PI) > 0.0 or _schwer()
+	_warte = randf_range(1.4, 3.0) + (1.0 - leben) * 5.0      # wer viel abbekommt, bleibt laenger liegen
+	if _bruch:
+		_bruch.aufrecht = false
 	if blut > 0.25 and not h.is_empty() and (h.collider as CollisionObject3D).collision_layer & 1 and weit < 60.0:
 		welt.blut.fleck(ort + Vector3(sin(rotation.y), 0, cos(rotation.y)) * (0.6 if _bauch else -0.6), h.normal, 0.5 + blut * 0.9, "lache", 2.0 + blut * 3.0)
 	v = Vector3.ZERO
@@ -840,3 +976,255 @@ func _knall(tempo: float) -> void:
 	leute.ton("koerper", mitte(), clampf(-20.0 + tempo * 0.9, -18.0, -3.0))
 	if tempo > 8.0 and _t > 0.6:
 		ruf("au", -8.0)
+
+
+# ---------------------------------------------------------------- Verletzt, tot, zerplatzt
+
+## Kann nicht mehr aufstehen?
+func _schwer() -> bool:
+	return leben < 0.22 or brueche.has("bein_l") and brueche.has("bein_r") or ab.has("unterbein_l") or ab.has("unterbein_r")
+
+
+## Ein Knochen bricht.
+func brich(was_: String) -> void:
+	if brueche.has(was_) or was in ["tot", "weg"]:
+		return
+	brueche[was_] = true
+	_beschaedigt = true
+	if _bruch == null:
+		_bruch = Bruch.new()
+		_bruch.brueche = brueche
+		skelett().add_child(_bruch)
+	_bruch.active = true
+	_bruch.aufrecht = steht()
+	leute.ton("knochen", mitte(), -3.0)
+	if _ruf_t <= 0.0:
+		ruf("schrei", -6.0)
+
+
+## Ein Koerperteil reisst ab: kopf, unterarm_l/_r, unterbein_l/_r
+func reiss_ab(teil: String, stoss: Vector3) -> void:
+	if ab.has(teil) or was == "weg":
+		return
+	welt.fetzen.abgerissen(self, teil, stoss)
+	ab[teil] = true
+	_beschaedigt = true
+	var sk := skelett()
+	var b := sk.find_bone({"kopf": "neck_01", "unterarm_l": "lowerarm_l", "unterarm_r": "lowerarm_r", "unterbein_l": "calf_l", "unterbein_r": "calf_r"}[teil])
+	sk.set_bone_pose_scale(b, Vector3.ONE * 0.001)
+	var halt_ := BoneAttachment3D.new()
+	halt_.name = "Zub_Stumpf"
+	halt_.bone_name = sk.get_bone_name(sk.get_bone_parent(b))
+	sk.add_child(halt_)
+	var mi := MeshInstance3D.new()
+	mi.mesh = Fetzen.stumpf()
+	mi.visibility_range_end = 45.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ort := sk.get_bone_rest(b).origin
+	var dick := 1.25 if teil.begins_with("unterbein") else 1.15 if teil == "kopf" else 0.85
+	mi.transform = Transform3D(Basis(Quaternion(Vector3.UP, ort.normalized())).scaled(Vector3.ONE * dick), ort)
+	halt_.add_child(mi)
+	leute.ton("abriss", mitte(), -3.0)
+	welt.blut.treffer(mitte(), stoss, 1.0)
+	_blute(1.0)
+	if was != "tot":
+		leben = minf(leben - 0.35, 0.2)
+		if teil == "kopf":
+			leben = 0.0
+
+
+## Stirbt: der Koerper wird schlaff und faellt, wie er gerade steht.
+func sterben(stoss: Vector3) -> void:
+	if was in ["tot", "weg"]:
+		return
+	verlasse_platz()
+	nimm("")
+	leben = 0.0
+	was = "tot"
+	_t = 0.0
+	_ruf_in = 0.0
+	_verblutet = INF
+	_warte = 0.0
+	_beschaedigt = true
+	if _bruch:
+		_bruch.active = false
+	if not ab.has("kopf") and randf() < 0.6:
+		ruf("au", -8.0)
+	figur.anim.pause()
+	schlaff = Schlaff.new()
+	# in der Welt gemessen, dann stehen die Knoten wieder gerade
+	schlaff.beginne(welt, skelett(), stoss, _achse.global_basis.x * _dreh)
+	_dreh = 0.0
+	_achse.rotation = Vector3.ZERO
+	schlaff.zeige()
+	leute.schreck(position, 15.0)
+
+
+func _tot(dt: float) -> void:
+	if gehalten:
+		schlaff.halter = position + Vector3.UP * (MITTE + 0.12)
+	elif not schlaff.wach:
+		return
+	elif weit > 95.0:
+		schlaff.wach = false
+		return
+	var h: Dictionary = schlaff.schritt(dt)
+	if not gehalten:
+		position = schlaff.p[0] - Vector3.UP * 0.3
+	if schlaff.nass and _lachen < 9:
+		_lachen = 9
+		welt.wasser.platsch(schlaff.p[0], 9.0)
+		leute.ton("platsch", schlaff.p[0], -8.0)
+	if not h.is_empty() and _hieb_t <= 0.0:
+		_hieb_t = 0.18
+		var tempo: float = h.tempo
+		leute.ton("koerper", h.ort, clampf(-20.0 + tempo * 0.9, -18.0, -3.0))
+		if tempo > 34.0:
+			platzen(-h.n * 2.0, 0.9)
+			return
+		if tempo > 8.0:
+			var s := clampf((tempo - 6.0) / 22.0, 0.15, 1.0)
+			welt.blut.aufprall(h.ort, h.n, s)
+			if h.k == null or not h.k.is_in_group("auto"):
+				welt.schaden.wurf(h.ort, h.n, s)
+			elif tempo > 9.0:
+				welt.wracks.getroffen(h.k, h.ort, -h.n, clampf(tempo / 60.0, 0.0, 0.4))
+			_blute(s)
+			if tempo > 14.0:
+				leute.ton("knochen", h.ort, -8.0)
+			if tempo > 20.0 and randf() < 0.35:
+				reiss_ab(["unterarm_l", "unterarm_r", "unterbein_l", "unterbein_r"].pick_random(), h.n * 5.0)
+	if tempo_im_flug() > 7.0:
+		leute.treffe(self, schlaff.p[1], 0.8, schlaff.v[1])
+	if not gehalten and not schlaff.wach and _lachen < 3:
+		_lachen += 1
+		_lache(1.0)
+
+
+func tempo_im_flug() -> float:
+	return schlaff.v[1].length() if schlaff and not gehalten and _t > 0.4 else 0.0
+
+
+## Blut laeuft unter dem Liegenden heraus.
+func _lache(s: float) -> void:
+	var o: Vector3 = schlaff.p[1] if schlaff else position
+	var h: Dictionary = leute.strahl(o + Vector3.UP * 0.2, o - Vector3.UP * 0.8, 1)
+	if not h.is_empty() and weit < 60.0:
+		welt.blut.fleck(h.position, h.normal, (0.7 + 0.7 * maxf(blut, 0.4)) * s, "lache", 7.0)
+
+
+## Schlaege und Autos treffen einen Toten.
+func _leiche_trifft(stoss: Vector3, wunde: float) -> void:
+	if _hieb_t > 0.0 or gehalten:
+		return
+	_hieb_t = 0.3
+	schlaff.stoss(stoss * 0.8, randi() % 16)
+	if wunde <= 0.0:
+		return
+	_blute(wunde)
+	_leiche += wunde
+	welt.blut.treffer(mitte(), stoss, wunde)
+	if _leiche > 2.7:
+		platzen(stoss * 0.6, 0.6)
+	elif wunde >= 0.75 and randf() < 0.4:
+		reiss_ab(["kopf", "unterarm_l", "unterarm_r", "unterbein_l", "unterbein_r"].pick_random(), stoss)
+
+
+## Der Koerper platzt: nichts bleibt ganz.
+func platzen(stoss: Vector3, kraft: float) -> void:
+	if was == "weg":
+		return
+	if not welt.fetzen.gleich(self, stoss, kraft):
+		sterben(stoss)           # faellt erst, platzt gleich
+		return
+	verlasse_platz()
+	if welt.arme.traegt == self:
+		welt.arme.traegt = null
+	gehalten = false
+	welt.fetzen.koerper(self, stoss, kraft)
+	leute.ton("platzen", mitte(), 0.0)
+	var d: float = mitte().distance_to(welt.kamera.global_position)
+	if d < 14.0:
+		welt.kamera.stoss(0.12 * (1.0 - d / 14.0))
+	was = "weg"
+	_t = 0.0
+	_ruf_in = 0.0
+	leben = 0.0
+	visible = false
+	leute.schreck(position, 18.0)
+
+
+## Eine Explosion in der Naehe. kraft: 1 = mittendrin, 0 = gerade noch zu spueren
+func druckwelle(ort: Vector3, kraft: float) -> void:
+	if was == "weg":
+		return
+	var weg := mitte() - ort
+	weg = (Vector3(weg.x, 0, weg.z).normalized() + Vector3.UP * 0.55).normalized() * (5.0 + kraft * 17.0)
+	if kraft > 0.82 or kraft > 0.6 and randf() < 0.35:
+		platzen(weg, kraft)
+		return
+	if gehalten:
+		return
+	if kraft > 0.25:
+		_beschaedigt = true
+		figur.koerper.set_shader_parameter("russ", clampf(kraft * 1.5, 0.0, 1.0))
+	if was == "tot":
+		schlaff.stoss(weg)
+		return
+	leben -= kraft * 1.25
+	_blute(kraft)
+	if kraft > 0.45:
+		if randf() < 0.6:
+			reiss_ab(["unterarm_l", "unterarm_r", "unterbein_l", "unterbein_r"].pick_random(), weg)
+	if kraft > 0.3:
+		brich(["arm_l", "arm_r", "bein_l", "bein_r"].pick_random())
+	angst = maxf(angst, 14.0)
+	if leben <= 0.0:
+		sterben(weg)
+	elif kraft > 0.12:
+		werfen(weg * 0.8)
+	else:
+		schlag(weg * 0.5)
+
+
+func _kriech_los() -> void:
+	verlasse_platz()
+	was = "kriecht"
+	_t = 0.0
+	_achse.rotation = Vector3.ZERO
+	figur._zusatz()
+	figur.jetzt = "x/kriechen"
+	figur.anim.play("x/kriechen", 0.5)
+	figur.anim.speed_scale = randf_range(0.7, 0.95)
+	_laut_in = randf_range(0.8, 2.0)
+	if _bruch:
+		_bruch.aufrecht = false
+	if (leben < 0.22 or not ab.is_empty()) and _verblutet == INF:
+		_verblutet = randf_range(14.0, 40.0)
+
+
+## Zieht sich mit den Armen weiter, weg von mir, und stoehnt.
+func _kriech(dt: float) -> void:
+	_laut_in -= dt
+	if _laut_in < 0.0:
+		_laut_in = randf_range(2.2, 5.0)
+		ruf("au", -11.0)
+	var fort: Vector3 = position - welt.spieler.global_position
+	rotation.y = lerp_angle(rotation.y, atan2(fort.x, fort.z), minf(1.0, dt * 0.5))
+	var r := Vector3(sin(rotation.y), 0, cos(rotation.y))
+	# zieht ruckweise, im Takt der Arme
+	var weg: float = 0.38 * dt * maxf(0.0, sin(figur.anim.current_animation_position / 1.8 * TAU * 2.0)) * figur.anim.speed_scale
+	if weg <= 0.0:
+		return
+	var kopf := position + Vector3.UP * 0.35
+	if leute.strahl(kopf, kopf + r * 1.25, FEST).is_empty():
+		var h: Dictionary = leute.strahl(position + r * (weg + 0.5) + Vector3.UP * 0.4, position + r * (weg + 0.5) - Vector3.UP * 0.35, 1)
+		if not h.is_empty():
+			position += r * weg
+			position.y = lerpf(position.y, h.position.y, minf(1.0, dt * 4.0))
+	_tropf -= weg
+	if _tropf < 0.0 and weit < 45.0:
+		_tropf = 0.35
+		var o: Dictionary = leute.strahl(position + Vector3.UP * 0.3, position - Vector3.UP * 0.4, 1)
+		if not o.is_empty():
+			welt.blut.fleck(o.position, o.normal, randf_range(0.25, 0.45), "lache" if randf() < 0.5 else "tropfen")

@@ -86,5 +86,5 @@ func _viele(b: int) -> void:
 			spiel.menschen.liste[(b / 10 + i) % spiel.menschen.liste.size()].schlag(Vector3(8, 4, 2), true, 0.9)
 		merk.max = maxf(merk.max, (Time.get_ticks_usec() - t) / 1000.0)
 	if b == 299:
-		_pruef("nie zu viele Flecken", _zahl() <= 90, _zahl())
+		_pruef("nie zu viele Flecken", _zahl() <= spiel.blut.FLECKEN, _zahl())
 		_pruef("fuenf Treffer auf einmal", merk.max < 6.0, "%.1f ms" % merk.max)
