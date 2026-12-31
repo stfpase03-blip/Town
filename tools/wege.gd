@@ -69,7 +69,7 @@ static func _mitte(i: int) -> float:
 
 func _v_strasse(x: float, z: float) -> Variant:
 	var i := roundi(x / Plan.RASTER + 0.5)
-	if z > Plan.HUEGEL_Z - 1.0:
+	if absf(z) > Plan.HUEGEL_Z - 1.0:
 		return i if Plan.drin(_mitte(i), z) else null
 	# links von Spalte i: nicht in der Altstadt selbst
 	return i if Plan.gibt(Vector2i(i, 0)) and Plan.viertel(Vector2i(i, 0)) != "altstadt" else null
@@ -80,7 +80,7 @@ func _h_strasse(z: float) -> Variant:
 
 
 func _hat_h(spalte: int, j: int) -> bool:
-	if j > Plan.HUEGEL_REIHE:
+	if j > Plan.HUEGEL_REIHE or j < -2:
 		return absf(spalte * Plan.RASTER) < Plan.HUEGEL_X
 	var v := Plan.viertel(Vector2i(spalte, clampi(j, -2, 2)))
 	if v == "fluss":
@@ -90,6 +90,15 @@ func _hat_h(spalte: int, j: int) -> bool:
 
 func _strahl(a: Vector3, b: Vector3, maske := FEST) -> Dictionary:
 	return raum.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, maske))
+
+
+func _im_becken(x: float, z: float) -> bool:
+	for p in plaetze:
+		if p[0] == "pool":
+			var t: Transform3D = p[1]
+			if absf(x - t.origin.x) < t.basis.x.length() + 0.8 and absf(z - t.origin.z) < t.basis.z.length() + 0.8:
+				return true
+	return false
 
 
 func _raster() -> void:
@@ -114,6 +123,8 @@ func _raster() -> void:
 		for j in tief:
 			var z := z0 + j + 0.5
 			if not Plan.drin(x, z):
+				continue
+			if z < -Plan.HUEGEL_Z and _im_becken(x, z):
 				continue
 			var am := Plan.hoehe(x, z)
 			var h := _strahl(Vector3(x, am + oben, z), Vector3(x, am - 4.4, z))
@@ -193,7 +204,7 @@ func _netz() -> void:
 	var streifen := 0
 	var seite := Plan.FAHRBAHN * 0.5 + 1.1
 	for i in range(-5, 8):
-		for j in range(-3, 6):
+		for j in range(-5, 6):
 			for e in [-1.0, 1.0]:
 				var laengs: float = e * (Plan.STRASSE * 0.5 + 1.7)     # knapp hinter der Kreuzung
 				var paare := [
@@ -274,7 +285,7 @@ func _netz() -> void:
 	var neu := {}
 	var w := Wege.new()
 	for a in orte.size():
-		if groessen[teil[a]] >= 15:
+		if groessen[teil[a]] >= (100 if orte[a].z < -Plan.HUEGEL_Z else 15):     # im Reichenviertel nicht auf Mauern und Hecken
 			neu[a] = neu.size()
 			w.orte.append(orte[a])
 			w.raum.append(clampf(frei[_kachel(orte[a])] - 0.35, 0.0, 2.2))
@@ -315,6 +326,12 @@ func _plaetze(w: Resource, rng: RandomNumberGenerator) -> void:
 		var t: Transform3D = p[1]
 		if p[0] in ["becken", "trampolin", "glut"]:
 			w.get({"becken": "becken", "trampolin": "trampoline", "glut": "glut"}[p[0]]).append(t.origin)
+			continue
+		if p[0] in ["pool", "brunnen"]:
+			w.get({"pool": "pools", "brunnen": "brunnen"}[p[0]]).append_array([t.origin, Vector3(t.basis.x.length(), 0, t.basis.z.length())])
+			continue
+		if p[0] == "musik":
+			w.musik.append(t.origin)
 			continue
 		var v := t.basis.z
 		# der Boden darunter: manche Moebel stehen 15 cm versetzt

@@ -41,6 +41,24 @@ static func gib(figur: Node3D, art: String, farbe := Color.WHITE) -> void:
 	b.add_child(m)
 
 
+## Am Kopf oder Hals: "brille" (Sonnenbrille), "kette" (Gold)
+static func schmuck(figur: Node3D, art: String) -> void:
+	var sk: Skeleton3D = figur.find_children("*", "Skeleton3D", true, false)[0]
+	var frau: bool = figur._art == "frau"
+	var b := BoneAttachment3D.new()
+	b.name = "Zub_Schmuck_" + art
+	b.bone_name = "Head" if art == "brille" else "spine_03"
+	sk.add_child(b)
+	var m := MeshInstance3D.new()
+	m.mesh = _hole(art, Color.WHITE)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visibility_range_end = 26.0
+	var ort := (Vector3(0, 1.657, 0.083) if frau else Vector3(0, 1.7, 0.09)) if art == "brille" else (Vector3(0, 1.45, -0.01) if frau else Vector3(0, 1.49, -0.005))
+	var gr := 0.9 if art == "brille" else (0.92 if frau else 1.12)
+	m.transform = sk.get_bone_global_rest(sk.find_bone(b.bone_name)).affine_inverse() * Transform3D(Basis.from_scale(Vector3.ONE * gr), ort)
+	b.add_child(m)
+
+
 static func _hole(art: String, farbe: Color) -> ArrayMesh:
 	var name := art + farbe.to_html()
 	if _netze.has(name):
@@ -57,5 +75,39 @@ static func _hole(art: String, farbe: Color) -> ArrayMesh:
 		"kippe":
 			n.rolle(Vector3(0, 0.035, 0.05), 0.0055, 0.0055, 0.075, Color(0.93, 0.92, 0.88), Netz.GLATT, Netz.MATT, 5, Basis(Vector3.RIGHT, 0.9))
 			n.rolle(Vector3(0, 0.08, 0.108), 0.0065, 0.0065, 0.012, Color(1.0, 0.4, 0.1), Netz.GLATT, Netz.LEUCHT, 5, Basis(Vector3.RIGHT, 0.9))
+		"sekt":
+			var glas := Color(0.9, 0.93, 0.95)
+			n.rolle(Vector3(0, -0.09, 0), 0.03, 0.028, 0.006, glas, Netz.GLATT, Netz.LACK, 8)
+			n.rolle(Vector3(0, -0.09, 0), 0.005, 0.005, 0.12, glas, Netz.GLATT, Netz.LACK, 4)
+			n.rolle(Vector3(0, 0.03, 0), 0.012, 0.028, 0.11, Color(0.95, 0.8, 0.42), Netz.GLATT, Netz.LACK, 8)
+			n.rolle(Vector3(0, 0.14, 0), 0.028, 0.029, 0.03, glas, Netz.GLATT, Netz.LACK, 8)
+		"handy":
+			n.kiste(Vector3(0, 0.02, 0), Vector3(0.012, 0.15, 0.075), Color(0.09, 0.09, 0.1), Netz.GLATT, Netz.LACK, 0.0)
+		"tasche":
+			# haengt an den Fingern: z zeigt nach unten
+			var f: Color = Color.html(["#8a1f3a", "#c9a06a", "#17181a", "#e8e0d2"][int(farbe.r * 97.0) % 4])
+			n.kiste(Vector3(0, 0, 0.33), Vector3(0.13, 0.33, 0.24), f, Netz.GLATT, Netz.LACK, 0.03)
+			n.kiste(Vector3(0, 0, 0.225), Vector3(0.135, 0.335, 0.03), f.darkened(0.2), Netz.GLATT, Netz.LACK, 0.0)
+			n.kiste(Vector3(0.07, 0, 0.27), Vector3(0.012, 0.05, 0.04), Color(0.85, 0.66, 0.26), Netz.GLATT, Netz.METALL, 0.0)
+			n.schlauch([Vector3(0, -0.1, 0.22), Vector3(0, -0.07, 0.04), Vector3(0, 0, -0.01), Vector3(0, 0.07, 0.04), Vector3(0, 0.1, 0.22)], 0.009, f.darkened(0.25), Netz.LACK, 5)
+		"tueten":
+			for i in 2:
+				var x := -0.05 + i * 0.11
+				var f: Color = [Color(0.96, 0.95, 0.92), Color(0.12, 0.12, 0.13)][i]
+				n.kiste(Vector3(x, 0.03 * i, 0.36), Vector3(0.09, 0.28, 0.34), f, Netz.GLATT, Netz.MATT, 0.0)
+				n.kiste(Vector3(x, 0.03 * i, 0.36), Vector3(0.094, 0.1, 0.06), Color(0.85, 0.66, 0.26), Netz.GLATT, Netz.METALL, 0.0)
+				n.schlauch([Vector3(x, -0.06, 0.2), Vector3(0, 0, 0.0), Vector3(x, 0.08, 0.2)], 0.005, f.darkened(0.3), Netz.MATT, 4)
+		"brille":
+			for s in [-1.0, 1.0]:
+				n.kiste(Vector3(s * 0.034, -0.002, 0.012), Vector3(0.052, 0.036, 0.008), Color(0.05, 0.05, 0.06), Netz.GLATT, Netz.LACK, 0.0, s * 0.18)
+				n.kiste(Vector3(s * 0.069, 0.008, -0.035), Vector3(0.006, 0.008, 0.09), Color(0.85, 0.66, 0.26), Netz.GLATT, Netz.METALL, 0.0, s * 0.05)
+			n.kiste(Vector3(0, 0.008, 0.016), Vector3(0.024, 0.007, 0.007), Color(0.85, 0.66, 0.26), Netz.GLATT, Netz.METALL, 0.0)
+		"kette":
+			var p := []
+			for i in 13:
+				var w := TAU * i / 12.0
+				p.append(Vector3(sin(w) * 0.088, cos(w) * -0.045, cos(w) * 0.098 + 0.012))
+			n.schlauch(p, 0.0085, Color(0.95, 0.74, 0.25), Netz.METALL, 5)
+			n.kugel(Vector3(0, -0.062, 0.118), Vector3(0.02, 0.024, 0.012), Color(0.95, 0.74, 0.25), Netz.GLATT, Netz.METALL, 7, 5)
 	_netze[name] = n.netz(Material_.welt)
 	return _netze[name]

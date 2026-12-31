@@ -6,6 +6,7 @@ const Plan := preload("res://stadt/plan.gd")
 const Netz := preload("res://bau/netz.gd")
 const Baum := preload("res://stadt/baum.gd")
 const Fluss := preload("res://stadt/fluss.gd")
+const Schrift := preload("res://bau/schrift.gd")
 
 
 static func baue(n: RefCounted) -> void:
@@ -35,8 +36,8 @@ static func baue(n: RefCounted) -> void:
 		if g.x > g.z:
 			# am Wasser offen: dort nur Bojen
 			var stuecke := Plan.land(a.x, b.x)
-			if p.z > 0.0:            # im Sueden steigt hier der Huegel an
-				stuecke = [[a.x, -Plan.HUEGEL_X], [Plan.HUEGEL_X, stuecke[0][1]]] + stuecke.slice(1)
+			# in der Mitte steigt hier der Huegel an
+			stuecke = [[a.x, -Plan.HUEGEL_X], [Plan.HUEGEL_X, stuecke[0][1]]] + stuecke.slice(1)
 			for t in stuecke:
 				n.kiste(Vector3((t[0] + t[1]) * 0.5, 0.5, p.z), Vector3(t[1] - t[0], 1.0, 0.6), Color(0.7, 0.69, 0.65), Netz.BETON, Netz.MATT, 0.0)
 			var bx := Plan.fluss_x() + Plan.KAI_W + 3.0
@@ -51,12 +52,13 @@ static func baue(n: RefCounted) -> void:
 				bz += 12.0
 		else:
 			n.kiste(p + Vector3(0, 0.5, 0), g, Color(0.7, 0.69, 0.65), Netz.BETON, Netz.MATT, 0.0)
-		if g.x > g.z and p.z > 0.0:
+		if g.x > g.z:
 			for t in [[a.x, -Plan.HUEGEL_X], [Plan.HUEGEL_X, b.x]]:
 				n.fest_kiste(Vector3((t[0] + t[1]) * 0.5, 295, p.z), Vector3(t[1] - t[0], 610, g.z))
 		else:
 			n.fest_kiste(p + Vector3(0, 295, 0), Vector3(g.x, 610, g.z))
-	_huegel(n)
+	_huegel(n, 1.0)
+	_huegel(n, -1.0)
 	# hinter der Sperre: Haeuschen und Baeume, damit nichts leer ist
 	var g := RandomNumberGenerator.new()
 	g.seed = 7
@@ -67,7 +69,7 @@ static func baue(n: RefCounted) -> void:
 		var d := 0.0
 		while d < umfang:
 			var p := _am_rand(aussen, d)
-			if p.y > 0.0 and absf(p.x) < Plan.HUEGEL_X + 90.0 or Plan.im_nassen(p.x, 9.0) or p.x > Plan.meer_x() - 18.0:
+			if absf(p.y - mi.y) > r.size.y * 0.5 and absf(p.x) < Plan.HUEGEL_X + 90.0 or Plan.im_nassen(p.x, 9.0) or p.x > Plan.meer_x() - 18.0:
 				d += 12.0
 				continue
 			if g.randf() < 0.55:
@@ -89,7 +91,7 @@ static func baue(n: RefCounted) -> void:
 		var breit := rng.randf_range(22.0, 45.0)
 		var hoch := rng.randf_range(20.0, 110.0)
 		var p := Vector3(mitte.x + cos(w2) * d, hoch * 0.5, mitte.y + sin(w2) * d)
-		if Plan.im_nassen(p.x, breit * 0.5 + 13.0) or p.z > 0.0 and absf(p.x) < Plan.HUEGEL_X + 160.0:
+		if Plan.im_nassen(p.x, breit * 0.5 + 13.0) or absf(p.z) > Plan.HUEGEL_Z and absf(p.x) < Plan.HUEGEL_X + 160.0:
 			continue
 		var x0 := p.x - breit * 0.5
 		var z0 := p.z - breit * 0.5
@@ -101,8 +103,8 @@ static func baue(n: RefCounted) -> void:
 	_horizont(n, r)
 
 
-## Der gruene Hang um den Huegel, sein bewaldeter Ruecken und die Sperren oben an den Strassen.
-static func _huegel(n: RefCounted) -> void:
+## Der gruene Hang um den Huegel (seite 1 = Sueden, -1 = Norden), sein bewaldeter Ruecken und die Sperren oben an den Strassen.
+static func _huegel(n: RefCounted, seite: float) -> void:
 	var hx := Plan.HUEGEL_X
 	var ende := Plan.HUEGEL_Z + Plan.HUEGEL_REIHEN * Plan.RASTER
 	var xs: Array[float] = []
@@ -120,7 +122,7 @@ static func _huegel(n: RefCounted) -> void:
 	for i in range(1, 22):
 		zs.append(ende + i * 20.0)
 	var g := RandomNumberGenerator.new()
-	g.seed = 12
+	g.seed = 12 if seite > 0.0 else 13
 	for i in xs.size() - 1:
 		for j in zs.size() - 1:
 			if xs[i] >= -hx - 0.1 and xs[i + 1] <= hx + 0.1 and zs[j + 1] <= ende + 0.1:
@@ -130,11 +132,11 @@ static func _huegel(n: RefCounted) -> void:
 			var e := []
 			for q in [[i, j + 1], [i + 1, j + 1], [i + 1, j], [i, j]]:
 				var x: float = xs[q[0]]
-				var y: float = zs[q[1]]
+				var y: float = zs[q[1]] * seite
 				var nor := Vector3(Plan.hang(x - 2.0, y) - Plan.hang(x + 2.0, y), 4.0, Plan.hang(x, y - 2.0) - Plan.hang(x, y + 2.0)).normalized()
 				if steil:
 					nor = Vector3(0.95, 0.3, 0)
-				elif absf(x) <= hx and y <= ende + 0.1:
+				elif absf(x) <= hx and absf(y) <= ende + 0.1:
 					nor = Vector3.UP
 				e.append(n._p(Vector3(x, Plan.hang(x, y) + 0.02, y), nor, farbe, Netz.STEINE if steil else Netz.GRAS, Netz.MATT))
 			n.viereck(e[0], e[1], e[2], e[3])
@@ -143,17 +145,20 @@ static func _huegel(n: RefCounted) -> void:
 		var p := Vector3(g.randf_range(-hx - 60.0, hx - 8.0), 0, ende + 26.0 + g.randf() * g.randf() * 200.0)
 		if i % 4 == 0:
 			p = Vector3(-hx - g.randf_range(12.0, 70.0), 0, g.randf_range(Plan.HUEGEL_Z + 40.0, ende + 60.0))
+		p.z *= seite
+		if seite < 0.0 and absf(p.x) < 62.0 and p.z > -ende - 105.0:
+			continue             # hier steht der Schriftzug
 		p.y = Plan.hang(p.x, p.z)
 		var r := g.randf_range(3.2, 5.4)
 		n.rolle(p, 0.35, 0.25, r * 1.2, Color(0.34, 0.26, 0.19), Netz.BRETTER, Netz.MATT, 5, Basis(), false)
 		n.kugel(p + Vector3(0, r * 1.6, 0), Vector3(r, r * 1.15, r), Color(0.22, 0.36, 0.15).lerp(Color(0.4, 0.46, 0.18), g.randf()), Netz.GRAS, Netz.MATT, 7, 5)
 	# Sperren und unsichtbare Waende
 	var beton := Color(0.62, 0.61, 0.57)
-	var yo := Plan.hang(0.0, ende - 1.0)
-	n.kiste(Vector3(0, yo + 0.5, ende), Vector3(hx * 2.0, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
-	n.fest_kiste(Vector3(0, 295, ende), Vector3(hx * 2.0, 610, 0.6))
+	var yo := Plan.hang(0.0, seite * (ende - 1.0))
+	n.kiste(Vector3(0, yo + 0.5, seite * ende), Vector3(hx * 2.0, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
+	n.fest_kiste(Vector3(0, 295, seite * ende), Vector3(hx * 2.0, 610, 0.6))
 	for s in [-1.0, 1.0]:
-		n.fest_kiste(Vector3(s * hx, 295, (Plan.HUEGEL_Z + ende) * 0.5), Vector3(0.6, 610, ende - Plan.HUEGEL_Z))
+		n.fest_kiste(Vector3(s * hx, 295, seite * (Plan.HUEGEL_Z + ende) * 0.5), Vector3(0.6, 610, ende - Plan.HUEGEL_Z))
 		for k in Plan.HUEGEL_REIHEN * 2:
 			# je Reihe: steigendes Stueck, ebenes Stueck
 			var za := Plan.HUEGEL_Z + (k / 2) * Plan.RASTER + (Plan.BLOCK if k % 2 else 0.0)
@@ -161,9 +166,31 @@ static func _huegel(n: RefCounted) -> void:
 			var ya := Plan.hang(0, za + 0.01)
 			var yb := Plan.hang(0, zb - 0.01)
 			var alt: Transform3D = n.basis
-			n.basis = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, (yb - ya) / (zb - za), 1)), Vector3(s * hx, (ya + yb) * 0.5, (za + zb) * 0.5))
+			n.basis = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, seite * (yb - ya) / (zb - za), 1)), Vector3(s * hx, (ya + yb) * 0.5, seite * (za + zb) * 0.5))
 			n.kiste(Vector3(0, 0.5, 0), Vector3(0.6, 1.0, zb - za), beton, Netz.BETON, Netz.MATT, 0.0)
 			n.basis = alt
+	if seite < 0.0:
+		_schriftzug(n, -ende - 62.0)
+
+
+## Wie in Hollywood: grosse weisse Buchstaben am Berg ueber dem Reichenviertel, von ueberall zu sehen
+static func _schriftzug(n: RefCounted, z: float) -> void:
+	var x := -42.0
+	for b in ["T", "O", "W", "N"]:
+		var y := Plan.hang(x, z)
+		for zug: String in Schrift.Z[b]:
+			var teile := zug.split(" ")
+			for k in range(0, teile.size() - 2, 2):
+				var a := Vector2(float(teile[k]) - 2.0, float(teile[k + 1])) * 2.5
+				var c := Vector2(float(teile[k + 2]) - 2.0, float(teile[k + 3])) * 2.5
+				n.kiste(Vector3(x + (a.x + c.x) * 0.5, y + 3.0 + (a.y + c.y) * 0.5, z), Vector3(a.distance_to(c) + 2.6, 2.6, 0.7), Color(0.97, 0.97, 0.95), Netz.GLATT, Netz.MATT, 0.0, 0.0, false, Basis(Vector3.BACK, (c - a).angle()))
+		for s in [-3.6, 3.6]:
+			n.kiste(Vector3(x + s, y + 3.0, z - 1.6), Vector3(0.35, 9.0, 0.35), Color(0.4, 0.4, 0.42), Netz.GLATT, Netz.MATT, 0.0, 0.0, false, Basis(Vector3.RIGHT, 0.3))
+		x += 28.0
+	var m := Vector3(96.0, Plan.hang(96.0, z - 40.0), z - 40.0)
+	for i in 6:
+		n.kiste(m + Vector3(0, 4.0 + i * 8.0, 0), Vector3(1.6 - i * 0.22, 8.0, 1.6 - i * 0.22), Color(0.75, 0.2, 0.16) if i % 2 else Color(0.9, 0.9, 0.88), Netz.GLATT, Netz.MATT, 0.0)
+	n.kugel(m + Vector3(0, 48.6, 0), Vector3(0.7, 0.7, 0.7), Color(1.0, 0.15, 0.1), Netz.GLATT, Netz.LEUCHT, 7, 5)
 
 
 static func _boje(n: RefCounted, x: float, z: float) -> void:

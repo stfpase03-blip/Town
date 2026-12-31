@@ -15,8 +15,16 @@ const ARTEN := {
 	"pritsche": {"lang": 2.3, "hoch": 1.62, "breit": 0.9, "licht": 0.8},
 	"lieferwagen": {"lang": 2.45, "hoch": 2.1, "breit": 0.92, "licht": 0.95},
 	"taxi": {"lang": 2.2, "hoch": 1.43, "breit": 0.9, "licht": 0.72},
+	"sport": {"lang": 2.25, "hoch": 1.14, "breit": 0.95, "licht": 0.76},
+	"luxus": {"lang": 2.6, "hoch": 1.5, "breit": 0.93, "licht": 0.8},
+}
+# eigene Farben: Sportwagen grell, Limousinen vornehm
+const LACK_VON := {
+	"sport": ["#e8c21a", "#d8241c", "#f07818", "#6ac62e", "#f2f2ee", "#1f6fd0", "#16171a"],
+	"luxus": ["#121316", "#e9e6de", "#1c2742", "#5a1424", "#a8aeb4"],
 }
 const DUNKEL := Color(0.09, 0.09, 0.1)
+const CHROM := Color(0.8, 0.81, 0.83)
 const GLAS := Color(0.13, 0.19, 0.24)
 
 static var _karossen := {}
@@ -28,7 +36,10 @@ static func karosse(nr: int) -> ArrayMesh:
 
 
 static func farbe(art: String, nr: int) -> String:
-	return "#e8b21c" if art == "taxi" else LACK[nr % LACK.size()]
+	if art == "taxi":
+		return "#e8b21c"
+	var l: Array = LACK_VON.get(art, LACK)
+	return l[nr % l.size()]
 
 
 static func modell(art: String, nr: int) -> ArrayMesh:
@@ -107,6 +118,37 @@ static func _forme(n: RefCounted, sv: RefCounted, sh: RefCounted, farbe: Color, 
 			_k(n, Vector3(0.2, 1.17, -1.35), Vector3(0.7, 0.34, 0.6), Color(0.5, 0.36, 0.2))
 			vorn = 2.2
 			hinten = -2.26
+		"sport":
+			# flacher Keil, Kabine weit vorn, Motor hinten, grosser Fluegel
+			_zug(n, [[-2.18, 0.42], [-2.22, 0.74], [-2.05, 0.86], [-1.3, 0.88], [0.75, 0.8], [1.5, 0.68], [2.05, 0.5], [2.22, 0.36], [2.18, 0.2]] + radlauf + [[-2.1, 0.2]], 0.92, farbe, Netz.LACK)
+			_zug(n, [[-1.55, 0.84], [-0.6, 1.09], [0.1, 1.09], [1.05, 0.72]], 0.7, GLAS, Netz.METALL)
+			_zug(n, [[-1.5, 0.85], [-0.62, 1.07], [-0.5, 1.14], [0.02, 1.14], [0.14, 1.07]], 0.66, farbe, Netz.LACK)
+			for s in [-1.0, 1.0]:
+				_k(n, Vector3(s * 0.94, 0.62, -0.72), Vector3(0.05, 0.26, 0.5), DUNKEL)                      # Lufteinlass
+				_k(n, Vector3(s * 0.9, 0.24, 0.0), Vector3(0.12, 0.1, 1.7), DUNKEL)                          # Schweller
+				_k(n, Vector3(s * 0.62, 0.99, -1.95), Vector3(0.05, 0.28, 0.14), DUNKEL)
+				_k(n, Vector3(s * 0.22, 0.42, -2.24), Vector3(0.16, 0.12, 0.08), Color(0.7, 0.7, 0.72), Netz.METALL)
+				_k(n, Vector3(s * 0.34, 0.735, 1.18), Vector3(0.1, 0.02, 0.9), DUNKEL)
+			_k(n, Vector3(0, 1.14, -2.0), Vector3(1.75, 0.04, 0.34), DUNKEL)
+			_k(n, Vector3(0, 0.24, 2.2), Vector3(1.6, 0.05, 0.22), DUNKEL)
+			vorn = 2.2
+			hinten = -2.22
+		"luxus":
+			# lange, hohe Limousine mit Kuehlergrill aus Chrom
+			_zug(n, [[-2.5, 0.42], [-2.54, 0.66], [-2.42, 0.94], [-1.6, 1.0], [1.0, 1.0], [2.2, 0.95], [2.5, 0.88], [2.54, 0.42], [2.46, 0.28]] + radlauf + [[-2.42, 0.28]], 0.91, farbe, Netz.LACK)
+			_zug(n, [[-1.95, 0.95], [-1.5, 1.42], [0.25, 1.42], [0.95, 0.95]], 0.75, GLAS, Netz.METALL)
+			_zug(n, [[-1.62, 1.38], [-1.42, 1.5], [0.18, 1.5], [0.32, 1.39]], 0.78, farbe, Netz.LACK)
+			for s in [-1.0, 1.0]:
+				_k(n, Vector3(s * 0.76, 1.2, -0.45), Vector3(0.05, 0.48, 0.1), farbe, Netz.LACK)
+				_k(n, Vector3(s * 0.76, 1.2, -1.5), Vector3(0.05, 0.48, 0.5), farbe, Netz.LACK)
+				_k(n, Vector3(s * 0.92, 0.98, -0.3), Vector3(0.03, 0.03, 3.9), CHROM, Netz.METALL)
+				_k(n, Vector3(s * 0.92, 0.36, 0.0), Vector3(0.03, 0.05, 1.7), CHROM, Netz.METALL)
+			_k(n, Vector3(0, 0.74, 2.52), Vector3(0.62, 0.5, 0.1), CHROM, Netz.METALL)
+			for i in 5:
+				_k(n, Vector3(-0.22 + i * 0.11, 0.74, 2.575), Vector3(0.035, 0.42, 0.02), DUNKEL)
+			_k(n, Vector3(0, 1.03, 2.42), Vector3(0.04, 0.12, 0.08), CHROM, Netz.METALL)
+			vorn = 2.56
+			hinten = -2.52
 		_:
 			_zug(n, [[-2.12, 0.42], [-2.16, 0.62], [-2.1, 0.86], [-1.5, 0.95], [1.0, 0.95], [1.75, 0.84], [2.08, 0.68], [2.14, 0.45], [2.05, 0.28]] + radlauf + [[-2.05, 0.28]], 0.88, farbe, Netz.LACK)
 			if art in ["kombi", "gelaende"]:
@@ -122,16 +164,18 @@ static func _forme(n: RefCounted, sv: RefCounted, sh: RefCounted, farbe: Color, 
 				_k(n, Vector3(s * 0.75, 1.13, -0.42), Vector3(0.05, 0.46, 0.09), farbe, Netz.LACK)
 	_k(n, Vector3(0, 0.36, 0), Vector3(1.5, 0.22, 3.7), DUNKEL)
 	var breit := 0.02 if art == "lieferwagen" else 0.0
-	var y: float = {"lieferwagen": 0.95, "pritsche": 0.8}.get(art, 0.72)
+	var y: float = {"lieferwagen": 0.95, "pritsche": 0.8, "luxus": 0.8, "sport": 0.76}.get(art, 0.72)
+	var flach := art == "sport"
 	for s in [-1.0, 1.0]:
 		_k(n, Vector3(s * (0.9 + breit), 0.78, -0.1), Vector3(0.04, 0.04, 0.16), DUNKEL)
-		_k(n, Vector3(s * (0.96 + breit), 1.2 if art == "lieferwagen" else 1.0, 1.25 if art == "lieferwagen" else 0.72), Vector3(0.16, 0.16, 0.1), farbe, Netz.LACK)
-		_k(n, Vector3(s * 0.64, 0.68 if art != "lieferwagen" else 0.78, vorn - 0.06), Vector3(0.34, 0.15, 0.12), Color(1.0, 0.96, 0.85), Netz.LEUCHT)
+		_k(n, Vector3(s * (0.96 + breit), 1.2 if art == "lieferwagen" else (0.86 if flach else 1.0), 1.25 if art == "lieferwagen" else 0.72), Vector3(0.16, 0.16, 0.1), farbe, Netz.LACK)
+		_k(n, Vector3(s * 0.64, 0.51 if flach else (0.68 if art != "lieferwagen" else 0.78), vorn - (0.16 if flach else 0.06)), Vector3(0.34, 0.07 if flach else 0.15, 0.12), Color(1.0, 0.96, 0.85), Netz.LEUCHT)
 		_k(n, Vector3(s * 0.68, y, hinten + 0.02), Vector3(0.28, 0.14, 0.1), Color(0.5, 0.04, 0.04), Netz.LACK)
-	_k(sv, Vector3(0, 0.44, vorn - 0.04), Vector3(1.5, 0.14, 0.14), DUNKEL)
+	_k(sv, Vector3(0, 0.33 if flach else 0.44, vorn - 0.04), Vector3(1.5, 0.14, 0.14), DUNKEL)
 	_k(sh, Vector3(0, 0.46, hinten + 0.02), Vector3(1.5, 0.16, 0.12), DUNKEL)
 	_k(sh, Vector3(0, 0.6, hinten - 0.04), Vector3(0.46, 0.12, 0.06), Color(0.9, 0.9, 0.86))
-	_k(sv, Vector3(0, 0.6, vorn - 0.02), Vector3(0.8, 0.12, 0.1), DUNKEL)
+	if not art in ["sport", "luxus"]:
+		_k(sv, Vector3(0, 0.6, vorn - 0.02), Vector3(0.8, 0.12, 0.1), DUNKEL)
 	if art == "taxi":
 		_k(n, Vector3(0, 1.52, -0.4), Vector3(0.62, 0.16, 0.24), Color(0.98, 0.95, 0.8), Netz.LEUCHT)
 		for s in [-1.0, 1.0]:
@@ -148,11 +192,30 @@ static func _hoeher(n: RefCounted) -> void:
 			n.v[i].y = 0.3 + (n.v[i].y - 0.3) * 1.21
 
 
+## Geparktes Auto mit Raedern in die Stadt bauen (fest, laesst sich nicht werfen)
+static func parke(n: RefCounted, p: Vector3, dreh: float, art: String, f: Color) -> void:
+	var g := Netz.new()
+	g.klein = g
+	_forme(g, g, g, f, art)
+	var quer := Basis(Vector3.BACK, PI * 0.5)
+	for i in 4:
+		var s := 1.0 if i % 2 else -1.0
+		var m := Vector3(s * SPUR, RAD, RADSTAND if i < 2 else -RADSTAND)
+		g.rolle(m + Vector3(0.11, 0, 0), RAD, RAD, 0.22, Color(0.07, 0.07, 0.08), Netz.GLATT, Netz.MATT, 12, quer)
+		g.rolle(m + Vector3(0.125, 0, 0), 0.23, 0.23, 0.25, Color(0.62, 0.63, 0.66), Netz.GLATT, Netz.METALL, 8, quer)
+	n.fuer_mittel().dazu(g, Transform3D(Basis(Vector3.UP, dreh), p))
+	var a: Dictionary = ARTEN[art]
+	var h: float = a.hoch
+	n.fest_kiste(p + Vector3(0, 0.45, 0), Vector3(1.85, 0.9, a.lang * 2.0), dreh)
+	n.fest_kiste(p + Basis(Vector3.UP, dreh) * Vector3(0, h * 0.5 + 0.2, -0.5), Vector3(1.5, h - 0.4, 1.9), dreh)
+
+
 # ---------------------------------------------------------------- feine Teile fuer kaputte Autos
 
 # Linie der Motorhaube (z, y), erster Punkt = Scharnier; Tuer: [Scharnier z, Ende z, Oberkante, Aussenseite x]
-const HAUBE := {"pritsche": [[1.06, 0.98], [1.9, 0.9], [2.14, 0.77]], "": [[1.02, 0.95], [1.75, 0.84], [2.06, 0.69]]}
-const TUER := {"lieferwagen": [0.86, -0.02, 1.16, 0.9], "pritsche": [0.62, -0.42, 0.92, 0.89], "": [0.62, -0.4, 0.9, 0.88]}
+const HAUBE := {"pritsche": [[1.06, 0.98], [1.9, 0.9], [2.14, 0.77]], "": [[1.02, 0.95], [1.75, 0.84], [2.06, 0.69]],
+	"sport": [[1.0, 0.765], [1.5, 0.68], [2.0, 0.52]], "luxus": [[1.02, 1.0], [2.2, 0.95], [2.46, 0.9]]}
+const TUER := {"lieferwagen": [0.86, -0.02, 1.16, 0.9], "pritsche": [0.62, -0.42, 0.92, 0.89], "sport": [0.62, -0.42, 0.8, 0.92], "luxus": [0.62, -0.42, 0.95, 0.91], "": [0.62, -0.4, 0.9, 0.88]}
 const LACKIERT := Color(1, 1, 1, 0.5)      # Alpha 0.5: shader/auto.gdshader setzt hier die Lackfarbe ein
 
 static var _fein := {}

@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200]]
 
 
 func _process(d: float) -> bool:
@@ -157,3 +157,38 @@ func _krach(b: int) -> void:
 	if b == 126: _pruef("Scheibe bricht", _hat("glas_bruch") and not _hat("wand_krach"), gehoert)
 	if b == 95:
 		_pruef("Hauswand", _hat("wand_krach") and not _hat("boden_krach"), gehoert)
+
+
+## Reichenviertel: Brunnen, Musik der Poolparty, Platschen im Becken, Sportwagen klingt anders als ein normales Auto.
+func _villen(b: int) -> void:
+	var P: Node = spiel.pools
+	var V: Node = spiel.verkehr
+	var hin := func(o: Vector3) -> void:
+		spiel.spieler.global_position = o
+		spiel.spieler.velocity = Vector3.ZERO
+		spiel.stadt.sofort(o)
+	if b == 0: hin.call(P._brunnen[0] + Vector3(4, 0.5, 0))
+	if b == 40:
+		_pruef("Springbrunnen", P._toene[0][0].playing and not P._toene[1][0].playing, "")
+		hin.call(P._musik[0] + Vector3(6, 1, 0))
+	if b == 80:
+		_pruef("Musik", P._toene[1][0].playing, "")
+		hin.call(P._pools[0] + Vector3(0, 3, 0))
+		_still()
+	if b == 130: _pruef("Platschen im Schwimmbecken", _hat("platsch"), gehoert)
+	if b == 131:
+		_hin(Vector3(-52.2, 0.2, 20), PI)
+		V.ruhe(false)
+	if b == 135:
+		V.feste_zahl = 2
+		while V.autos.size() < 2: V._neues(true)
+		for i in 2: V._form(V.autos[i], ["sport", "limousine"][i])
+	if b > 135 and b < 199 and V.autos.size() > 1:
+		# neben dem Sportwagen herlaufen, dann neben dem anderen
+		spiel.spieler.global_position = V.autos[0 if b < 165 else 1].ort + Vector3(3, 0.3, 0)
+		if b == 164:
+			_still()
+			spiel.set_meta("sport", V._motoren.map(func(m): return m.stream.resource_path.get_file()))
+		if b == 190:
+			var da: Array = V._motoren.map(func(m): return m.stream.resource_path.get_file())
+			_pruef("Sportwagen brummt anders", spiel.get_meta("sport")[0] == "motor_sport_1.ogg" and da[0] == "motor.wav", [spiel.get_meta("sport"), da])

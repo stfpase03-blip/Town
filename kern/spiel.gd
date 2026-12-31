@@ -16,6 +16,7 @@ var kamera: Camera3D
 var steuerung: Control
 var wasser: Node3D
 var garten: Node
+var pools: Node3D              # Schwimmbecken, Brunnen, Musik im Reichenviertel
 var feuer: Node3D
 var anzeige: Label
 var probe: Node3D
@@ -173,6 +174,9 @@ func _rand() -> void:
 	garten = preload("res://kern/garten.gd").new()
 	garten.welt = self
 	add_child(garten)
+	pools = preload("res://kern/pools.gd").new()
+	pools.welt = self
+	add_child(pools)
 	feuer = preload("res://kern/feuer.gd").new()
 	feuer.welt = self
 	add_child(feuer)
@@ -180,6 +184,7 @@ func _rand() -> void:
 
 func _fenster() -> void:
 	var hoch := float(DisplayServer.window_get_size().y)
+	get_viewport().mesh_lod_threshold = 1.5       # ab wann Fernes einfacher gezeichnet wird (netz.gd fern_waehlen)
 	get_viewport().scaling_3d_scale = clampf(BILDHOEHE * regler.STUFEN[regler.stufe][0] / maxf(hoch, 1.0), 0.4, 1.0)
 
 

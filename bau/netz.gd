@@ -32,6 +32,7 @@ var baeume: Array = []   # Kronen: [Ort, Groesse, Drehung, Sorte]
 var schnitte: Array = [] # hier beginnt je ein neues Stueck: [Ecke, Index]
 var teile: Array = []    # Kleinteile in Stuecken (je ein Netz), jedes verschwindet fuer sich in der Ferne
 var schatten := PackedInt32Array()   # Dreiecke fuer den Schatten (leer = alle)
+var fern: Array = []    # Sparstufen fuer die Ferne: [Fehler in m, Dreiecke, Dreiecke fuer den Schatten]
 var _nr := 0          # zaehlt die Kisten (siehe kiste)
 
 
@@ -128,6 +129,59 @@ func schatten_waehlen(kleinstes: float) -> void:
 			schatten.append(idx[i])
 			schatten.append(idx[i + 1])
 			schatten.append(idx[i + 2])
+
+
+## Sparstufen fuer die Ferne: gleiche Ecken, aber ohne Formen, die dort duenner als etwa ein Bildpunkt sind.
+## Stufe = [Dicke in m, Fehler in m]: Godot schaltet um, sobald "Fehler" kleiner als ein Bildpunkt ist.
+func fern_waehlen(stufen: Array) -> void:
+	fern.clear()
+	var listen: Array = []
+	for s in stufen:
+		listen.append([PackedInt32Array(), PackedInt32Array()])
+	var von := 0
+	var ecke := 0
+	var hoch := -1
+	var i := 0
+	var zahl := idx.size()
+	while i < zahl:
+		hoch = maxi(hoch, maxi(idx[i], maxi(idx[i + 1], idx[i + 2])))
+		i += 3
+		if i < zahl and mini(idx[i], mini(idx[i + 1], idx[i + 2])) <= hoch:
+			continue
+		# Dicke der Form = mittlere Kante ihres Kastens (Mast: duenn, Tafel: nicht)
+		var k := AABB(v[ecke], Vector3.ZERO)
+		for e in range(ecke + 1, hoch + 1):
+			k = k.expand(v[e])
+		var g := k.size
+		var dick := maxf(minf(g.x, g.y), minf(maxf(g.x, g.y), g.z))
+		if hoch - ecke == 3:
+			dick *= 2.0            # einzelne Platten gehoeren oft zu einer groesseren Flaeche
+		var kasten := hoch - ecke == 23 and i - von == 36
+		for s in stufen.size():
+			var grenze: float = stufen[s][0]
+			if dick < grenze:
+				continue
+			for d in range(von, i, 3):
+				var a := v[idx[d]]
+				var b := v[idx[d + 1]]
+				var c_ := v[idx[d + 2]]
+				var lang := maxf(a.distance_to(b), maxf(b.distance_to(c_), c_.distance_to(a)))
+				# schmale Seiten einer Kiste
+				if kasten and (b - a).cross(c_ - a).length() < lang * grenze * 0.8:
+					continue
+				for q in 3:
+					listen[s][0].append(idx[d + q])
+				if lang > 0.8:
+					for q in 3:
+						listen[s][1].append(idx[d + q])
+		von = i
+		ecke = hoch + 1
+	var vorher := zahl
+	for s in stufen.size():
+		var l: PackedInt32Array = listen[s][0]
+		if l.size() < vorher * 0.88 and l.size() > 0 and listen[s][1].size() > 0:
+			fern.append([stufen[s][1], l, listen[s][1]])
+			vorher = l.size()
 
 
 func fuer_klein() -> RefCounted:
@@ -468,7 +522,13 @@ func netz(material: Material) -> ArrayMesh:
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, material)
 		im.generate_lods(60.0, 25.0, [])
 		return im.get_mesh()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var stufen := {}
+	var dunkel := {}           # Schatten brauchen genauso viele Stufen
+	if not schatten.is_empty():
+		for f in fern:
+			stufen[f[0]] = f[1]
+			dunkel[f[0]] = f[2]
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], stufen)
 	m.surface_set_material(0, material)
 	if not schatten.is_empty():
 		var b := []
@@ -476,6 +536,6 @@ func netz(material: Material) -> ArrayMesh:
 		b[Mesh.ARRAY_VERTEX] = v
 		b[Mesh.ARRAY_INDEX] = schatten
 		var s := ArrayMesh.new()
-		s.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+		s.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], dunkel)
 		m.shadow_mesh = s
 	return m

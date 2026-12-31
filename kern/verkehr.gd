@@ -12,7 +12,7 @@ const SPUREN := [1.9, 5.6]       # Abstand der Spurmitte von der Strassenmitte (
 const INNEN := 9.0               # so weit vor der Mitte beginnt der Bogen
 const LINIE := 16.9              # Haltelinie ab Mitte der Kreuzung
 const WEIT := 150.0
-const LANGSAM := ["wohnrand", "siedlung"]
+const LANGSAM := ["wohnrand", "siedlung", "villen"]
 const WEG := 185.0
 const RICHTUNG := [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0)]
 const SCHRITT := [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
@@ -41,6 +41,8 @@ var _an: Array[bool] = []        # welche Lichter gerade zu sehen sind
 var _neu_t := 0.0
 var _nr := 0
 var _motoren: Array = []
+var _brumm: AudioStream          # normaler Motor
+var _v8: AudioStreamOggVorbis    # Sportwagen
 var _hupe_t := 0.0
 
 
@@ -61,12 +63,15 @@ func _ready() -> void:
 	_an.resize(HOECHSTENS * 4)
 	_an.fill(true)
 	var ton: AudioStreamWAV = load("res://ton/motor.wav")
+	_brumm = ton
 	for i in 2:
 		var a := AudioStreamPlayer.new()
 		a.stream = ton
 		a.volume_db = -60.0
 		add_child(a)
 		_motoren.append(a)
+	_v8 = load("res://ton/motor_sport_1.ogg")
+	_v8.loop = true
 	for i in HOECHSTENS:
 		_neues(true)
 
@@ -190,39 +195,59 @@ func soll() -> int:
 
 
 func _neues(am_anfang := false) -> void:
-	var w := randf()
-	var art: String = "limousine" if w < 0.34 else ("kombi" if w < 0.5 else ("gelaende" if w < 0.67 else ("taxi" if w < 0.82 else ("lieferwagen" if w < 0.92 else "pritsche"))))
 	var k := AnimatableBody3D.new()
 	k.collision_layer = 16
 	k.collision_mask = 0
 	k.sync_to_physics = false
 	k.add_to_group("auto")
 	var mi := MeshInstance3D.new()
-	var farbe := randi()
-	mi.mesh = Auto.modell(art, farbe)
 	mi.visibility_range_end = 230.0
 	k.add_child(mi)
+	add_child(k)
+	var e := {"k": k, "mi": mi, "art": "", "lang": 0.0, "hoch": 0.0, "licht": 0.0,
+		"kn": Vector2i.ZERO, "r": 0, "l": 0, "s": 50.0, "v": 0.0, "will": 10.0, "nr": randi() % 6,
+		"kurve": false, "p0": Vector3.ZERO, "p1": Vector3.ZERO, "p2": Vector3.ZERO, "u": 0.0, "nach": 0, "frei": false,
+		"ort": Vector3.ZERO, "h": Vector3.FORWARD, "ziel_v": 0.0, "bremst": false, "dreh": 0.0, "halt_t": 0.0, "steht": 0.0, "geist": 0.0, "ungeduld": 0.0, "sperrt": false, "zu": false, "hinter": null,
+		"bild": null, "farbe": Color.WHITE, "seit": 0.0, "wrack": false}
+	_form(e, _art(false))
+	autos.append(e)
+	if not _stelle(e, am_anfang):
+		autos.pop_back()
+		k.queue_free()
+
+
+## Zufaellige Autosorte; reich = im Reichenviertel (stadt/villen.gd)
+func _art(reich: bool) -> String:
+	var w := randf()
+	if reich:
+		return "sport" if w < 0.42 else ("luxus" if w < 0.74 else "gelaende")
+	return "limousine" if w < 0.33 else ("kombi" if w < 0.49 else ("gelaende" if w < 0.65 else ("taxi" if w < 0.8 else ("lieferwagen" if w < 0.9 else ("pritsche" if w < 0.98 else "sport")))))
+
+
+## Bild und Koerper zur Sorte
+func _form(e: Dictionary, art: String) -> void:
+	var farbe := randi()
 	var masse: Dictionary = Auto.ARTEN[art]
+	e.art = art
+	e.lang = masse.lang
+	e.hoch = masse.hoch
+	e.licht = masse.licht
+	e.farbe = Color.html(Auto.farbe(art, farbe))
+	e.mi.mesh = Auto.modell(art, farbe)
+	for c in e.k.get_children():
+		if c is CollisionShape3D:
+			e.k.remove_child(c)
+			c.free()
 	# Unterteil und Kabine, damit man auf Haube und Dach stehen kann
 	var teile := [[Vector3(0, 1.05, 0), Vector3(1.8, 2.0, masse.lang * 2.0)]] if art == "lieferwagen" else [
-		[Vector3(0, 0.55, 0), Vector3(1.8, 0.84 * (1.15 if art == "gelaende" else 1.0), masse.lang * 2.0)],
+		[Vector3(0, 0.55, 0), Vector3(1.8, 0.84 * (1.15 if art == "gelaende" else (0.8 if art == "sport" else 1.0)), masse.lang * 2.0)],
 		[Vector3(0, masse.hoch * 0.5 + 0.2, 0.0 if art == "pritsche" else -0.5), Vector3(1.6, masse.hoch - 0.4, 1.3 if art == "pritsche" else 2.0)]]
 	for t in teile:
 		var form := CollisionShape3D.new()
 		form.shape = BoxShape3D.new()
 		form.shape.size = t[1]
 		form.position = t[0]
-		k.add_child(form)
-	add_child(k)
-	var e := {"k": k, "mi": mi, "art": art, "lang": masse.lang, "hoch": masse.hoch, "licht": masse.licht,
-		"kn": Vector2i.ZERO, "r": 0, "l": 0, "s": 50.0, "v": 0.0, "will": 10.0, "nr": randi() % 6,
-		"kurve": false, "p0": Vector3.ZERO, "p1": Vector3.ZERO, "p2": Vector3.ZERO, "u": 0.0, "nach": 0, "frei": false,
-		"ort": Vector3.ZERO, "h": Vector3.FORWARD, "ziel_v": 0.0, "bremst": false, "dreh": 0.0, "halt_t": 0.0, "steht": 0.0, "geist": 0.0, "ungeduld": 0.0, "sperrt": false, "zu": false, "hinter": null,
-		"bild": null, "farbe": Color.html(Auto.farbe(art, farbe)), "seit": 0.0, "wrack": false}
-	autos.append(e)
-	if not _stelle(e, am_anfang):
-		autos.pop_back()
-		k.queue_free()
+		e.k.add_child(form)
 
 
 ## Dieses Auto ist kein Verkehr mehr (kern/wracks.gd uebernimmt es).
@@ -269,6 +294,10 @@ func _stelle(e: Dictionary, am_anfang: bool) -> bool:
 			e.bild.queue_free()
 			e.bild = null
 			e.mi.visible = true
+		# oben am Huegel faehrt nur Teures, Teures sonst selten
+		var reich := Plan.viertel(kn) == "villen"
+		if reich != (e.art in ["sport", "luxus"]) and not (reich and e.art == "gelaende") or e.art == "luxus" and not reich:
+			_form(e, _art(reich))
 		e.seit = 0.0
 		e.wrack = false
 		e.kn = kn
@@ -596,7 +625,7 @@ func _fahre(e: Dictionary, dt: float) -> void:
 
 func _setze(e: Dictionary, p: Vector3, h: Vector3) -> void:
 	e.h = h
-	if p.z < Plan.HUEGEL_Z - 4.0:
+	if absf(p.z) < Plan.HUEGEL_Z - 4.0:
 		e.ort = p
 		e.k.transform = Transform3D(Basis(Vector3.UP, atan2(h.x, h.z)), p)
 		return
@@ -715,6 +744,11 @@ func _klang(delta: float, ich: Vector3) -> void:
 			var d: float = e.ort.distance_to(ich)
 			if d < 40.0:
 				laut = -21.0 - d * 0.55 + minf(e.v, 10.0) * 0.4
+				var ton: AudioStream = _v8 if e.art == "sport" else _brumm
+				if m.stream != ton:
+					m.stop()
+					m.stream = ton
+					m.volume_db = -50.0
 				m.pitch_scale = lerpf(m.pitch_scale, 0.55 + e.v * 0.045, minf(1.0, delta * 5.0))
 		m.volume_db = lerpf(m.volume_db, laut, minf(1.0, delta * 6.0))
 		if laut > -50.0 and not m.playing:

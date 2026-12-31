@@ -14,6 +14,7 @@ const KLEIDER := {
 	"innenstadt": [["#2b3140", "#e9e6df", "#3b4a63", "#8a2f35", "#d8d2c4", "#55606e", "#1f2228", "#7d8fa6"], ["#23262e", "#3b3f49", "#4a4238", "#1c2233"]],
 	"altstadt": [["#7a5a3a", "#c9b48a", "#8a3f34", "#4f6a4a", "#e6dcc6", "#5b6f8a", "#b98a3a"], ["#4a3a2a", "#3a4048", "#6a5a42", "#2f3a52"]],
 	"siedlung": [["#26282c", "#3a3d42", "#1c1e22", "#4a4c50", "#2c3a30", "#3b2a2a", "#26304a", "#55524a", "#6a2a26", "#7a7c80"], ["#24262b", "#33363c", "#1b1c20", "#3a4048", "#4a473e", "#23304a"]],
+	"villen": [["#f4f1ea", "#ffffff", "#e8dcc0", "#101114", "#1c2a4a", "#d8b45a", "#8a1f3a", "#d8a8c0", "#2f6a5a", "#9ec4d8", "#c23a6a"], ["#101114", "#f0ece2", "#1c2438", "#c9b48a", "#5a5a60", "#e6d8c0"]],
 	"hafen": [["#e8701a", "#e8701a", "#e8c21a", "#2f5a8a", "#3a5f7a", "#6a6f74"], ["#26354f", "#26354f", "#3a3f46", "#4a4238"]],
 }
 
@@ -108,13 +109,14 @@ func _stelle(m: Node3D, am_anfang: bool) -> void:
 		if not Plan.gibt(zelle):
 			continue
 		var arm := Plan.viertel(zelle) == "siedlung"
-		var auf_platz := randf() < (0.72 if arm else 0.42)
+		var reich := Plan.viertel(zelle) == "villen"
+		var auf_platz := randf() < (0.72 if arm or reich else 0.42)
 		var menge: Array = wege.plaetze_in(zelle) if auf_platz else wege.punkte_in(zelle)
 		if menge.is_empty():
 			continue
 		var i: int = menge.pick_random()
 		# Baenke und Staende gibt es weniger als Hauswaende: bevorzugen
-		if auf_platz and wege.platz_art[i] == 3 and randf() < (0.93 if arm else 0.75):
+		if auf_platz and wege.platz_art[i] == 3 and randf() < (0.93 if arm or reich else 0.75):
 			continue
 		if auf_platz and besetzt.has(i):
 			continue
@@ -129,7 +131,7 @@ func _stelle(m: Node3D, am_anfang: bool) -> void:
 		if versuch < 60 and (randf() < d / WEIT - 0.35 or not _einsehbar(o) and randf() < 0.9):
 			continue
 		# im Wohnviertel lieber auf dem Gehweg als hinten im Garten
-		if Plan.viertel(zelle) == "wohnrand" and randf() < 0.85:
+		if not auf_platz and (Plan.viertel(zelle) == "wohnrand" and randf() < 0.85 or reich and randf() < 0.6):
 			var c := o - Plan.mitte(zelle)
 			if maxf(absf(c.x), absf(c.z)) < Plan.BLOCK * 0.5:
 				continue
@@ -167,8 +169,9 @@ func _sichtbar(o: Vector3) -> bool:
 
 func _kleide(m: Node3D, viertel := "") -> void:
 	var arm := viertel == "siedlung"
+	m.schmuecke(viertel == "villen")
 	if not arm:
-		m.nimm("")
+		m.nimm(["tasche", "tasche", "tueten", ""].pick_random() if m.reich and m.figur._art == "frau" else (["", "", "handy", "tueten"].pick_random() if m.reich else ""))
 		if m.torkelt:
 			m.torkelt = false
 			m._gang = randf_range(1.15, 1.65)

@@ -201,3 +201,53 @@ brumm = band(werk, 220, 900, (330, 0.7, 2.0))
 schreibe("aufzug_1", rund(norm(brumm) + 0.25 * norm(band(tempo(np.tile(werk, 2), 1.7), 500, 1800))[:len(brumm)], 3.9), 0.6, 0.0005)
 wind = band(np.random.default_rng(9).standard_normal(int(R * 7)), 260, 520)
 schreibe("bunker_1", rund(norm(wind) + 0.5 * norm(np.tile(band(werk, 230, 420), 2))[:len(wind)], 6.0), 0.5, 0.0005)
+
+# Reichenviertel: Springbrunnen und Party (laufen im Kreis), Voegel, Sportwagen
+fluss = band(lies(G + "/opengameart/water_flow-2.mp3"), 300, 3800)
+quirl = band(tempo(np.tile(lies(G + "/opengameart/water_flow-3.mp3"), 2), 1.3), 500, 3000)
+schreibe("brunnen_1", rund(np.tanh(norm(fluss) * 2.5) + 0.5 * norm(quirl)[:len(fluss)], 7.0, 1.2), 0.5, 0.0005)
+for i in range(3):
+    v = band(tempo(lies("%s/opengameart/bird-%d.mp3" % (G, [1, 3, 5][i])), 0.82), 500, 2600)
+    schreibe("vogel_%d" % (i + 1), v[:int(R * 2.6)], 0.4, 0.3)
+
+
+def party():
+    """Tanzmusik wie von nebenan: selbst gerechnet, 122 Schlaege je Minute, vier Takte, gedaempft"""
+    schlag = 60 / 122
+    n = int(R * schlag * 16)
+    x = np.zeros(n)
+    rau_ = np.random.default_rng(4)
+
+    def dazu(t, ton, st):
+        o = int(R * t) % n
+        m = np.arange(len(ton))
+        np.add.at(x, (o + m) % n, ton * st)
+    t = np.arange(int(R * 0.22)) / R
+    kick = np.tanh(4 * np.sin(2 * np.pi * (95 * t + 9 * (1 - np.exp(-t * 28)))) * np.exp(-t * 13))
+    t2 = np.arange(int(R * 0.05)) / R
+    hat = rau_.standard_normal(len(t2)) * np.exp(-t2 * 90)
+    klat = rau_.standard_normal(int(R * 0.12)) * np.exp(-np.arange(int(R * 0.12)) / R * 34)
+    for b in range(16):
+        dazu(b * schlag, kick, 1.0)
+        dazu((b + 0.5) * schlag, hat, 0.12)
+        if b % 2:
+            dazu(b * schlag, klat, 0.22)
+    grund = [220.0, 174.6, 261.6, 196.0]            # a, f, c, g
+    for takt in range(4):
+        g = grund[takt]
+        for k in [0.5, 1.5, 2.5, 3.25, 3.5]:
+            t3 = np.arange(int(R * 0.2)) / R
+            bass = np.tanh(2.5 * np.sin(2 * np.pi * g / 2 * t3)) * np.exp(-t3 * 9)
+            dazu((takt * 4 + k) * schlag, bass, 0.5)
+        moll = takt == 0
+        for k in [0.0, 0.75, 1.5, 2.75]:
+            t4 = np.arange(int(R * 0.3)) / R
+            akk = sum(np.sin(2 * np.pi * g * v * t4) + 0.4 * np.sin(4 * np.pi * g * v * t4) for v in [1.0, 1.2 if moll else 1.26, 1.5])
+            dazu((takt * 4 + k) * schlag, akk * np.exp(-t4 * 11), 0.12)
+    return band(x, 0, 1900)
+
+
+schreibe("musik_1", party(), 0.75, 0.0005)
+v8 = lies(os.path.join(ZIEL, "motor.wav"))
+v8 = np.tile(v8, 4)
+schreibe("motor_sport_1", rund(band(np.tanh(norm(tempo(v8, 1.12)) * 5), 220, 2600, (700, 1.0, 2.2)), min(3.0, len(v8) / 1.12 / R - 0.6), 0.4), 0.7, 0.0005)

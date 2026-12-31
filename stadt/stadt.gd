@@ -21,6 +21,9 @@ const KLEIN_WEIT := 115.0   # greifbare Dinge bis zu diesem Abstand (Mitte der Z
 const MITTEL_WEIT := 75.0   # Gartenmoebel und Aehnliches
 const TEIL_WEIT := 48.0     # Kleinteile (in Feldern): so weit ueber den Rand des Stuecks hinaus
 
+## Sparstufen der grossen Formen, siehe netz.gd fern_waehlen()
+const FERN := [[0.3, 0.14], [0.75, 0.3], [1.6, 0.6]]
+
 var _zellen := {}       # Vector2i -> Node3D
 var _dinge := {}        # Vector2i -> Liste der greifbaren Dinge (stadt/dinge.gd)
 var ampeln := {}        # Vector2i -> Lampen der Ampeln (kern/verkehr.gd)
@@ -78,6 +81,7 @@ static func _baue(z: Vector2i, n: RefCounted) -> void:
 	n.felder(m, 2, Plan.RASTER)
 	for t in n.teile:
 		t.schatten_waehlen(0.6)
+		t.fern_waehlen(FERN)
 	if not n.mittel.leer():
 		n.mittel.felder(m, 4, Plan.RASTER)
 		for t in n.mittel.teile:

@@ -56,6 +56,7 @@ var _schattig: Array = []          # MeshInstance3D fuer Schatten nah/fern
 var _schatten := true
 var torkelt := false             # betrunken: schwankt und geht Schlangenlinien
 var _hand := ""                  # was er gerade in der Hand hat
+var reich := false               # aus dem Reichenviertel: Schmuck, Sonnenbrille, Handtasche
 var _laut_in := 0.0              # bis zum naechsten Ruelpser, Schluck, Feuerzeug
 
 
@@ -87,12 +88,12 @@ func mitte() -> Vector3:
 
 ## Liegt er am Boden (hingefallen oder dort eingeschlafen)?
 func unten() -> bool:
-	return was == "liegt" or was == "platz" and _ort_art() == "liegen"
+	return was == "liegt" or was == "platz" and _ort_art() in ["liegen", "sonnen"]
 
 
 ## Hockt, kauert, liegt oder haengt vornueber: bekommt wenig mit
 func tief() -> bool:
-	return was == "platz" and _ort_art() in ["hocken", "kauern", "liegen", "gebeugt"]
+	return was == "platz" and _ort_art() in ["hocken", "kauern", "liegen", "gebeugt", "sonnen"]
 
 
 func _ort_art() -> String:
@@ -107,6 +108,18 @@ func nimm(art: String) -> void:
 	_hand = art
 	if art != "":
 		Zubehoer.gib(figur, art, Color.html(["#b03028", "#d8d8d8", "#2a5a9a", "#c8a030"].pick_random()))
+
+
+## Sonnenbrille und Kette (nur im Reichenviertel)
+func schmuecke(ja: bool) -> void:
+	if reich or ja:
+		_weg_damit("Zub_Schmuck")
+	reich = ja
+	if ja:
+		if randf() < 0.6:
+			Zubehoer.schmuck(figur, "brille")
+		if randf() < 0.5:
+			Zubehoer.schmuck(figur, "kette")
 
 
 func _weg_damit(name: String) -> void:
@@ -145,6 +158,8 @@ func setze_platz(i: int) -> void:
 			# in der Haltung liegt die Huefte weit hinten: vorruecken, sonst steckt der Ruecken in der Lehne
 			position += Vector3(sin(rotation.y), 0, cos(rotation.y)) * 0.23 + Vector3.UP * 0.015
 			figur.spiele(["sitzen", "sitzen", "sitzen_reden"].pick_random())
+			if reich:
+				nimm("")
 		"verkauf":
 			figur.spiele(["reden", "arme_verschraenkt", "stehen"].pick_random())
 			_platz_t = INF
@@ -178,6 +193,21 @@ func setze_platz(i: int) -> void:
 		"liegen":
 			nimm("")
 			figur.spiele("x/liegen", randf_range(0.7, 1.0))
+			_platz_t = INF
+		"sekt":
+			nimm("sekt")
+			figur.spiele("x/sekt", randf_range(0.85, 1.1))
+			_platz_t *= 2.0
+		"handy":
+			nimm("handy")
+			figur.spiele("telefonieren", randf_range(0.9, 1.05))
+		"sonnen":
+			nimm("")
+			figur.spiele("x/sonnen", randf_range(0.8, 1.0))
+			_platz_t = INF
+		"tanzen":
+			nimm("")
+			figur.spiele("x/tanzen", 1.0)
 			_platz_t = INF
 		_:
 			figur.spiele(["telefonieren", "arme_verschraenkt", "stehen", "telefonieren"].pick_random())
@@ -443,7 +473,7 @@ func _gehe(dt: float) -> void:
 			_tropf = randf_range(0.7, 2.2) / blut
 			welt.blut.fleck(position, Vector3.UP, randf_range(0.07, 0.16), "tropfen")
 	position.y += clampf(hoehe * weg / maxf(l, 0.3), -0.3, 0.3)
-	if position.z > Plan.HUEGEL_Z and absf(position.y - Plan.hoehe(position.x, position.z)) < 0.7:
+	if absf(position.z) > Plan.HUEGEL_Z and absf(position.y - Plan.hoehe(position.x, position.z)) < 0.7:
 		position.y = maxf(position.y, Plan.hoehe(position.x, position.z))      # nicht durch die Kante der Boeschung
 	rotation.y = lerp_angle(rotation.y, atan2(_richt.x, _richt.z), minf(1.0, dt * 10.0))
 	# an einer Ecke haengen geblieben? Nach langer Zeit neu suchen
@@ -571,7 +601,7 @@ func staunen(lang: float) -> void:
 
 
 func erschrick(lang: float, verzug := 0.0) -> void:
-	if tief() and _ort_art() != "hocken" and randf() < 0.45:
+	if tief() and not _ort_art() in ["hocken", "sonnen"] and randf() < 0.45:
 		return                   # weggetreten: merkt es nicht
 	if unten() and was == "platz":
 		verlasse_platz()         # erst aufstehen, dann rennen

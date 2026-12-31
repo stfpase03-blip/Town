@@ -582,7 +582,25 @@ static func _lungern(b: _Bauer, lib: AnimationLibrary) -> void:
 		[4.8, {"kopf": 0.2, "neig": 0.15}], [6.8, {}]])
 	mach.call("rauchen", flasche.merged({"al": [Vector3(0.12, -0.95, 0.12), Vector3(-0.75, -0.05, 0.55)], "ar": [Vector3(-0.15, -0.95, 0.25), Vector3(-0.1, 0.1, 0.9)]}, true),
 		[[0.0, {}], [1.6, {"dreh_kopf": 0.35}], [2.4, {"ar": [Vector3(-0.22, -0.7, 0.6), Vector3(0.34, 0.92, 0.05)]}], [3.4, {"kopf": -0.05, "ar": [Vector3(-0.22, -0.7, 0.6), Vector3(0.34, 0.92, 0.05)]}], [4.0, {"kopf": -0.25}], [5.6, {"dreh_kopf": -0.3}], [7.0, {}]])
+	# Reichenviertel: Glas in der Hand und plaudern, tanzen (122 Schlaege je Minute wie die Musik), sonnen
+	var glas := flasche.merged({"al": [Vector3(0.25, -0.95, -0.12), Vector3(-0.35, -0.75, 0.5)], "ar": [Vector3(-0.2, -0.95, 0.2), Vector3(0.12, 0.42, 0.9)]}, true)
+	mach.call("sekt", glas, [[0.0, {}], [1.4, {"dreh_kopf": 0.3, "sitz": Vector3(-0.03, 0.965, 0)}], [2.4, {"kopf": -0.12, "al": [Vector3(0.3, -0.8, 0.4), Vector3(0.35, 0.35, 0.85)]}], [3.2, {"dreh_kopf": -0.15, "al": [Vector3(0.3, -0.8, 0.4), Vector3(0.1, 0.5, 0.85)]}],
+		[4.4, {"kopf": -0.22, "ar": [Vector3(-0.4, -0.5, 0.7), Vector3(0.45, 0.75, 0.05)]}], [5.2, {"kopf": -0.25, "ar": [Vector3(-0.4, -0.5, 0.7), Vector3(0.45, 0.75, 0.05)]}], [6.4, {"sitz": Vector3(0.03, 0.965, 0)}], [7.4, {}]])
+	var tanz := {"sitz": Vector3(0, 0.95, 0), "fuss": [Vector3(0.2, 0, 0.02), Vector3(-0.2, 0, 0.02)], "neig": 0.06,
+		"al": [Vector3(0.55, -0.35, 0.6), Vector3(0.05, 0.9, 0.35)], "ar": [Vector3(-0.55, -0.35, 0.6), Vector3(-0.05, 0.9, 0.35)]}
+	var takt := 60.0 / 122.0
+	var hoch := {"al": [Vector3(0.45, 0.35, 0.6), Vector3(0.1, 1, 0.15)], "ar": [Vector3(-0.55, -0.45, 0.5), Vector3(-0.1, 0.75, 0.6)]}
+	var hoch2 := {"ar": [Vector3(-0.45, 0.35, 0.6), Vector3(-0.1, 1, 0.15)], "al": [Vector3(0.55, -0.45, 0.5), Vector3(0.1, 0.75, 0.6)]}
+	var schritte := []
+	for i in 9:
+		var s := 1.0 if i % 2 else -1.0
+		schritte.append([i * takt, {"sitz": Vector3(0.07 * s, 0.88, -0.02), "dreh": 0.22 * s, "kopf": 0.12, "dreh_kopf": -0.15 * s}.merged(hoch if i % 8 < 4 else hoch2)])
+		if i < 8:
+			schritte.append([(i + 0.5) * takt, {"kopf": -0.05}.merged(hoch if i % 8 < 4 else hoch2)])
+	mach.call("tanzen", tanz, schritte)
 	b.genau = false
+	mach.call("sonnen", {"fall": 1.0, "kopf": 0.12, "al": [Vector3(0.75, 0.6, 0.12), Vector3(-0.8, 0.35, 0.05)], "ar": [Vector3(-0.35, -0.95, 0.05), Vector3(0.25, -0.75, 0.3)],
+		"bl": [Vector3(0.06, -1, 0.0), Vector3(0.0, -1, 0.0)], "br": [Vector3(-0.1, -0.75, 0.6), Vector3(-0.02, -0.75, -0.65)]}, [[0.0, {}], [2.5, {"kopf": 0.18}], [5.0, {}]])
 	mach.call("liegen", {"fall": 1.0, "kopf": 0.2, "al": [Vector3(0.7, -0.6, 0.1), Vector3(-0.75, -0.2, 0.45)], "ar": [Vector3(-0.75, 0.65, 0.0), Vector3(0.35, 0.95, 0.05)],
 		"bl": [Vector3(0.15, -0.8, 0.65), Vector3(0.0, -0.7, -0.75)], "br": [Vector3(-0.15, -1, 0.02), Vector3(-0.05, -1, -0.02)]}, [[0.0, {}], [2.0, {"kopf": 0.26}], [4.0, {}]])
 
