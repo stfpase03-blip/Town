@@ -111,6 +111,8 @@ func _zelle(z: Vector2i) -> void:
 				_schau(tm, auge, (i * 7 + k * 3 + lage) * 0.13)
 	# kommt man von sichtbarem Boden dorthin?
 	for a in hohl:
+		if a.y < Plan.WASSER_Y and Plan.im_nassen(a.x, 0.0, a.z):
+			continue          # unter Wasser: der Grund ist unsichtbar, das ist erlaubt
 		for b in gut:
 			if absf(a.y - b.y) > 4.0 or Vector2(a.x - b.x, a.z - b.z).length() > 11.0:
 				continue

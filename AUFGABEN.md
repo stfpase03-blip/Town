@@ -78,9 +78,9 @@ Fertig und im Spiel.
   - [x] 1. Armenviertel erweitert: der „Koloss“ neben der Altstadt (Südwesten, `stadt/koloss.gd`): riesiger Blockbau wie Chorweiler / Tours Nuages, eine Stadt in einem Block. Grenzmauer mit Tor, Loch, Stacheldraht und Wachtürmen; neues Südtor in der Altstadt; Freitreppe, Garagen, Halbkreis aus 11 Häusern, 4 Wolkentürme, Hochweg, Bolzplatz, Läden, Boxclub, Heizwerk; eigene Töne. Wartet auf Test. Stand davor: `82fc257`.
   - [x] Kritik zu 1 (Video 31.12.): an den Enden der Garagen fehlten Seitenwände (Blick und Weg unter die Karte), die Betonwand darüber saß 5 m zu weit hinten. Behoben; ganze Karte mit neuem `tools/durchsehen.gd` geprüft. Dazu sein Wunsch: glatte Betonwand mit Riesen-Graffiti über Hoffnungslosigkeit („KEINER HÖRT UNS“, „HOFFNUNGSLOS“, 224 m lang). Wartet auf Test. Stand davor: `8f49a58`.
   - [x] Kritik zu den Balkonen (Video 31.12.): Schüsseln schwebten, Tücher waren Platten in der Luft, man fiel durch Balkone. Behoben auf der ganzen Karte (Koloss, Armenviertel, Hochhäuser, Feuerleitern, Rathaus, Hotel, Vordächer); mit den Armen kommt man über die Brüstung hinaus. Neues Werkzeug `tools/balkone.gd`. Stand davor: `d38b2ec`.
-  - [ ] 2. Reichenviertel erweitern: länger, auch noch neben der Altstadt (Nordwesten, gegenüber vom Koloss).
+  - [x] 2. Reichenviertel erweitert: die „Kaskade“ neben der Altstadt (`stadt/kaskade.gd`): drei Ebenen mit Bogengängen und Läden, große Freitreppe mit Wasserfall, Casino, Skybar, Rosengarten, Schach; dahinter Irrgarten mit Residenz und Terrassenhaus. Wartet auf Test (zusammen mit der Insel hochgeladen). Stand davor: `af95710`.
   - ~~3. Gefängnis, Polizei, Feuerwehr, Flughafen hinter der Altstadt~~: von ihm gestrichen (31.12.). Nicht bauen.
-  - [ ] 4. Alles Land drumherum weg: die Welt wird eine Insel. Seine Wünsche (31.12.):
+  - [x] 4. Alles Land drumherum weg: die Welt ist eine Insel (`stadt/kueste.gd`, `kern/seefahrt.gd`). Wartet auf Test. Stand davor: `af95710`. Seine Wünsche (31.12.):
     - Rundherum überall Strand, nur am Hafen nicht. Danach nur noch Meer.
     - Strand und Übergang ins Meer passen jeweils zur Gegend dahinter (Armenviertel, Reichenviertel, Altstadt, Stadt, Wohnviertel).
     - Ab und zu fährt draußen ein Schiff vorbei oder Ähnliches. Es darf nie so aussehen, als wäre die Karte dort zu Ende. Es soll seriös (echt) wirken.
@@ -124,3 +124,4 @@ Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts �
 - `092b400`: Bunker, Aufzug und Greifen („Perfekt“), Stand vor dem Reichenviertel
 - `21248e3`: Reichenviertel (keine Kritik), Stand vor den Hügeln bis zum Meer
 - `82fc257`: Hügel bis zum Meer (keine Kritik), Stand vor dem Koloss
+- `af95710`: Koloss und Balkone (danach „weiter mit dem Reichenviertel“, keine Kritik), Stand vor Kaskade und Insel

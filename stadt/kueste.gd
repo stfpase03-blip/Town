@@ -120,6 +120,11 @@ static func _stiege(z: Vector2i) -> float:
 	return 50.0 if z.y == -3 else 999.0
 
 
+## Hier faengt die Kueste einer Zelle an (s): im Suedwesten reicht sie eine Strassenbreite weiter bis zur Ecke
+static func _anfang(z: Vector2i) -> float:
+	return -86.0 if z == Vector2i(-5, 4) else -62.0
+
+
 # ---------------------------------------------------------------- Boden
 
 static func _boden(n: RefCounted, zelle: Vector2i, T: Transform3D, g: String, stiege: float, rng: RandomNumberGenerator) -> void:
@@ -169,6 +174,8 @@ static func _boden(n: RefCounted, zelle: Vector2i, T: Transform3D, g: String, st
 			5: stellen = [546.0, 552.0, 558.0, 564.5, 571.0, 577.5, 584.5, 588.0, 598.4]
 	elif absf(mitte) > 322.0:
 		stellen += [signf(mitte) * 422.0, signf(mitte) * 546.0]
+	if zelle == Vector2i(-5, 4):
+		stellen += [558.0, 570.0]
 	var teile := [stellen]
 	if laengs and zelle.x == 3:
 		teile.append([390.0, 393.0, 397.0, 401.0, 406.0, 411.0, 416.0, 422.0])
@@ -176,7 +183,7 @@ static func _boden(n: RefCounted, zelle: Vector2i, T: Transform3D, g: String, st
 		var ss := []
 		for w: float in t:
 			var s := (w - mitte) * richtung
-			if absf(s) < 62.01 and not ss.any(func(q: float) -> bool: return absf(q - s) < 1.0):
+			if s > _anfang(zelle) - 0.01 and s < 62.01 and not ss.any(func(q: float) -> bool: return absf(q - s) < 1.0):
 				ss.append(s)
 		ss.sort()
 		var fest := not (laengs and zelle.x >= 2)
@@ -235,7 +242,7 @@ static func _flaeche(n: RefCounted, ort: Callable, ds: Array, ss: Array, farbe: 
 static func _kante(n: RefCounted, zelle: Vector2i, g: String, stiege: float, rng: RandomNumberGenerator) -> void:
 	if g == "fischer" or zelle.x == 5 or zelle.x == -5 and not (zelle.y == -4 or zelle.y == -3):
 		return
-	var s := -62.0
+	var s := _anfang(zelle)
 	while s < 61.9:
 		var bis := minf(s + 6.2, 62.0)
 		var a := s
@@ -815,7 +822,7 @@ static func _beton(n: RefCounted, zelle: Vector2i, rng: RandomNumberGenerator) -
 	for s: float in [-30.0, 26.0]:
 		Kram.bank(n, Vector3(55.8, 0.03, s), PI * 0.5, rng.randf() < 0.4)
 	# niedrige Ufermauer mit Bildern, dahinter der Strand
-	var s := -62.0
+	var s := _anfang(zelle)
 	while s < 61.0:
 		if absf(s - 6.0) > 8.0 and rng.randf() < 0.86:
 			_kf(n, 60.0, 60.7, -0.8, 0.95, s, s + 7.6, BETON.darkened(rng.randf() * 0.14), Netz.BETON)
@@ -825,8 +832,8 @@ static func _beton(n: RefCounted, zelle: Vector2i, rng: RandomNumberGenerator) -
 				Kram.setze(n, alt)
 		s += 7.8
 	# Wellenbrecher: Tetrapoden in zwei Reihen, Buhnen aus Beton
-	for i in 34:
-		Schrott._tetrapod(n, _p(n, 92.0 + (i % 2) * 2.6 + rng.randf_range(-0.6, 0.6), -61.0 + i * 3.6 + rng.randf_range(-0.6, 0.6), 0.7), rng)
+	for i in range(-6 if _anfang(zelle) < -70.0 else 0, 34):
+		Schrott._tetrapod(n, _p(n, 92.0 + (absi(i) % 2) * 2.6 + rng.randf_range(-0.6, 0.6), -61.0 + i * 3.6 + rng.randf_range(-0.6, 0.6), 0.7), rng)
 	for t: float in [-46.0, 42.0]:
 		for i in 9:
 			var d := 74.0 + i * 5.4
@@ -844,6 +851,11 @@ static func _beton(n: RefCounted, zelle: Vector2i, rng: RandomNumberGenerator) -
 		_becken(n, rng)
 	elif zelle == Vector2i(-5, 3):
 		_betonturm(n, _p(n, 76.0, -14.0), rng)
+	if zelle == Vector2i(-5, 3):
+		# Stuetzmauer am Ende der Gasse zwischen Stadtmauer und Koloss: sonst sieht man dort unter den Hang
+		for i in 8:
+			var t := 18.0 + i * 3.0
+			_kf(n, -0.25, 0.35, -1.2, _p(n, 0.5, t).y + 0.45, t, t + 3.02, BETON.darkened(rng.randf() * 0.1), Netz.BETON)
 	for i in 14:
 		Hang.brocken(n, _p(n, rng.randf_range(64.0, 88.0), rng.randf_range(-38.0, 36.0), 0.1), Vector3(rng.randf_range(0.8, 2.6), rng.randf_range(0.4, 0.9), rng.randf_range(0.8, 2.0)), Basis(Vector3.UP, rng.randf() * 3.0) * Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3)), BETON.darkened(rng.randf() * 0.2))
 	var f := _p(n, 70.0, 30.0, 0.03)

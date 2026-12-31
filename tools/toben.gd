@@ -82,7 +82,7 @@ func _process(_d: float) -> bool:
 		var o: Vector2 = orte[rng.seed % orte.size()]
 		if OS.get_environment("KASKADE") != "":
 			o = [Vector2(-60, -12), Vector2(0, -12), Vector2(60, -40), Vector2(-68, -44), Vector2(70, -75), Vector2(-66, -72)][rng.seed % 6] + Vector2(P.KASKADE_X, -P.HUEGEL_Z)
-		s.position = Vector3(o.x, P.boden(o.x, o.y) + 0.6, o.y)
+		s.position = Vector3(o.x, P.hang_roh(o.x, o.y) + 3.0, o.y)
 		spiel.stadt.sofort(s.position)
 	if bild == 10:
 		st.gedrueckt["arme"] = true

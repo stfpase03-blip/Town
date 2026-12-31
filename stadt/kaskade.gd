@@ -128,6 +128,11 @@ static func _umrandung(n: RefCounted, west: bool) -> void:
 		_k(n, minf(x0, x1) - 0.1, maxf(x0, x1) + 0.1, oben - 0.05, oben + 0.12, -t[1] - 0.05, -t[0] + 0.05, HELL, Netz.BETON)
 		for v in [t[0] + 0.5, (t[0] + t[1]) * 0.5]:
 			n.kugel(Vector3(seite * (HALB - 0.4), oben + 0.42, -v), Vector3(0.34, 0.34, 0.34), Color(0.24, 0.44, 0.2), Netz.GRAS, Netz.MATT, 8, 5)
+	# Stirnwaende der Bogengaenge: sonst laeuft man am Ende unter die Strasse
+	for t: Array in [[-0.8, B - 0.03, -26.0], [B - 0.8, C - 0.03, -62.0]]:
+		var x0 := seite * (HALB - 0.08)
+		var x1 := seite * (HALB - 0.8)
+		_kf(n, minf(x0, x1), maxf(x0, x1), t[0], t[1], t[2] - GANG - 0.3, t[2] + 0.05, SAND, Netz.STEINE)
 	if west:
 		return
 	# Eingaenge von der Strasse im Osten: kurze verwundene Rampe, dort wo die Strasse so hoch ist wie die Ebene
