@@ -164,11 +164,11 @@ static func lounge(n: RefCounted, p: Vector3, rng: RandomNumberGenerator) -> voi
 	var f: Color = [Color(0.88, 0.85, 0.78), Color(0.45, 0.47, 0.5), Color(0.8, 0.72, 0.6)][rng.randi() % 3]
 	for i in 3:
 		var a := Kram.ein(n, Vector3([-1.95, 0.0, 1.95][i], 0, [0.0, -1.95, 0.0][i]), [PI * 0.5, 0.0, -PI * 0.5][i])
-		_k(n, -1.1, 1.1, 0.08, 0.4, -0.45, 0.42, f, Netz.STOFF)
-		_k(n, -1.1, 1.1, 0.4, 0.8, -0.5, -0.26, f.darkened(0.08), Netz.STOFF)
+		_k(n, -1.1, 1.1, 0.08, 0.42, -0.45, 0.22, f, Netz.STOFF)
+		_k(n, -1.1, 1.1, 0.42, 0.8, -0.5, -0.24, f.darkened(0.08), Netz.STOFF)
 		for s in [-0.6, 0.1, 0.7]:
 			n.fuer_klein().kiste(Vector3(s, 0.56, -0.18), Vector3(0.4, 0.34, 0.12), Color.from_hsv(rng.randf(), 0.5, 0.75), Netz.STOFF, Netz.MATT, 0.05, 0.0, false, Basis(Vector3.RIGHT, -0.25))
-		n.fest_duenn(Vector3(0, 0.2, 0), Vector3(2.2, 0.4, 0.85))
+		n.fest_duenn(Vector3(0, 0.2, -0.11), Vector3(2.2, 0.4, 0.66))
 		n.fest_duenn(Vector3(0, 0.42, -0.38), Vector3(2.2, 0.78, 0.2))
 		for s in [-0.55, 0.55]:
 			n.platz("sitzen", Vector3(s, 0, 0))

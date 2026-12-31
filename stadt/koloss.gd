@@ -486,6 +486,9 @@ static func _riegel(n: RefCounted, T: Transform3D, L: float, D: float, stock: in
 		if i % 2 == 1:
 			if giebel:
 				_giebel(n, l, erd, top, farbe, akzent, rng, i == 1)
+			else:
+				# nur Beton hinter dem Treppenturm: sonst scheint die Sonne durch das hohle Haus bis in den Hof (flackert)
+				S._q(n, 0.0, l, -0.5, top, -0.2, 0.0, farbe.darkened(0.3), Netz.BETON, "v")
 			continue
 		if tor:
 			for s: Array in [[0.0, l * 0.5 - halb], [l * 0.5 + halb, l]]:
@@ -893,7 +896,8 @@ static func _bolzplatz(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator
 	for s in [-1.0, 1.0]:
 		for i in 3:
 			var z: float = s * (b + 3.2 + i * 1.0)
-			_k(n, -11.0, 11.0, 0.0, 0.42 * (i + 1), z - 0.5, z + 0.5, BETON.darkened(0.06 * i), Netz.BETON)
+			var ab: float = 0.42 if i == 0 else 0.5       # vorn Platz fuer die Unterschenkel
+			_k(n, -11.0, 11.0, 0.0, 0.42 * (i + 1), z - (ab if s > 0.0 else 0.5), z + (0.5 if s > 0.0 else ab), BETON.darkened(0.06 * i), Netz.BETON)
 			n.fest_kiste(Vector3(0, 0.21 * (i + 1), z), Vector3(22.0, 0.42 * (i + 1), 1.0))
 		for i in 4:
 			n.platz("sitzen", Vector3(-8.0 + i * 5.0 + s, 0.0, s * (b + 3.0)), 0.0 if s < 0.0 else PI)

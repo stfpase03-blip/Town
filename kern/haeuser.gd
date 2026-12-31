@@ -567,6 +567,10 @@ func _licht(delta: float, p: Vector3) -> void:
 		for i in b.lampen.size():
 			var o: Vector3 = l.t * b.lampen[i]
 			alle.append([o.distance_to(p), l.art + str(i), o, b.licht[i] if i < b.licht.size() else Color(1.0, 0.92, 0.78)])
+	# wer schon brennt, bleibt eher an: sonst springt das Licht zwischen zwei gleich weiten Lampen hin und her
+	for a in alle:
+		if _lichter.any(func(s): return s.an and s.key == a[1]):
+			a[0] -= 2.0
 	alle.sort_custom(func(a, b): return a[0] < b[0])
 	alle.resize(mini(alle.size(), 4))
 	for s in _lichter:

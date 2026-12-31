@@ -38,10 +38,13 @@ static func setze(n: RefCounted, t: Transform3D) -> void:
 static func tag(n: RefCounted, x: float, y: float, h: float, farbe: Color, rng: RandomNumberGenerator) -> void:
 	var p := Vector2(x, y)
 	var d := h * 0.07
+	# jeder Schriftzug eigene Tiefe, sonst flackern zwei uebereinander
+	var t := 0.035 + 0.014 * fposmod(x * 5.13 + y * 3.71 + farbe.r * 2.3 + farbe.b * 1.7, 1.0)
 	for i in rng.randi_range(6, 10):
 		var q := Vector2(p.x + rng.randf_range(-0.12, 0.42) * h, y + (rng.randf_range(0.55, 1.0) if i % 2 else rng.randf_range(0.0, 0.4)) * h)
 		var quer := (p - q).orthogonal().normalized() * d
-		n.platte(Vector3(p.x - quer.x, p.y - quer.y, 0.035), Vector3(q.x - quer.x, q.y - quer.y, 0.035), Vector3(q.x + quer.x, q.y + quer.y, 0.035), Vector3(p.x + quer.x, p.y + quer.y, 0.035), farbe)
+		t += 0.0018          # jeder Strich eine Spur weiter vorn
+		n.platte(Vector3(p.x - quer.x, p.y - quer.y, t), Vector3(q.x - quer.x, q.y - quer.y, t), Vector3(q.x + quer.x, q.y + quer.y, t), Vector3(p.x + quer.x, p.y + quer.y, t), farbe)
 		p = q
 
 
@@ -99,7 +102,8 @@ static func streu(n: RefCounted, p: Vector3, weit: float, zahl: int, rng: Random
 				var a := rng.randf() * TAU
 				var x := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.12, 0.3)
 				var z := Vector3(-x.z, 0, x.x) * 0.75
-				q.y += 0.04 + 0.004 * (i % 5)
+				# jedes Blatt auf eigener Hoehe, sonst flackert es, wo zwei uebereinander liegen
+				q.y += 0.034 + 0.05 * (i + fposmod(q.x * 7.31 + q.z * 3.17, 1.0) * 0.4) / maxf(zahl * 2.2, 8.0)
 				k.platte(q - x + z, q + x + z, q + x - z, q - x - z, [Color(0.85, 0.84, 0.78), Color(0.7, 0.66, 0.5), Color(0.75, 0.3, 0.25), Color(0.4, 0.55, 0.7)][rng.randi() % 4])
 			2, 3:
 				var quer := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.BACK, PI * 0.5)
@@ -138,13 +142,14 @@ static func sperrmuell(n: RefCounted, p: Vector3, dreh: float, rng: RandomNumber
 static func sofa(n: RefCounted, p: Vector3, dreh: float, rng: RandomNumberGenerator) -> void:
 	var f: Color = [Color(0.42, 0.2, 0.16), Color(0.3, 0.33, 0.22), Color(0.36, 0.3, 0.24), Color(0.25, 0.28, 0.36)][rng.randi() % 4]
 	var alt := ein(n, p, dreh)
-	_k(n, -0.95, 0.95, 0.1, 0.4, -0.4, 0.4, f, Netz.STOFF)
-	_k(n, -0.95, 0.95, 0.4, 0.86, -0.46, -0.24, f, Netz.STOFF)
+	# vorn nicht tiefer als 0,22: sonst gehen die Unterschenkel durch das Sofa
+	_k(n, -0.92, 0.92, 0.1, 0.42, -0.4, 0.2, f, Netz.STOFF)
+	_k(n, -0.92, 0.92, 0.42, 0.86, -0.46, -0.16, f, Netz.STOFF)
 	for s in [-1.0, 1.0]:
-		_k(n, s * 1.05 - 0.13, s * 1.05 + 0.13, 0.05, 0.62, -0.46, 0.42, f.darkened(0.15), Netz.STOFF)
+		_k(n, s * 1.05 - 0.13, s * 1.05 + 0.13, 0.05, 0.62, -0.46, 0.24, f.darkened(0.15), Netz.STOFF)
 		n.platz("sitzen", Vector3(s * 0.45, 0, 0))
-	n.fest_duenn(Vector3(0, 0.2, 0), Vector3(2.3, 0.4, 0.8))
-	n.fest_duenn(Vector3(0, 0.45, -0.36), Vector3(2.3, 0.85, 0.2))
+	n.fest_duenn(Vector3(0, 0.2, -0.1), Vector3(2.3, 0.4, 0.62))
+	n.fest_duenn(Vector3(0, 0.45, -0.32), Vector3(2.3, 0.85, 0.28))
 	setze(n, alt)
 
 

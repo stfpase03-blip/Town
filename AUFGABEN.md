@@ -89,7 +89,11 @@ Fertig und im Spiel.
   - [x] Kritik zu 5 (Video 31.12.): nach der Explosion flimmerten lose Teile (sie zitterten und kreiselten am Boden). Behoben mit `kern/ruhe.gd`. Wartet auf Test. Stand davor: `8079a08`.
   - [x] Kritik zu 5 (Video 31.12.): Blut am kaputten Fenster flackerte (gleich tief wie das Glasloch), Flammen am getragenen Auto zappelten (Muster hing am Ort, 40 cm Verzug). Behoben. Wartet auf Test. Stand davor: `c380aba`.
   - [ ] 6. Gebäude begehbar, Viertel für Viertel, zuerst das Armenviertel.
-    - [x] Armenviertel und Koloss: 68 Treppenhäuser bis aufs Dach, auf jedem Stock Wohnungen (7 Arten), Türen auf, zu oder eintreten, Bewohner; Kiosk, Wettbüro, Spielhalle, Getränkeladen. Stand davor: `7a70705`. Wartet auf seinen Test.
+    - [x] Armenviertel und Koloss: 68 Treppenhäuser bis aufs Dach, auf jedem Stock Wohnungen (7 Arten), Türen auf, zu oder eintreten, Bewohner; Kiosk, Wettbüro, Spielhalle, Getränkeladen. Stand davor: `7a70705`. Getestet: „An sich ist es top“. Behoben: Leute steckten in den Sofas, Flackern an Stufen, Zetteln und Schmierereien, flackernder Sonnenstrich im Hof vom Koloss (offene Hausseiten).
+    - **Seine Entscheidung (31.12.): nicht zu viel begehbar machen („unnötiger Schnickschnack“).** Nur noch:
+    - [ ] ein paar Häuser im Reichenviertel (vielleicht)
+    - [ ] ein paar Hochhäuser, dann ist Aufgabe 6 fertig
+  - Danach will er langsam **Gameplay, vielleicht Kämpfen**: vorher mit ihm besprechen.
   - [ ] 7. Neue Outfits.
   - [ ] 8. Seinen Bunker ausbauen, Feinarbeit, alles perfekt machen. Wie, besprechen wir, wenn es so weit ist.
   - Noch aus älteren Listen offen: Fahrer und Innenraum in Autos (F), Missionen, Knopf „Probe“ ausbauen.
@@ -114,6 +118,7 @@ Fertig und im Spiel.
 - `97caa11`: muskulöse Figur („Perfekt“), Stand vor dem Schaden an Boden und Wand
 - `2919f3b`: Schaden an Boden und Hauswand („Es ist perfekt“), Stand vor den Glasscheiben
 - `7a70705`: Verletzungen, Explosionen, Blut ohne Flimmern (danach „weiter mit den Gebäuden im Armenviertel“)
+- `10e20a6`: Häuser im Armenviertel und Koloss begehbar („An sich ist es top“)
 
 ## Teile aus meinen anderen Projekten
 Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:

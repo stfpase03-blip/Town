@@ -180,13 +180,17 @@ static func _lauf(m: Dictionary, x0: float, x1: float, z0: float, y0: float, z1:
 	var zahl := roundi((y1 - y0) / 0.183)
 	var dz := (z1 - z0) / zahl
 	var dy := (y1 - y0) / zahl
+	# an der Gelaenderseite enden die Stufen in der Wange, nichts liegt aufeinander (sonst flackert es)
+	var xa := x0 + (0.035 if absf(x0) < absf(x1) else 0.0)
+	var xb := x1 - (0.035 if absf(x1) < absf(x0) else 0.0)
 	for i in zahl:
 		var za := z0 + i * dz
+		var zk := za + signf(dz) * 0.05
 		var y := y0 + i * dy
-		_wz(n, za, -signf(dz), x0, x1, y, y + dy, GRAU.darkened(0.3), Netz.BETON)
-		_wy(n, y + dy, 1.0, x0, x1, minf(za, za + dz), maxf(za, za + dz), GRAU, Netz.BETON)
+		_wz(n, za, -signf(dz), xa, xb, y, y + dy, GRAU.darkened(0.3), Netz.BETON)
+		_wy(n, y + dy, 1.0, xa, xb, minf(zk, za + dz), maxf(zk, za + dz), GRAU, Netz.BETON)
 		# abgetretene helle Kante
-		_wy(n, y + dy + 0.004, 1.0, x0 + 0.02, x1 - 0.02, minf(za, za + signf(dz) * 0.05), maxf(za, za + signf(dz) * 0.05), GRAU.lightened(0.18), Netz.BETON)
+		_wy(n, y + dy, 1.0, xa, xb, minf(za, zk), maxf(za, zk), GRAU.lightened(0.18), Netz.BETON)
 	_v(n, Vector3(x0, y0 - 0.2, z0), Vector3(x1, y0 - 0.2, z0), Vector3(x1, y1 - 0.2, z1), Vector3(x0, y1 - 0.2, z1), Vector3.DOWN, WEISS.darkened(0.12))
 	m.n.fest_dach([Vector3(x0, y0 + 0.02, z0), Vector3(x1, y0 + 0.02, z0), Vector3(x0, y1, z1), Vector3(x1, y1, z1),
 		Vector3(x0, y0 - 0.2, z0), Vector3(x1, y0 - 0.2, z0), Vector3(x0, y1 - 0.2, z1), Vector3(x1, y1 - 0.2, z1)])
@@ -265,7 +269,7 @@ static func treppe(stil: int, oben: bool) -> Dictionary:
 		_f(n, a, b, -0.2, H, HINTEN - 0.15, WT0)
 		_f(n, a, b, WT_H, H, WT0, WT1)
 		for z: float in [WT0, WT1]:
-			_k(n, a - 0.02, b + 0.02, 0.0, WT_H, z - 0.05, z + 0.05, Color(0.28, 0.21, 0.16))
+			_k(n, a - 0.02, b + 0.02, 0.0, WT_H - 0.02, z - 0.05, z + 0.05, Color(0.28, 0.21, 0.16))
 		_k(n, a - 0.02, b + 0.02, WT_H - 0.02, WT_H + 0.08, WT0 - 0.05, WT1 + 0.05, Color(0.28, 0.21, 0.16))
 		_k(n, s * (X - 0.02) - 0.02, s * (X - 0.02) + 0.02, 1.2, 1.3, WT1 + 0.16, WT1 + 0.24, Color(0.86, 0.84, 0.78))       # Klingel
 	_zwei(n, "z", F, -1.0, -X, X, 1.5, ende if oben else 4.5, [[-0.84, 0.84, 1.6, 2.5]], u, o)
@@ -529,7 +533,7 @@ static func wohnung(nr: int) -> Dictionary:
 		_wx(n, PX + 0.1, 1.0, t[0], t[1], t[2], t[3], tap[2])
 		_f(n, PX, PX + 0.1, t[2], t[3], t[0], t[1])
 	for z: float in [-6.6, -5.6]:
-		_k(n, PX - 0.02, PX + 0.12, 0.0, 2.1, z - 0.04, z + 0.04, HOLZ.darkened(0.2))
+		_k(n, PX - 0.02, PX + 0.12, 0.0, 2.08, z - 0.04, z + 0.04, HOLZ.darkened(0.2))
 	_k(n, PX - 0.02, PX + 0.12, 2.08, 2.16, -6.64, -5.56, HOLZ.darkened(0.2))
 	# Wand Flur / Bad
 	var g3 := [[3.6, 4.55, 0.0, 2.1]]
@@ -620,14 +624,16 @@ static func _steht(m: Dictionary, x0: float, x1: float, y0: float, y1: float, z0
 static func _sofa(m: Dictionary, x: float, z: float, dreh: float, farbe: Color, sitzt := true) -> void:
 	var n: RefCounted = m.n
 	var alt := Kram.ein(n, Vector3(x, 0, z), dreh)
-	_k(n, -0.95, 0.95, 0.1, 0.4, -0.4, 0.4, farbe, Netz.STOFF)
-	_k(n, -0.95, 0.95, 0.4, 0.86, -0.46, -0.24, farbe, Netz.STOFF)
+	# vorn nicht tiefer als 0,22: sonst gehen die Unterschenkel durch das Sofa
+	_k(n, -0.92, 0.92, 0.1, 0.38, -0.4, 0.19, farbe, Netz.STOFF)
+	_k(n, -0.92, 0.92, 0.38, 0.86, -0.46, -0.24, farbe, Netz.STOFF)
 	for s: float in [-1.0, 1.0]:
-		_k(n, s * 1.05 - 0.13, s * 1.05 + 0.13, 0.05, 0.62, -0.46, 0.42, farbe.darkened(0.15), Netz.STOFF)
-		_k(n, s * 0.46 - 0.44, s * 0.46 + 0.44, 0.4, 0.46, -0.24, 0.4, farbe.lightened(0.06), Netz.STOFF)
+		_k(n, s * 1.05 - 0.13, s * 1.05 + 0.13, 0.05, 0.62, -0.46, 0.24, farbe.darkened(0.15), Netz.STOFF)
+		_k(n, s * 0.46 - 0.44, s * 0.46 + 0.44, 0.38, 0.44, -0.24, 0.22, farbe.lightened(0.06), Netz.STOFF)
+		_k(n, s * 0.46 - 0.43, s * 0.46 + 0.43, 0.44, 0.82, -0.24, -0.12, farbe.lightened(0.03), Netz.STOFF)
 	if sitzt:
 		n.platz("sitzen", Vector3(0.45, 0, 0))
-	n.fest_duenn(Vector3(0, 0.2, 0), Vector3(2.3, 0.4, 0.8))
+	n.fest_duenn(Vector3(0, 0.2, -0.1), Vector3(2.3, 0.4, 0.62))
 	n.fest_duenn(Vector3(0, 0.45, -0.36), Vector3(2.3, 0.85, 0.2))
 	Kram.setze(n, alt)
 
@@ -945,9 +951,9 @@ static func _familie(m: Dictionary) -> void:
 		_k(n, W, W + 0.02, 1.45 + 0.12 * (i % 2), 1.85 + 0.12 * (i % 2), -3.1 + i * 0.55, -2.78 + i * 0.55, [Color(0.3, 0.2, 0.12), Color(0.7, 0.6, 0.3), Color(0.15, 0.15, 0.15)][i])
 		_k(n, W + 0.02, W + 0.028, 1.5 + 0.12 * (i % 2), 1.8 + 0.12 * (i % 2), -3.06 + i * 0.55, -2.82 + i * 0.55, [Color(0.6, 0.55, 0.45), Color(0.4, 0.5, 0.6), Color(0.6, 0.45, 0.4)][i])
 	# Kinderzimmer: Stockbett, Kiste mit Spielzeug, Ball
-	_m(m, 5.0, 5.95, 0.2, 0.4, -9.12, -7.2, Color(0.72, 0.3, 0.2))
-	_k(n, 5.0, 5.95, 1.35, 1.5, -9.12, -7.2, Color(0.72, 0.3, 0.2))
-	_f(n, 5.0, 5.95, 1.35, 1.55, -9.12, -7.2)
+	_m(m, 5.0, 5.95, 0.2, 0.4, -9.12, -7.215, Color(0.72, 0.3, 0.2))
+	_k(n, 5.0, 5.95, 1.35, 1.5, -9.12, -7.215, Color(0.72, 0.3, 0.2))
+	_f(n, 5.0, 5.95, 1.35, 1.55, -9.12, -7.215)
 	for x: float in [5.0, 5.89]:
 		for z: float in [-9.12, -7.26]:
 			_k(n, x, x + 0.06, 0.0, 1.85, z, z + 0.06, Color(0.6, 0.24, 0.16))
