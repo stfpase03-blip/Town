@@ -78,7 +78,7 @@ func _physics_process(delta: float) -> void:
 	if not h.is_empty():
 		_knall(tempo)
 		if tempo > 6.0:
-			_mitreissen(h.position)
+			_mitreissen(h.position + h.normal * 0.25)
 		if tempo > 7.0 and absf(h.normal.y) < 0.4 and not h.collider.is_in_group("auto"):
 			var s := clampf(tempo * float(Dinge.ARTEN[art].schwer) / 36.0, 0.0, 1.0)
 			welt.schaden.wurf(h.position, h.normal, s, art == "container" and tempo > 14.0)
@@ -150,13 +150,19 @@ func _werde_fest() -> void:
 	add_child(_fest)
 
 
+func _freie_bahn(a: Vector3, b: Vector3) -> bool:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1)).is_empty()
+
+
 ## Was getroffen wird, fliegt mit.
 func _mitreissen(ort: Vector3) -> void:
 	for d in welt.stadt.dinge_nah(ort, 1.3):
+		if not _freie_bahn(ort, d.ort):
+			continue               # steht hinter der Wand
 		var w: Node3D = welt.stadt.nimm(d, welt)
 		w.geworfen(_v * 0.55 + Vector3.UP * 3.0)
 	for w in get_tree().get_nodes_in_group("wurfding"):
-		if w != self and not w.gehalten and not w.fliegt and w.global_position.distance_to(ort) < 1.3:
+		if w != self and not w.gehalten and not w.fliegt and w.global_position.distance_to(ort) < 1.3 and _freie_bahn(ort, w.global_position):
 			w.geworfen(_v * 0.55 + Vector3.UP * 3.0)
 
 

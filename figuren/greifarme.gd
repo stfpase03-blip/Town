@@ -272,6 +272,39 @@ func greif_knopf() -> void:
 		welt.klang.kurz("greif", -8.0, randf_range(0.95, 1.12))
 
 
+## Steht zwischen a und b etwas, wodurch man nicht greifen kann? Waende, Boeden, Decken und breite Zaeune,
+## aber keine Masten und nichts Greifbares.
+static func versperrt(raum: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
+	var r := (b - a).normalized() * 0.12
+	for i in 8:
+		var h := raum.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, HAUS | 8 | 16 | 32))
+		if h.is_empty():
+			return false
+		var k: CollisionObject3D = h.collider
+		if k.collision_layer & HAUS:
+			return true
+		if not k.is_in_group("dinge") and not k.is_in_group("auto"):
+			var s: Shape3D = k.shape_owner_get_shape(k.shape_find_owner(h.shape), 0)
+			# Niedriges (16) und Balkone (32) sperren nur, wenn sie wie ein Dach darueber liegen
+			if s is BoxShape3D and maxf(s.size.x, s.size.z) > 0.9 and (k.collision_layer & 8 or h.normal.y > 0.7 and h.position.y > b.y + 0.9):
+				return true
+		a = h.position + r
+		if (b - a).dot(r) <= 0.0:
+			return false
+	return false
+
+
+## Ist der Weg dorthin frei? Durch Waende, Boeden, Decken und hohe Zaeune greife ich nicht, ueber niedrige schon.
+## halb = halbe Hoehe des Ziels (auch sein oberes Ende zaehlt)
+func erreichbar(ziel: Vector3, halb := 0.4) -> bool:
+	var fuss: Vector3 = welt.spieler.global_position + Vector3.UP * welt.spieler.hoch
+	for von in [0.9, 1.65]:
+		for zu in [0.0, halb * 0.9]:
+			if not versperrt(get_world_3d().direct_space_state, fuss + Vector3.UP * float(von), ziel + Vector3.UP * float(zu)):
+				return true
+	return false
+
+
 ## Bestes Ding vor mir: nah und in Blickrichtung der Kamera.
 func _suche() -> Dictionary:
 	if not draussen() or modus != "frei" or traegt != null:
@@ -292,12 +325,13 @@ func _suche() -> Dictionary:
 	var best := {}
 	var wert := 1e9
 	for d in liste:
+		var ort: Vector3 = d.punkt if d.has("punkt") else d.ort
 		var w: Vector3 = (d.punkt if d.has("punkt") else d.ort) - p
 		var winkel := vor.angle_to(Vector3(w.x, 0.0, w.z)) if absf(w.x) + absf(w.z) > 0.01 else 0.0
 		if winkel > 1.4 and w.length() > 2.2:
 			continue
 		var v: float = w.length() + winkel * 2.5 - d.get("vorrang", 0.0)
-		if v < wert:
+		if v < wert and erreichbar(ort, 0.4):
 			wert = v
 			best = d
 	return best
@@ -318,6 +352,8 @@ func _wirf() -> void:
 	var sp: CharacterBody3D = welt.spieler
 	if d is Wagen:
 		_freimachen(d, vor)
+	else:
+		_diesseits(d)
 	d.geworfen(vor * WURF / schwer + Vector3(sp.velocity.x, 0, sp.velocity.z) * 0.5)
 	if d is Mensch or d is Wagen:
 		welt.menschen.schreck(sp.global_position, 11.0)
@@ -422,7 +458,7 @@ func _auto_vor(p: Vector3, vor: Vector3, weit: float) -> Dictionary:
 	for a in welt.wracks.suche(p, weit):
 		var w: Vector3 = a.punkt - p
 		var winkel := vor.angle_to(Vector3(w.x, 0, w.z)) if absf(w.x) + absf(w.z) > 0.2 else 0.0
-		if winkel < 1.0 and w.length() + winkel * 2.0 < wert:
+		if winkel < 1.0 and w.length() + winkel * 2.0 < wert and erreichbar(a.punkt):
 			wert = w.length() + winkel * 2.0
 			best = a
 	return best
@@ -452,8 +488,18 @@ func lass_los() -> void:
 			_freimachen(traegt, vor)
 			traegt.geworfen(vor * 6.0 + Vector3.UP * 2.0)
 		else:
+			_diesseits(traegt)
 			traegt.geworfen(Vector3.ZERO)
 	traegt = null
+
+
+## Beim Loslassen nie auf der anderen Seite einer Wand oder Decke.
+func _diesseits(d: Node3D) -> void:
+	var halb := Vector3.UP * (Mensch.MITTE if d is Mensch else 0.0)
+	var brust: Vector3 = welt.spieler.global_position + Vector3.UP * (1.2 + welt.spieler.hoch)
+	var h := _strahl(brust, d.global_position + halb)
+	if not h.is_empty():
+		d.global_position = h.position + (brust - h.position).limit_length(0.5) - halb
 
 
 # ---------------------------------------------------------------- Heranziehen
@@ -877,11 +923,27 @@ func _trage(delta: float, k: Transform3D) -> void:
 		# beim Klettern hochkant neben mir, die Raeder weg von der Wand
 		ziel = k * Vector3(-2.3, 1.5 + sin(_t * 2.6) * 0.05, -1.3)
 		lage = k.basis * Basis(Vector3.RIGHT, -PI * 0.5)
+	elif modus != "klettern":
+		ziel = _mit_platz(k, ziel, gr)
 	if _pack_t < 0.12:
 		return              # erst zupacken, dann heben
 	var u := minf(1.0, delta * lerpf(5.0, 22.0, clampf((_pack_t - 0.12) / 0.35, 0.0, 1.0)))
 	traegt.global_position = traegt.global_position.lerp(ziel, u)
 	traegt.global_basis = Basis(traegt.global_basis.get_rotation_quaternion().slerp(lage.get_rotation_quaternion(), u * 0.6))
+
+
+## Wo ich etwas trage: ueber mir, unter niedrigen Decken vor mir, und nie durch eine Wand.
+func _mit_platz(k: Transform3D, ziel: Vector3, gr: Vector3) -> Vector3:
+	var brust := k * Vector3(0, 1.2, 0)
+	var dick := maxf(gr.x, gr.z) * 0.5
+	if not _strahl(brust, Vector3(brust.x, ziel.y + gr.y * 0.5 + 0.1, brust.z)).is_empty() \
+			or not _strahl(brust, ziel + Vector3.UP * (gr.y * 0.5 + 0.1)).is_empty():
+		ziel = k * Vector3(0, 1.15, 0.6 + dick)
+	var w := ziel - brust
+	var h := _strahl(brust, ziel + w.normalized() * dick)
+	if not h.is_empty():
+		ziel = brust + w.normalized() * maxf(0.25, brust.distance_to(h.position) - dick)
+	return ziel
 
 
 ## Ein Arm haelt den Menschen neben mir in der Luft; an der Wand aussen, weg vom Haus.

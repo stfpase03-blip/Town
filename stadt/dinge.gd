@@ -44,7 +44,8 @@ static func netz(art: String) -> ArrayMesh:
 				for t in [-1.0, 1.0]:
 					n.kiste(Vector3(s * 0.31, 0, t * 0.31), Vector3(0.09, 0.7, 0.09), Color(0.45, 0.32, 0.18), Netz.BRETTER, Netz.MATT, 0.0)
 		"fass":
-			n.rolle(Vector3(0, -0.45, 0), 0.29, 0.29, 0.9, w, Netz.BLECH, Netz.MATT, 10)
+			# etwas laenger als der oberste Ring: sonst liegen zwei Deckel aufeinander und flackern
+			n.rolle(Vector3(0, -0.43, 0), 0.29, 0.29, 0.9, w, Netz.BLECH, Netz.MATT, 10)
 			for y in [-0.45, -0.16, 0.12, 0.39]:
 				n.rolle(Vector3(0, y, 0), 0.31, 0.31, 0.06, Color(0.7, 0.7, 0.7), Netz.GLATT, Netz.METALL, 10)
 		"zwerg":
@@ -92,6 +93,7 @@ static func stelle(liste: Array, knoten: Node3D, weit: float) -> Array:
 		var fest := StaticBody3D.new()
 		fest.collision_layer = 16 if gr.y <= 1.2 else 8
 		fest.collision_mask = 0
+		fest.add_to_group("dinge")
 		var form := BoxShape3D.new()
 		form.size = gr
 		for i in je[art].size():

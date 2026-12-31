@@ -159,6 +159,8 @@ func _aufprall(t: Array) -> void:
 	verbeule(t[0], t[1], s, t[4])
 	if stark > 6.0:
 		for d in welt.stadt.dinge_nah(t[0], 1.6).slice(0, 3):
+			if not welt.menschen.strahl(t[0] + t[1].normalized() * 0.3, d.ort, 1).is_empty():
+				continue               # hinter der Wand
 			welt.stadt.nimm(d, welt).geworfen(t[4] * 0.5 + Vector3.UP * 3.0)
 	if t[3] == null and stark > 3.5 and absf(t[1].y) < 0.6:
 		# gegen ein Haus: Scheiben springen, mit Wucht auch die Mauer

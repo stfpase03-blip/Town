@@ -222,7 +222,7 @@ func treffe(wer: Node3D, p: Vector3, weite: float, v: Vector3) -> void:
 	for m in liste:
 		if m == wer or m.gehalten or m.was in ["fliegt", "schwimmt"]:
 			continue
-		if m.mitte().distance_squared_to(p) < weite * weite:
+		if m.mitte().distance_squared_to(p) < weite * weite and strahl(p, m.mitte(), 1).is_empty():
 			m.schlag(Vector3(v.x, 0, v.z).limit_length(14.0) * 0.55 + Vector3.UP * 3.5, true, clampf(v.length() / 20.0, 0.3, 1.0))
 			ton("koerper", p, -7.0)
 
@@ -241,7 +241,7 @@ func ziel(p: Vector3, vor: Vector3, weit: float, winkel: float) -> Node3D:
 		var a := vor.angle_to(Vector3(w.x, 0, w.z)) if l > 0.4 else 0.0
 		if a > winkel and l > 1.0:
 			continue
-		if l + a * 2.0 < wert:
+		if l + a * 2.0 < wert and welt.arme.erreichbar(m.mitte(), 0.8):
 			wert = l + a * 2.0
 			best = m
 	return best
