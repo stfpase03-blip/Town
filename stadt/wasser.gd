@@ -13,8 +13,6 @@ var _t := 0.0
 func _ready() -> void:
 	var a := Plan.fluss_x() + Plan.KAI_W - 0.05
 	var b := Plan.fluss_x() + Plan.WASSER_O + 0.05
-	var r := Plan.grenze()
-	var lang := r.size.y + 1400.0
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shader/wasser.gdshader")
 	var bild := NoiseTexture2D.new()
@@ -29,15 +27,23 @@ func _ready() -> void:
 	m.set_shader_parameter("wellen", bild)
 	m.set_shader_parameter("ufer_a", a)
 	m.set_shader_parameter("ufer_b", b)
-	_flaeche(m, a, b, lang, r.get_center().y)
+	_flaeche(m, a, b, Plan.KUESTE_Z * 2.0 + 4.0, 0.0)
 	# das Meer: blauer, bis zum Horizont
 	var meer: ShaderMaterial = m.duplicate()
 	var c := Plan.meer_x() - 0.05
-	meer.set_shader_parameter("ufer_a", c)
+	meer.set_shader_parameter("ufer_a", c - 0.0)
 	meer.set_shader_parameter("ufer_b", c + 90000.0)
+	meer.set_shader_parameter("insel", 1.0)
+	meer.set_shader_parameter("fluss", Vector2(a, b))
 	meer.set_shader_parameter("tief", Color(0.035, 0.15, 0.22))
 	meer.set_shader_parameter("hell", Color(0.12, 0.34, 0.42))
-	_flaeche(meer, c, c + 2600.0, 4400.0, r.get_center().y)
+	# rundherum in vier Stuecken (unter der Stadt liegt keines: dort sind Bunker und Flussbett)
+	var w := 3200.0
+	var kz := Plan.KUESTE_Z + 2.0
+	_flaeche(meer, c, c + w, w * 2.0, 0.0)
+	_flaeche(meer, Plan.KUESTE_X - 20.0 - w, Plan.KUESTE_X - 20.0, w * 2.0, 0.0)
+	for s: float in [-1.0, 1.0]:
+		_flaeche(meer, Plan.KUESTE_X - 20.0, c, w - kz, s * (kz + (w - kz) * 0.5))
 	# Tropfen: zwei Wolken im Wechsel
 	var tropfen := SphereMesh.new()
 	tropfen.radius = 0.035
@@ -88,7 +94,7 @@ func _flaeche(m: Material, a: float, b: float, lang: float, z: float) -> void:
 
 
 func im_wasser(p: Vector3) -> bool:
-	return p.y < Plan.WASSER_Y and (p.x > Plan.meer_x() or p.x > Plan.fluss_x() + Plan.KAI_W and p.x < Plan.fluss_x() + Plan.WASSER_O)
+	return p.y < Plan.WASSER_Y and (Plan.draussen(p.x, p.z) > 90.0 or p.x > Plan.meer_x() or p.x > Plan.fluss_x() + Plan.KAI_W and p.x < Plan.fluss_x() + Plan.WASSER_O)
 
 
 func platsch(ort: Vector3, wucht: float, spiegel := Plan.WASSER_Y) -> void:

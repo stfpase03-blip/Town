@@ -99,7 +99,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		tempo = getragen
 	if _schlag_t > 0.0 and getragen <= 0.0:
 		tempo *= 0.25
-	if position.y + hoch < Plan.WASSER_Y - 0.4 and Plan.im_nassen(position.x):
+	if position.y + hoch < Plan.WASSER_Y - 0.4 and Plan.im_nassen(position.x, 0.0, position.z):
 		tempo *= 0.45       # durchs Wasser waten
 	# Das Tempo wirkt immer dorthin, wohin die Figur schaut - so gleitet sie nie seitwaerts.
 	var v_alt := Vector2(velocity.x, velocity.z).length()

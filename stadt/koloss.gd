@@ -357,7 +357,7 @@ static func _umfassung(n: RefCounted, T: Transform3D, west: bool, nord: bool, rn
 		v = MAUER - 0.3
 	var ende := 0.0 if nord else HALB
 	var aussen := func(z: float) -> float:
-		return Plan.STEIGUNG * minf((z + HALB) / Plan.RASTER, 2.0) if west else Plan.hang(-Plan.HUEGEL_X + 1.0, Plan.KOLOSS.y + z)
+		return Plan.hang_roh(Plan.KUESTE_X - 0.5, Plan.KOLOSS.y + z) if west else Plan.hang(-Plan.HUEGEL_X + 1.0, Plan.KOLOSS.y + z)
 	var u0 := -HALB if west else HALB - 1.2
 	while v < ende - 0.1:
 		var bis := minf(v + 8.0, ende)

@@ -105,7 +105,7 @@ func folge(delta: float, ziel: Vector3, ausser: Array, bewegt := Vector3.ZERO, w
 	_ist = frei if frei < _ist else lerpf(_ist, frei, minf(1.0, delta * 3.0))
 	var p := _ziel + hinten * _ist
 	# nicht unter die Strasse (im Aufzug und im Bunker geht es tiefer)
-	p.y = maxf(p.y, Plan.WASSER_Y + 0.4 if Plan.im_nassen(p.x) else minf(0.45, _ziel.y - 1.1))
+	p.y = maxf(p.y, Plan.WASSER_Y + 0.4 if Plan.im_nassen(p.x, 6.0, p.z) else minf(0.45, _ziel.y - 1.1))
 	global_position = p
 	look_at(_ziel + vorwaerts() * 0.6, Vector3.UP)
 	if _wackel > 0.0:

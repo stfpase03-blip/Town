@@ -25,6 +25,7 @@ const KIRCHE := [Vector2i(2, 8), Vector2i(2, 9)]
 const RATHAUS := Vector2i(3, 7)
 const PLAETZE := [Vector2i(1, 4), Vector2i(4, 2), Vector2i(1, 12), Vector2i(4, 12)]
 const NORDTOR := Plan.KASKADE_X + Plan.K_ACHSE     # Tor zum Reichenviertel (stadt/kaskade.gd)
+const WESTTOR := -62.0        # Tor zum Strand (stadt/kueste.gd), z in der Welt
 const SUEDTOR := Plan.KOLOSS.x + 12.0      # Tor zum Blockbau (stadt/koloss.gd), x in der Welt
 const TORE := [3, 9, 12]            # Gassenlinien mit Stadttor an der Oststrasse
 
@@ -261,7 +262,15 @@ static func _mauern(n: RefCounted, zelle: Vector2i, a: Vector2, b: Vector2, rng:
 	if zelle.x == r.position.x:
 		# Westmauer: x laeuft nach Norden, z zeigt in die Stadt (nach Osten)
 		setze(n, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(a.x, 0, b.y)))
-		Bauten.mauer(n, b.y - a.y)
+		if zelle.y == 0:
+			# Tor zum Fischerstrand
+			Bauten.mauer(n, b.y - WESTTOR - 5.0)
+			setze(n, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(a.x + 0.1, 0, WESTTOR)))
+			Bauten.tor(n)
+			setze(n, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(a.x, 0, WESTTOR - 5.0)))
+			Bauten.mauer(n, WESTTOR - 5.0 - a.y)
+		else:
+			Bauten.mauer(n, b.y - a.y)
 		setze(n, Transform3D())
 		Fluss._treppe(n, a.x + 3.0, a.x + 5.0, a.y + 50.0, Bauten.MAUER_HOCH, 0.0, 2.0, 0.0)
 		Bauten.rundturm(n, Vector3(a.x + 2.0, 0, a.y + (4.0 if zelle.y == r.position.y else 0.0)))
@@ -270,7 +279,7 @@ static func _mauern(n: RefCounted, zelle: Vector2i, a: Vector2, b: Vector2, rng:
 		# gruener Streifen an der Mauer
 		var z := a.y + 16.0
 		while z < b.y - 8.0:
-			if absf(z - a.y - 55.0) > 10.0:
+			if absf(z - a.y - 55.0) > 10.0 and absf(z - WESTTOR) > 9.0:
 				Baum.pflanze(n, Vector3(a.x + 6.6, 0, z), rng.randf_range(5.0, 7.5), rng)
 				_bank(n, a.x + 5.2, z + 5.0)
 			z += 13.0

@@ -19,6 +19,7 @@ var garten: Node
 var pools: Node3D              # Schwimmbecken, Brunnen, Musik im Reichenviertel
 var feuer: Node3D
 var riesenrad: Node3D
+var seefahrt: Node3D
 var anzeige: Label
 var probe: Node3D
 var menschen: Node3D
@@ -158,9 +159,10 @@ func _rand() -> void:
 	fest = StaticBody3D.new()
 	fest.collision_mask = 0
 	# (im Land bleibt der Schacht zum Bunker frei)
-	var platten := [[Plan.fluss_x() + Plan.MAUER_W, Plan.fluss_x() + Plan.WASSER_O, -4000.0, 4000.0, Plan.GRUND], [Plan.meer_x(), 4500.0, -4000.0, 4000.0, Plan.GRUND]]
-	for t in Plan.land(-4500.0, 4500.0):
-		for s in Plan.ohne_schacht(t[0], t[1], -4000.0, 4000.0):
+	var platten := [[Plan.fluss_x() + Plan.MAUER_W, Plan.fluss_x() + Plan.WASSER_O, -4000.0, 4000.0, Plan.GRUND], [Plan.meer_x(), 4500.0, -4000.0, 4000.0, Plan.GRUND],
+		[-4500.0, Plan.KUESTE_X, -4000.0, 4000.0, Plan.GRUND], [Plan.KUESTE_X, Plan.meer_x(), -4000.0, -Plan.KUESTE_Z, Plan.GRUND], [Plan.KUESTE_X, Plan.meer_x(), Plan.KUESTE_Z, 4000.0, Plan.GRUND]]
+	for t in Plan.land(Plan.KUESTE_X, 4500.0):
+		for s in Plan.ohne_schacht(t[0], t[1], -Plan.KUESTE_Z, Plan.KUESTE_Z):
 			platten.append(s + [0.0])
 	for t in platten:
 		var form := CollisionShape3D.new()
@@ -182,6 +184,9 @@ func _rand() -> void:
 	riesenrad = preload("res://kern/riesenrad.gd").new()
 	riesenrad.welt = self
 	add_child(riesenrad)
+	seefahrt = preload("res://kern/seefahrt.gd").new()
+	seefahrt.welt = self
+	add_child(seefahrt)
 	feuer = preload("res://kern/feuer.gd").new()
 	feuer.welt = self
 	add_child(feuer)

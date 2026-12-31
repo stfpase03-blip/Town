@@ -102,7 +102,7 @@ func leere() -> void:
 
 ## Aus der Hoehe aufgeschlagen.
 func boden(ort: Vector3, s: float) -> void:
-	if Plan.im_nassen(ort.x) and ort.y < Plan.WASSER_Y + 0.3:
+	if Plan.im_nassen(ort.x, 0.0, ort.z) and ort.y < Plan.WASSER_Y + 0.3:
 		return
 	var h: Dictionary = welt.menschen.strahl(ort + Vector3.UP * 0.5, ort - Vector3.UP * 0.8, 1)
 	if h.is_empty() or h.normal.y < 0.5:

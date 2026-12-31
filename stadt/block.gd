@@ -16,6 +16,7 @@ const Siedlung := preload("res://stadt/siedlung.gd")
 const Villen := preload("res://stadt/villen.gd")
 const Koloss := preload("res://stadt/koloss.gd")
 const Kaskade := preload("res://stadt/kaskade.gd")
+const Kueste := preload("res://stadt/kueste.gd")
 const Schlucht := preload("res://stadt/schlucht.gd")
 const Strand := preload("res://stadt/strand.gd")
 const Schrottstrand := preload("res://stadt/schrottstrand.gd")
@@ -36,8 +37,12 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 	var h := Plan.BLOCK * 0.5
 	var links := m.x - h - Plan.STRASSE
 	var oben := m.z - h - Plan.STRASSE
-	var rechts_offen := not Plan.gibt(z + Vector2i(1, 0))
-	var unten_offen := not Plan.gibt(z + Vector2i(0, 1))
+	var rechts_offen := Plan.offen(z + Vector2i(1, 0))
+	var unten_offen := Plan.offen(z + Vector2i(0, 1))
+
+	if Plan.viertel(z) == "kueste":
+		Kueste.baue(n, z, m, rng)
+		return
 
 	# die Altstadt hat ihre eigenen Gassen, nur der Gehweg an der Strasse im Osten gehoert dazu
 	if Plan.viertel(z) == "altstadt":
@@ -95,10 +100,10 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 
 	# Kreuzung oben links, Strasse links (laengs Z), Strasse oben (laengs X)
 	_kreuzung(n, links, oben)
-	_strasse(n, links, m.z - h, true, not Plan.gibt(z + Vector2i(-1, 0)), false)
+	_strasse(n, links, m.z - h, true, Plan.offen(z + Vector2i(-1, 0)), false)
 	var fluss := Plan.viertel(z) == "fluss"
 	if not fluss:
-		_strasse(n, m.x - h, oben, false, not Plan.gibt(z + Vector2i(0, -1)), false)
+		_strasse(n, m.x - h, oben, false, Plan.offen(z + Vector2i(0, -1)), false)
 	elif Plan.BRUECKEN.has(z.y):
 		_strasse(n, m.x - h, oben, false, true, true)
 	# am Rand der Stadt die abschliessenden Strassen
@@ -145,7 +150,7 @@ static func _huegel(n: RefCounted, z: Vector2i, m: Vector3, links: float, oben: 
 		_gehweg(n, m.x - h, m.z - a if erste else m.z + h, m.x + h, m.z - h if erste else m.z + a, [false, false, erste, not erste])
 		if erste or unten_offen:
 			_kreuzung(n, links, r[1])
-			_strasse(n, m.x - h, r[1], false, erste and not Plan.gibt(z + Vector2i(0, -1)), not erste)
+			_strasse(n, m.x - h, r[1], false, erste and Plan.offen(z + Vector2i(0, -1)), not erste)
 			# die Kreuzung rechts oben gehoert sonst der Zelle darueber (Fluss)
 			if rechts_offen and not (erste and Plan.gibt(z + Vector2i(1, -1))):
 				_kreuzung(n, m.x + h, r[1])
@@ -155,7 +160,7 @@ static func _huegel(n: RefCounted, z: Vector2i, m: Vector3, links: float, oben: 
 	var steil := (y1 - y0) / Plan.BLOCK
 	n.basis = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, steil, 1)), Vector3(0, y0 - steil * (m.z - h), 0))
 	var zahl: int = n.kisten.size()
-	var links_offen: bool = Plan.viertel(z + Vector2i(-1, 0)) in ["", "koloss", "kaskade"]
+	var links_offen: bool = Plan.viertel(z + Vector2i(-1, 0)) in ["", "koloss", "kaskade", "kueste"]
 	_strasse(n, links, m.z - h, true, links_offen, false)
 	if rechts_offen:
 		_strasse(n, m.x + h, m.z - h, true, false, true)

@@ -1,12 +1,13 @@
 extends SceneTree
-## Dauerprobe der Menschen: laufen sie durch Baenke, Baeume, Zaeune, Waende? MINUTEN (2), ORT=0..25, SAAT, LAUT=1.
+## Dauerprobe der Menschen: laufen sie durch Baenke, Baeume, Zaeune, Waende? MINUTEN (2), ORT=0..33, SAAT, LAUT=1.
 ## godot --headless --fixed-fps 60 -s tools/menschen_dauer.gd
 
 const ORTE := [Vector3(-52.2, 0.2, 47), Vector3(-175, 0.2, 53), Vector3(-425, 0.1, 40), Vector3(-392, 0.1, 5), Vector3(552, 0.2, 100), Vector3(332, -3.3, 20), Vector3(196, 0.2, 196), Vector3(-300, 0.2, -196),
 	Vector3(-130, 8, 360), Vector3(10, 23, 480), Vector3(150, 6, 372),
 	Vector3(-190, 8, -360), Vector3(20, 23, -470), Vector3(150, 8, -345),
 	Vector3(610, 1, -350), Vector3(715, 1, -372), Vector3(410, 9, -390), Vector3(594, 1, -500), Vector3(593, 1, 470), Vector3(418, 9, 380), Vector3(496, 24, 500),
-	Vector3(-434, 16, 400), Vector3(-446, 16, 500), Vector3(-350, 16, 440), Vector3(-540, 16, 440), Vector3(-446, 1, 340)]
+	Vector3(-434, 16, 400), Vector3(-446, 16, 500), Vector3(-350, 16, 440), Vector3(-540, 16, 440), Vector3(-446, 1, 340),
+	Vector3(-602, 1, -90), Vector3(-622, 1, -480), Vector3(60, 1, -628), Vector3(480, 1, -628), Vector3(-400, 1, 628), Vector3(180, 1, 628), Vector3(-460, 1, -326), Vector3(-430, 16, -400)]
 var spiel: Node
 var b := 0
 var lang := 2.0

@@ -6,6 +6,9 @@ Alles ist frei nutzbar (CC0 oder gemeinfrei).
 | `sprung`, `landung`, `hieb`, `pranke`, `koerper`, `beule`, `crash`, `blech_*`, `plastik`, `holz_krach`, `boden_krach`, `wand_krach`, `glas_sprung`, `glas_bruch`, `feuer`, `bellen`, `ruelps`, `schluck`, `feuerzeug`, `schloss`, `tor_auf`, `tor_zu`, `aufzug`, `aufzug_halt` | npm-Paket `game-sound-effects` 0.2.6 (Kenney, OpenGameArt, Freesound; CC0), gemischt mit `tools/ton/echt.py` |
 | `brunnen`, `vogel`, `brandung`, `moewe` | npm-Paket `game-sound-effects` 0.2.6, dort von OpenGameArt (CC0) |
 | `musik` (Poolparty), `riesenrad` (Drehorgel, eigene Melodie) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
+| `brandung_sanft`, `brandung_rau`, `steg`, `wassertreppe` | npm-Paket `game-sound-effects` 0.2.6, dort von OpenGameArt und Kenney (CC0) |
+| `boje`, `casino` | npm-Paket `game-sound-effects` 0.2.6, dort von Kenney (CC0) |
+| `schiffshorn`, `klavier` (eigene Melodie) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
 | `heizwerk`, `bruzzeln`, `tropfen` (Koloss) | npm-Paket `game-sound-effects` 0.2.6, dort von Freesound (CC0) |
 | `beat` (Koloss) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
 | `motor_sport` | aus `motor.wav` (Wikimedia „Rover-v8-rr79“, gemeinfrei) |

@@ -338,3 +338,106 @@ schreibe("tropfen_1", band(tr, 300, 2600), 0.4, 0.0005)
 v8 = lies(os.path.join(ZIEL, "motor.wav"))
 v8 = np.tile(v8, 4)
 schreibe("motor_sport_1", rund(band(np.tanh(norm(tempo(v8, 1.12)) * 5), 220, 2600, (700, 1.0, 2.2)), min(3.0, len(v8) / 1.12 / R - 0.6), 0.4), 0.7, 0.0005)
+
+# ---------------------------------------------------------------- Insel: jede Kueste rauscht anders, dazu Steg, Schiffshorn, Glockenboje
+
+
+def wellen(lang_s, folge, tief, hoch, k):
+    """folge: (welche Aufnahme, Beginn in s, Tempo, Staerke)"""
+    x = np.zeros(int(R * lang_s))
+    for i, ab, t, st in folge:
+        q = norm(tempo(band(lies("%s/opengameart/ocean_wave-%d.mp3" % (G, i)), tief, hoch), t))
+        o = int(R * ab)
+        q = q[:len(x) - o]
+        h = np.minimum(1, np.minimum(np.arange(len(q)), np.arange(len(q))[::-1]) / (R * 0.9))
+        x[o:o + len(q)] += q * h * st
+    return np.tanh(norm(x) * k)
+
+
+# Sandstrand im Norden: lange, weiche Wellen
+schreibe("brandung_sanft_1", rund(wellen(17.8, [(2, 0.0, 0.72, 1.0), (4, 5.2, 0.7, 0.8), (1, 9.6, 0.68, 1.0), (3, 13.2, 0.75, 0.7)], 240, 1700, 1.4), 16.0, 1.6), 0.5, 0.0005)
+# Beton und Tetrapoden im Sueden: das Wasser schlaegt gegen und laeuft durch die Luecken
+hart = wellen(15.8, [(1, 0.0, 1.0, 0.7), (3, 3.6, 1.05, 0.8), (2, 7.4, 1.0, 0.7), (4, 11.0, 1.08, 0.8)], 260, 3800, 2.0)
+for i, ab in [(1, 1.7), (3, 5.0), (2, 9.1), (4, 12.4)]:
+    q = norm(tempo(band(lies("%s/opengameart/splash-%d.mp3" % (G, i)), 230, 2600), 0.62))
+    o = int(R * ab)
+    q = q[:len(hart) - o]
+    hart[o:o + len(q)] += 0.75 * q * np.exp(-np.arange(len(q)) / R * 1.6)
+schreibe("brandung_rau_1", rund(hart, 14.0, 1.6), 0.55, 0.0005)
+# Am Steg: Plaetschern an den Pfaehlen, ab und zu knarrt das Holz
+fluss1 = np.tile(band(tempo(lies(G + "/opengameart/water_flow-1.mp3"), 0.8), 280, 1900), 6)[:int(R * 13.0)]
+u = np.arange(len(fluss1)) / R
+steg = norm(fluss1) * (0.45 + 0.35 * np.sin(2 * np.pi * u / 3.2) * np.sin(2 * np.pi * u / 6.4 + 1.0))
+for i, ab in [(1, 1.4), (3, 5.6), (2, 9.8)]:
+    q = norm(band(tempo(lies("%s/rpg-audio/creak%d.mp3" % (G, i)), 0.7), 250, 1500))
+    o = int(R * ab)
+    q = q[:len(steg) - o]
+    steg[o:o + len(q)] += 0.4 * q
+schreibe("steg_1", rund(np.tanh(norm(steg) * 2), 11.0, 1.2), 0.45, 0.0005)
+
+
+def horn(hz, dauer):
+    """Schiffshorn aus der Ferne: tiefer Akkord mit Obertoenen, weich an und aus, mit Nachhall ueber dem Wasser"""
+    t = np.arange(int(R * dauer)) / R
+    beben = 1 + 0.02 * np.sin(2 * np.pi * 4.1 * t)
+    ton = sum(np.sin(2 * np.pi * hz * k * t + 0.3 * k) / k ** 0.9 for k in range(1, 9)) + 0.6 * sum(np.sin(2 * np.pi * hz * 1.335 * k * t) / k for k in range(1, 6))
+    x = np.tanh(ton * 0.8) * beben * np.minimum(1, np.minimum(t / 0.22, (dauer - t) / 0.5))
+    aus = np.zeros(len(x) + int(R * 2.6))
+    aus[:len(x)] += x
+    for ab, st in [(0.31, 0.4), (0.62, 0.28), (1.05, 0.2), (1.6, 0.12), (2.3, 0.06)]:
+        o = int(R * ab)
+        aus[o:o + len(x)] += x * st
+    return band(aus, 170, 900)
+
+
+schreibe("schiffshorn_1", horn(131.0, 2.4), 0.6, 0.9)
+schreibe("schiffshorn_2", horn(156.0, 1.7), 0.55, 0.9)
+for i in range(2):
+    # Glockenboje: dumpf, weit weg
+    g_ = band(tempo(lies(I + "Bell_heavy_00%d.mp3" % [1, 3][i]), 0.55), 230, 1100)
+    schreibe("boje_%d" % (i + 1), mix(2.2, (g_, 1.0, 0.0), (g_, 0.5, 0.62), (g_, 0.2, 1.15)), 0.4, 0.6)
+
+# ---------------------------------------------------------------- Kaskade: Wassertreppe, Casino, Klavier auf der Dachterrasse
+fall = np.tanh(norm(np.tile(fluss, 2)[:int(R * 9)]) * 3.0) + 0.7 * norm(np.tile(quirl, 3)[:int(R * 9)])
+schreibe("wassertreppe_1", rund(band(fall, 260, 2700), 7.5, 1.2), 0.5, 0.0005)
+kas = np.zeros(int(R * 13.0))
+z6 = np.random.default_rng(6)
+for name, zahl, wie in [("chips-stack", 6, 9), ("chips-handle", 6, 6), ("chip-lay", 3, 9), ("card-slide", 8, 9), ("card-place", 4, 6), ("dice-throw", 3, 3), ("dice-shake", 3, 2)]:
+    for k in range(wie):
+        q = norm(band(tempo(lies("%s/casino-audio/%s-%d.mp3" % (G, name, k % zahl + 1)), 0.86), 260, 2600))
+        o = int(R * z6.uniform(0.0, 11.6))
+        q = q[:len(kas) - o]
+        kas[o:o + len(q)] += q * z6.uniform(0.25, 0.8)
+schreibe("casino_1", rund(np.tanh(norm(kas) * 5), 11.8, 1.0), 0.5, 0.0005)
+
+
+def klavier():
+    """Leiser Barjazz: eigene kleine Folge (kein fremdes Lied), 92 Schlaege je Minute mit Swing, acht Takte"""
+    s = 60 / 92
+    n = int(R * s * 32)
+    x = np.zeros(n)
+    z = np.random.default_rng(12)
+
+    def taste(t0, halb, st, laenge=1.6):
+        hz = 220.0 * 2 ** (halb / 12)
+        t = np.arange(int(R * laenge)) / R
+        ton = sum(np.sin(2 * np.pi * hz * k * (1 + 0.0004 * k * k) * t) / k ** 1.5 * np.exp(-t * (1.7 + 0.9 * k)) for k in range(1, 7))
+        ton *= np.minimum(1, t / 0.006) * np.minimum(1, (laenge - t) / 0.08)
+        np.add.at(x, (int(R * t0) + np.arange(len(t))) % n, ton * st)
+    # Akkorde (Halbtoene ueber a): je Takt [Bass, Griff]
+    folge = [(-7, [5, 9, 12, 16]), (-2, [2, 8, 12, 15]), (3, [7, 10, 14, 17]), (3, [7, 12, 14, 17]), (0, [3, 7, 10, 14]), (5, [3, 9, 12, 14]), (-2, [5, 8, 12, 15]), (3, [7, 10, 14, 15])]
+    lied = [(0, 21), (0.67, 19), (1, 17), (2.67, 16), (3, 14), (4.67, 15), (5, 17), (6, 20), (6.67, 19), (8, 22), (9.67, 19), (10, 17), (12, 14), (12.67, 17), (13, 19),
+            (16, 22), (16.67, 21), (17, 19), (18.67, 17), (20, 21), (21, 24), (21.67, 21), (22, 17), (24, 20), (24.67, 19), (25, 17), (26.67, 15), (28, 14), (29.67, 10), (30, 14)]
+    for takt, (b, griff) in enumerate(folge):
+        taste(takt * 4 * s, b, 0.5, 2.0)
+        taste((takt * 4 + 2) * s, b + 7 if takt % 2 else b + 12, 0.35, 1.4)
+        for ab in ([1.0, 2.67] if takt % 2 else [0.0, 1.67, 3.0]):
+            for h in griff:
+                taste((takt * 4 + ab) * s + z.uniform(0, 0.012), h, 0.13, 0.9)
+    for ab, h in lied:
+        taste(ab * s + z.uniform(0, 0.02), h, z.uniform(0.32, 0.42))
+    nach = np.roll(x, int(R * 0.09)) * 0.22 + np.roll(x, int(R * 0.17)) * 0.13
+    return band(x + nach, 0, 2300)
+
+
+schreibe("klavier_1", klavier(), 0.5, 0.0005)

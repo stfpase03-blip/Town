@@ -1,5 +1,5 @@
 extends SceneTree
-## Haertetest: drueckt SAAT=zahl zufaellig alles (WOHNEN=1, FLUSS=1, ALTSTADT=1, HAFEN=1, KAI=1, SIEDLUNG=1, VILLEN=1, MEER=1, KOLOSS=1: dort) und meldet, wenn die Figur in einem Haus steckt,
+## Haertetest: drueckt SAAT=zahl zufaellig alles (WOHNEN=1, FLUSS=1, ALTSTADT=1, HAFEN=1, KAI=1, SIEDLUNG=1, VILLEN=1, MEER=1, KOLOSS=1, INSEL=1, KASKADE=1: dort) und meldet, wenn die Figur in einem Haus steckt,
 ## aus der Stadt faellt oder nicht mehr wegkommt. godot --headless --fixed-fps 60 -s tools/toben.gd
 
 var spiel: Node
@@ -73,6 +73,16 @@ func _process(_d: float) -> bool:
 	if bild == 10 and OS.get_environment("KOLOSS") != "":
 		s.position = [Vector3(-434, 0.4, 340), Vector3(-446, 15.5, 436), Vector3(-536, 15.5, 420), Vector3(-350, 15.5, 434), Vector3(-446, 21.5, 512), Vector3(-540, 15.5, 552),
 			Vector3(-345, 15.5, 555), Vector3(-500, 21.5, 405), Vector3(-560, 0.4, 328), Vector3(-446, 15.5, 555)][rng.seed % 10]
+		spiel.stadt.sofort(s.position)
+	if bild == 10 and (OS.get_environment("INSEL") != "" or OS.get_environment("KASKADE") != ""):
+		var P := load("res://stadt/plan.gd")
+		# KASKADE: Orte sind relativ zur Mitte der Kaskade
+		var orte: Array = [Vector2(-622, -500), Vector2(-600, -90), Vector2(-690, -62), Vector2(-620, 150), Vector2(-640, 380), Vector2(-600, 600), Vector2(-420, 640), Vector2(-100, 640), Vector2(200, 645), Vector2(500, 640),
+			Vector2(0, -620), Vector2(0, -597), Vector2(180, -640), Vector2(480, -640), Vector2(620, -620), Vector2(640, 620)]
+		var o: Vector2 = orte[rng.seed % orte.size()]
+		if OS.get_environment("KASKADE") != "":
+			o = [Vector2(-60, -12), Vector2(0, -12), Vector2(60, -40), Vector2(-68, -44), Vector2(70, -75), Vector2(-66, -72)][rng.seed % 6] + Vector2(P.KASKADE_X, -P.HUEGEL_Z)
+		s.position = Vector3(o.x, P.boden(o.x, o.y) + 0.6, o.y)
 		spiel.stadt.sofort(s.position)
 	if bild == 10:
 		st.gedrueckt["arme"] = true

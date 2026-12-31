@@ -4,6 +4,7 @@ extends Node3D
 
 const Plan := preload("res://stadt/plan.gd")
 const Strand := preload("res://stadt/strand.gd")
+const Kaskade := preload("res://stadt/kaskade.gd")
 
 var welt: Node3D
 var _pools := PackedVector3Array()       # Mitte, halbe Groesse ...
@@ -78,9 +79,33 @@ func _ready() -> void:
 	for z in range(320, 581, 13):
 		ufer.append(Vector3(640, Plan.WASSER_Y, z))
 		ufer.append(Vector3(640, Plan.WASSER_Y, -z))
+	# rund um die Insel: im Westen kiesig, im Norden weich, im Sueden schlaegt es gegen Beton
+	var weich := PackedVector3Array()
+	var rauh := PackedVector3Array()
+	var d := Plan.WASSERLINIE
+	for z in range(-320, 321, 26):
+		ufer.append(Vector3(Plan.KUESTE_X - d, Plan.WASSER_Y, z))
+	for z in range(346, 651, 26):
+		weich.append(Vector3(Plan.KUESTE_X - d, Plan.WASSER_Y, -z))
+		rauh.append(Vector3(Plan.KUESTE_X - d, Plan.WASSER_Y, z))
+	for x in range(-644, 640, 26):
+		weich.append(Vector3(x, Plan.WASSER_Y, -Plan.KUESTE_Z - d))
+		rauh.append(Vector3(x, Plan.WASSER_Y, Plan.KUESTE_Z + d))
+	var stege := PackedVector3Array()
+	for x in [-650, -680, -705]:
+		stege.append(Vector3(x, -2, -62))
+		stege.append(Vector3(x, -2, -508))
+	stege.append_array([Vector3(246, -2, -655), Vector3(246, -2, -685), Vector3(-12, -2, 670)])
+	var treppe := PackedVector3Array()
+	for f: Array in Kaskade.faelle():
+		treppe.append(f[0])
+	var terrasse := Vector3(Plan.KASKADE_X, Plan.K_C + 1.5, -Plan.HUEGEL_Z)
+	_faelle()
 	for t in [["brunnen_1", orte, -13.0, 26.0], ["musik_1", _musik, -11.0, 70.0], ["brandung_1", ufer, -13.0, 85.0], ["riesenrad_1", PackedVector3Array([Vector3(Strand.RAD.x, 2.0, Strand.RAD.z)]), -15.0, 65.0],
 			["beat_1", _koloss([[104, 2, 54], [-52, 14, -30], [-3, 8, 70]]), -13.0, 48.0], ["heizwerk_1", _koloss([[-108, 3, 46]]), -15.0, 34.0],
-			["bruzzeln_1", _koloss([[20, 1, 61]]), -14.0, 15.0], ["tropfen_1", _koloss([[-60, 1, 88], [0, 1, 102], [62, 1, 86], [-40, -12, -84], [70, -12, -84]]), -14.0, 17.0]]:
+			["bruzzeln_1", _koloss([[20, 1, 61]]), -14.0, 15.0], ["tropfen_1", _koloss([[-60, 1, 88], [0, 1, 102], [62, 1, 86], [-40, -12, -84], [70, -12, -84]]), -14.0, 17.0],
+			["brandung_sanft_1", weich, -13.0, 85.0], ["brandung_rau_1", rauh, -13.0, 85.0], ["steg_1", stege, -13.0, 30.0],
+			["wassertreppe_1", treppe, -12.0, 42.0], ["casino_1", PackedVector3Array([terrasse + Vector3(-66, 0, -70)]), -13.0, 30.0], ["klavier_1", PackedVector3Array([terrasse + Vector3(69, 0, -87)]), -12.0, 42.0]]:
 		var s: AudioStreamOggVorbis = load("res://ton/%s.ogg" % t[0])
 		s.loop = true
 		var a := AudioStreamPlayer.new()
@@ -88,6 +113,36 @@ func _ready() -> void:
 		a.volume_db = -60.0
 		add_child(a)
 		_toene.append([a, t[1], t[2], t[3]])
+
+
+## Die Wasserfaelle der Freitreppe (stadt/kaskade.gd): ein MultiMesh, das Laufen rechnet der Grafikchip
+func _faelle() -> void:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shader/wasserfall.gdshader")
+	var bild := NoiseTexture2D.new()
+	bild.width = 128
+	bild.height = 128
+	bild.seamless = true
+	bild.noise = FastNoiseLite.new()
+	bild.noise.frequency = 0.04
+	m.set_shader_parameter("rauschen", bild)
+	var form := QuadMesh.new()
+	form.size = Vector2(1, 1)
+	form.center_offset = Vector3(0, -0.5, 0)
+	form.subdivide_depth = 3
+	form.material = m
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = form
+	var alle: Array = Kaskade.faelle()
+	mm.instance_count = alle.size()
+	for i in alle.size():
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(alle[i][2], alle[i][1], 1.0)), alle[i][0]))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 420.0
+	add_child(mi)
 
 
 ## Orte im Blockbau (stadt/koloss.gd), Hoehe ueber der Platte
@@ -108,7 +163,7 @@ func _physics_process(delta: float) -> void:
 	if _such <= 0.0:
 		_such = 0.12
 		_hoere(p, innen)
-	if p.x > 500.0 and not innen:
+	if (p.x > 500.0 or Plan.draussen(p.x, p.z) > 10.0) and not innen:
 		_moewe -= delta
 		if _moewe < 0.0:
 			_moewe = randf_range(7.0, 20.0)

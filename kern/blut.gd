@@ -121,7 +121,7 @@ func aufprall(ort: Vector3, n: Vector3, s: float) -> void:
 
 
 func fleck(ort: Vector3, n: Vector3, gr: float, art: String, wachse := 0.0) -> void:
-	if Plan.im_nassen(ort.x) and ort.y < Plan.WASSER_Y + 0.1:
+	if Plan.im_nassen(ort.x, 0.0, ort.z) and ort.y < Plan.WASSER_Y + 0.1:
 		return
 	# an Kanten (Bordstein, Fensterbank) nichts Grosses in die Luft haengen
 	if gr > 0.35:

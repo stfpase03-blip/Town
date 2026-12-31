@@ -55,6 +55,7 @@ static func baue(n: RefCounted, zelle: Vector2i, _rng: RandomNumberGenerator) ->
 	else:
 		_restaurants(n, rng)
 		_skybar(n, T, loecher[0], rng)
+	_beete(n, west, rng)
 	_strasse_oben(n, zelle, rng)
 	Kram.setze(n, Transform3D())
 	n.nimm_mittel()
@@ -187,7 +188,6 @@ static func _wassertreppe(n: RefCounted, rng: RandomNumberGenerator) -> void:
 			var y: float = lerpf(f[1], f[3], (i + 1) / 6.0)
 			_kf(n, m - 4.0, m + 4.0, f[1] - 0.3, y - 0.25, z0, z1, Color(0.6, 0.8, 0.82))
 			_kf(n, m - 4.0, m + 4.0, f[1] - 0.3, y + 0.1, z1 - 0.3, z1, HELL, Netz.BETON)
-			_wasserfall(n, m, 3.8, y + 0.14, lerpf(f[1], f[3], i / 6.0) + (0.12 if i else 0.3), z1 + 0.06)
 			_wasser(n, m - 4.0, m + 4.0, z0, z1 - 0.3, y + 0.12)
 	# Becken unten und auf der mittleren Ebene, dazwischen bleibt Platz zum Queren
 	_becken(n, m - 6.0, m + 6.0, -14.0, -6.5, 0.0)
@@ -214,12 +214,38 @@ static func _wasser(n: RefCounted, x0: float, x1: float, z0: float, z1: float, y
 	n.plaetze.append(["pool", Transform3D(Basis.from_scale(Vector3((x1 - x0) * 0.5, 1, (z1 - z0) * 0.5)), n.basis * Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5))])
 
 
-## Fallendes Wasser: helle Streifen
-static func _wasserfall(n: RefCounted, m: float, halb: float, oben: float, unten: float, z: float) -> void:
-	for i in 10:
-		var x := m - halb + i * halb * 0.2
-		var f: Color = [WASSER, WASSER.lightened(0.35), Color(0.9, 0.97, 0.98)][i * 7 % 3]
-		n.platte(Vector3(x, unten, z + 0.12), Vector3(x + halb * 0.2, unten, z + 0.12), Vector3(x + halb * 0.2, oben, z), Vector3(x, oben, z), f, Netz.GLATT, Netz.LACK)
+## Wasserfaelle der Freitreppe: [Mitte der Oberkante, Fallhoehe, Breite] in der Welt (gezeichnet in kern/pools.gd)
+static func faelle() -> Array:
+	var aus := []
+	for f: Array in [[-14.0, 0.0, -26.0, B], [-50.0, B, -62.0, C]]:
+		for i in 6:
+			var unten := lerpf(f[1], f[3], i / 6.0) + (0.12 if i else 0.3)
+			var oben := lerpf(f[1], f[3], (i + 1) / 6.0) + 0.14
+			aus.append([Vector3(Plan.KASKADE_X + Plan.K_ACHSE, oben, -Plan.HUEGEL_Z + lerpf(f[0], f[2], i / 6.0) + 0.06), oben - unten, 7.6])
+	return aus
+
+
+## Blumenbeete mit niedriger Hecke an der vorderen Kante der Ebenen
+static func _beete(n: RefCounted, west: bool, rng: RandomNumberGenerator) -> void:
+	for t: Array in [[B, -28.4], [C, -64.0]]:
+		var x := -HALB + 5.0 if west else R + 7.0
+		var i := 0
+		while x < (L - 13.0 if west else HALB - 12.0):
+			var y: float = t[0]
+			var z: float = t[1]
+			if not (y > 10.0 and absf(x + 3.5 + 66.0) < 6.5):
+				_flach(n, x, x + 7.0, z - 1.4, z, y + 0.12, Color(0.34, 0.27, 0.2), Netz.KIES)
+				n.fest_kiste(Vector3(x + 3.5, y + 0.05, z - 0.7), Vector3(7.0, 0.14, 1.4))
+				for e: Array in [[x - 0.2, x + 7.2, z, z + 0.22], [x - 0.2, x + 7.2, z - 1.62, z - 1.4], [x - 0.2, x, z - 1.4, z], [x + 7.0, x + 7.2, z - 1.4, z]]:
+					Villen.hecke(n, e[0], e[1], e[2], e[3], y, 0.42)
+				for k in 5:
+					var q := Vector3(x + 0.9 + k * 1.3, y + 0.3, z - 0.7)
+					n.fuer_mittel().kugel(q, Vector3(0.55, 0.34, 0.5), Color(0.28, 0.45, 0.2), Netz.GRAS, Netz.MATT, 7, 4)
+					Luxus.blueten(n, q + Vector3(0, 0.12, 0), 0.6, rng)
+				if i % 2 == 0:
+					Garten._kegelbusch(n, Vector3(x + 3.5, y, z - 0.7), 1.9)
+			x += 9.6
+			i += 1
 
 
 # ---------------------------------------------------------------- Bogengang mit Laeden, traegt die Ebene darueber
@@ -582,7 +608,7 @@ static func _casino(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) -
 			var x := -4.6 + i * 4.6
 			_k(n, x - 1.35, x + 1.35, 0.0, 4.2, 9.0, 9.12, Villa.GOLD, Netz.GLATT, Netz.METALL)
 			n.scheibe(x - 1.1, x + 1.1, 0.1, 3.9, 9.14, 0.5)
-			Villa.bogenfenster(_vor(n, S, 9.0), x, 7.4, 2.2, 3.4, rng)
+			Villa.bogenfenster(_vor(n, S, 9.0), x, 10.2, 2.0, 2.6, rng)
 			Kram.setze(n, S)
 		for x in [-7.4, -2.4, 2.4, 7.4]:
 			n.rolle(Vector3(x, 0.0, 12.0), 0.36, 0.32, 5.0, Villa.WEISS, Netz.GLATT, Netz.MATT, 10, Basis(), false)
@@ -592,9 +618,11 @@ static func _casino(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) -
 		n.fest_huelle(Vector3(0, 5.3, 10.9), Vector3(16.4, 0.6, 3.8))
 		for i in 21:
 			n.fuer_mittel().kugel(Vector3(-8.0 + i * 0.8, 5.3, 12.85), Vector3(0.11, 0.11, 0.11), Color(1.0, 0.85, 0.5), Netz.GLATT, Netz.LEUCHT, 5, 3)
-		Schrift.schreibe(n, Vector3(0, 6.75, 12.4), "CASINO", 1.9, Color(1.0, 0.3, 0.24), Netz.LEUCHT, 0.22)
-		_k(n, -4.8, 4.8, 5.55, 5.75, 12.3, 12.5, Villa.GOLD, Netz.GLATT, Netz.METALL)
-		n.fest_duenn(Vector3(0, 6.6, 12.4), Vector3(9.4, 2.2, 0.3))
+		# Leuchtschrift auf dunkelroter Tafel mit goldenem Rahmen
+		_kf(n, -6.6, 6.6, 5.55, 9.25, 12.0, 12.3, Color(0.3, 0.03, 0.05), Netz.GLATT)
+		for q: Array in [[-6.8, 6.8, 9.15, 9.4], [-6.8, 6.8, 5.5, 5.75], [-6.8, -6.55, 5.6, 9.3], [6.55, 6.8, 5.6, 9.3]]:
+			_k(n, q[0], q[1], q[2], q[3], 11.96, 12.42, Villa.GOLD, Netz.GLATT, Netz.METALL)
+		Schrift.schreibe(n, Vector3(0, 6.35, 12.4), "CASINO", 2.2, Color(1.0, 0.86, 0.52), Netz.LEUCHT, 0.2)
 		_flach(n, -1.6, 1.6, 9.1, 13.4 if seite else 15.4, 0.03, ROT, Netz.STOFF)
 		for s in [-1.0, 1.0]:
 			for z in [9.8, 13.2]:

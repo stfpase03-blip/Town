@@ -549,6 +549,8 @@ func netz(material: Material) -> ArrayMesh:
 	var dunkel := {}           # Schatten brauchen genauso viele Stufen
 	if not schatten.is_empty():
 		for f in fern:
+			if f[2].size() >= schatten.size():
+				continue
 			stufen[f[0]] = f[1]
 			dunkel[f[0]] = f[2]
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], stufen)

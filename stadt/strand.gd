@@ -243,7 +243,7 @@ static func _turm(n: RefCounted, p: Vector3, nr: int) -> void:
 		Villa.gelaender(n, Vector3(p.x - 2.25, y + 0.16, p.z + s * 2.15), Vector3(p.x + 2.25, y + 0.16, p.z + s * 2.15), 0.95, WEISS)
 	Villa.gelaender(n, Vector3(p.x + 2.25, y + 0.16, p.z - 2.1), Vector3(p.x + 2.25, y + 0.16, p.z + 2.1), 0.95, WEISS)
 	# Rampe zur Promenade hin
-	var u := Vector3(p.x - 8.6, sand(p.x - 8.6), p.z)
+	var u := Vector3(p.x - 8.6, p.y + 8.6 * 6.0 / 52.0, p.z)
 	var o := Vector3(p.x - 2.3, y + 0.16, p.z)
 	var w := o - u
 	var kipp := atan2(w.y, w.x)
@@ -259,7 +259,7 @@ static func _volleyball(n: RefCounted, p: Vector3, _rng: RandomNumberGenerator) 
 		n.rolle(Vector3(p.x, p.y - 0.3, p.z + s * 4.6), 0.07, 0.06, 2.8, WEISS, Netz.GLATT, Netz.MATT, 6)
 		n.fest_duenn(Vector3(p.x, p.y + 1.2, p.z + s * 4.6), Vector3(0.14, 2.5, 0.14))
 		for q in [[p.x + s * 8.0 - 0.04, p.x + s * 8.0 + 0.04, p.z - 4.2, p.z + 4.2]]:
-			var y := sand(p.x + s * 8.0) + 0.06
+			var y: float = p.y - s * 8.0 * 6.0 / 52.0 + 0.06
 			_k(n, q[0], q[1], y - 0.02, y + 0.02, q[2], q[3], Color(0.2, 0.4, 0.75), Netz.STOFF)
 	for y in 5:
 		_k(n.fuer_mittel(), p.x - 0.01, p.x + 0.01, p.y + 1.45 + y * 0.22, p.y + 1.47 + y * 0.22, p.z - 4.6, p.z + 4.6, WEISS)

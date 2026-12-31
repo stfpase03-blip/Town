@@ -72,7 +72,7 @@ func _v_strasse(x: float, z: float) -> Variant:
 	if absf(z) > Plan.HUEGEL_Z - 1.0:
 		if Plan.viertel(Vector2i(i, -3)) == "kaskade" and z < 0.0 and z > -Plan.HUEGEL_Z - Plan.BLOCK:
 			return null
-		return i if not Plan.viertel(Vector2i(i, clampi(roundi(z / Plan.RASTER), -4, 4))) in ["", "koloss"] else null
+		return i if not Plan.viertel(Vector2i(i, clampi(roundi(z / Plan.RASTER), -4, 4))) in ["", "koloss", "kueste"] else null
 	# links von Spalte i: nicht in der Altstadt selbst
 	return i if Plan.gibt(Vector2i(i, 0)) and Plan.viertel(Vector2i(i, 0)) != "altstadt" else null
 
@@ -88,7 +88,7 @@ func _hat_h(spalte: int, j: int) -> bool:
 	var v := Plan.viertel(Vector2i(spalte, clampi(j, -2, 2)))
 	if v == "fluss":
 		return Plan.BRUECKEN.has(j)
-	return v != "" and v != "altstadt" and v != "kai"
+	return not v in ["", "altstadt", "kai", "kueste"]
 
 
 func _strahl(a: Vector3, b: Vector3, maske := FEST) -> Dictionary:
@@ -122,7 +122,7 @@ func _raster() -> void:
 	frage.collision_mask = FEST
 	for i in breit:
 		var x := x0 + i + 0.5
-		var oben := 7.0 if Plan.im_nassen(x, 12.0) else 2.6
+		var oben := 7.0 if Plan.im_nassen(x, 12.0, z0 + tief * 0.5) else 2.6
 		for j in tief:
 			var z := z0 + j + 0.5
 			if not Plan.drin(x, z):

@@ -157,7 +157,7 @@ func _schau(tm: Array, auge: Vector3, dreh: float) -> void:
 		if hinten and e[0] < 0.7:
 			continue          # Kopf in etwas Kleinem ohne festen Koerper
 		var wo: Vector3 = e[1]
-		if hinten or e[0] == INF and ziel.y < -12.0 and not Plan.im_nassen(ziel.x) and not Plan.im_nassen((auge.x + ziel.x) * 0.5):
+		if hinten or e[0] == INF and ziel.y < -12.0 and not Plan.im_nassen(ziel.x, 0.0, ziel.z) and not Plan.im_nassen((auge.x + ziel.x) * 0.5, 0.0, (auge.z + ziel.z) * 0.5):
 			_merke("Rueckseite" if hinten else "nichts", wo if hinten else auge, "Auge %s, Punkt %s" % [auge.snapped(Vector3.ONE * 0.1), wo.snapped(Vector3.ONE * 0.1)])
 
 

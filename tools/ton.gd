@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60]]
 
 
 func _process(d: float) -> bool:
@@ -218,3 +218,24 @@ func _koloss(b: int) -> void:
 		spiel.stadt.sofort(orte[b / 50][2])
 	if b % 50 == 45:
 		_pruef(orte[b / 50][0], P._toene[orte[b / 50][1]][0].playing, "")
+
+
+func _insel(b: int) -> void:
+	var P: Node = spiel.pools
+	var orte := [["Sandstrand", 8, Vector3(100, 0.3, -650)], ["Betonkueste", 9, Vector3(-400, 0.3, 650)], ["Steg", 10, Vector3(-690, 0.6, -62)], ["Wassertreppe", 11, Vector3(-434, 0.3, -334)],
+			["Casino", 12, Vector3(-512, 15.4, -389)], ["Klavier", 13, Vector3(-377, 15.4, -404)], ["Fischerstrand", 2, Vector3(-650, 0.3, 80)]]
+	if b % 50 == 0 and b < 350:
+		_hin(orte[b / 50][2], PI)
+		spiel.stadt.sofort(orte[b / 50][2])
+	if b % 50 == 45:
+		_pruef(orte[b / 50][0], P._toene[orte[b / 50][1]][0].playing, "")
+
+
+func _horn(b: int) -> void:
+	if b == 0:
+		_hin(Vector3(-650, 0.3, 80), PI)
+		_still()
+		spiel.seefahrt._horn = 0.1
+		spiel.seefahrt._glocke = 0.1
+	if b == 50:
+		_pruef("Schiffshorn und Glockenboje", _hat("schiffshorn") and _hat("boje"), gehoert)
