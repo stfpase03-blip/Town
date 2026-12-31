@@ -29,6 +29,9 @@ const VIERTEL := {
 	"strand": Rect2i(5, -4, 1, 2),
 	"schrott": Rect2i(5, 3, 1, 2),
 	"koloss": Rect2i(-4, 3, 2, 2),
+	# Reichenviertel neben der Altstadt: unten der grosse Garten in Stufen, oben zwei Anwesen
+	"kaskade": Rect2i(-4, -3, 2, 1),
+	"villen_2": Rect2i(-4, -4, 2, 1),
 }
 
 # Der Fluss laeuft in Z-Richtung durch diese Spalte (stadt/fluss.gd). x-Werte ab Mitte der Zelle:
@@ -85,7 +88,14 @@ const PROFILE_NORD := [
 	[[-50.0, 0.0], [-47.0, 0.0], [-36.0, 7.5], [34.0, 7.5], [46.0, 15.0], [50.0, 15.0]],     # ein grosser Platz
 	[[-50.0, 0.0], [-46.0, 0.0], [-38.0, 5.0], [-6.0, 5.0], [4.0, 11.0], [40.0, 11.0], [46.0, 15.0], [50.0, 15.0]],     # Garten unten, Haus oben
 ]
-const ZWEI_STUFEN := [Vector2i(-1, -4), Vector2i(2, -4), Vector2i(1, -3), Vector2i(0, -4), Vector2i(4, -4)]
+# Die Kaskade (stadt/kaskade.gd): von der Altstadt in drei Ebenen hinauf zum Casino, ein Stueck ueber zwei Zellen.
+# u = x ab KASKADE_X, v = Meter von der Stadtmauer nach Norden.
+const KASKADE_X := -446.0
+const K_B := 7.65             # mittlere Ebene (v 26 .. 62)
+const K_C := 15.15            # obere Ebene (v 62 .. 100), so hoch wie der Gehweg dahinter
+const K_ACHSE := 12.0         # u: Freitreppe mit dem Wasser, Tor der Altstadt, Strasse oben
+const K_TREPPE := 14.0        # halbe Breite
+const ZWEI_STUFEN := [Vector2i(-4, -4), Vector2i(-3, -4), Vector2i(-1, -4), Vector2i(2, -4), Vector2i(1, -3), Vector2i(0, -4), Vector2i(4, -4)]
 
 # Mein Bunker (kern/bunker.gd) unter einer Garage der Zelle (-2, 3). Ort = Mitte des Garagenbodens, Tor nach -z.
 const BUNKER := Vector3(-224.9, 0.15, 344.6)
@@ -118,7 +128,7 @@ static func strasse(k: Vector2i, r: int) -> bool:
 	match r:
 		2: return strasse(k + Vector2i(0, -1), 0)
 		3: return strasse(k + Vector2i(-1, 0), 1)
-		0: return gibt(k) and not viertel(k) in ["altstadt", "koloss"] or viertel(k + Vector2i(-1, 0)) in ["siedlung", "villen"]
+		0: return gibt(k) and not viertel(k) in ["altstadt", "koloss", "kaskade"] or viertel(k + Vector2i(-1, 0)) in ["siedlung", "villen"]
 	var v := viertel(k)
 	if v == "":
 		v = viertel(k + Vector2i(0, -1))       # unterste Strasse der Stadt
@@ -136,7 +146,7 @@ static func hat_ampel(k: Vector2i) -> bool:
 static func viertel(z: Vector2i) -> String:
 	for name in VIERTEL:
 		if (VIERTEL[name] as Rect2i).has_point(z):
-			return name.trim_suffix("2")
+			return name.trim_suffix("2").trim_suffix("_")
 	return ""
 
 
@@ -201,6 +211,8 @@ static func boden(x: float, z := 0.0, y := 0.0) -> float:
 		return hang_roh(x, z) - 1.2                   # auch unter den hohen Bruecken
 	if x < -HUEGEL_X and x > west(z) and z > 0.0 and z < KOLOSS.y - 70.0:
 		return -0.3                                   # Freitreppe und Garagen unter der Platte
+	if x < -HUEGEL_X and x > west(z) and z < 0.0 and -z - HUEGEL_Z < BLOCK:
+		return kaskade_boden(x - KASKADE_X, -z - HUEGEL_Z - 5.2) - 2.2     # unter den Bogengaengen
 	return hoehe(x, z) - (0.3 if z > 0.0 else 2.2)      # im Norden gibt es tiefe Schwimmbecken
 
 
@@ -232,6 +244,8 @@ static func hang(x: float, z: float) -> float:
 static func hang_roh(x: float, z: float) -> float:
 	if z > HUEGEL_Z and x < -HUEGEL_X and x > west(z) and z <= KOLOSS.y + KOLOSS_HALB:
 		return koloss_boden(x - KOLOSS.x, z - KOLOSS.y)
+	if z < -HUEGEL_Z and x < -HUEGEL_X and x > west(z) and -z - HUEGEL_Z < BLOCK:
+		return kaskade_boden(x - KASKADE_X, -z - HUEGEL_Z)
 	var rand_w := -west(z)
 	var ruecken := 13.0 if z > 0.0 else 34.0          # im Norden ist der Berg dahinter hoch
 	z = absf(z)
@@ -260,9 +274,17 @@ static func hang_roh(x: float, z: float) -> float:
 	return h * minf(clampf((x - fo) / (SCHLUCHT_O - fo + b), 0.0, 1.0), clampf((KLIPPE_FUSS - x) / (KLIPPE_FUSS - KLIPPE + b), 0.0, 1.0))
 
 
-## Westlicher Rand der Huegel: im Sueden steht der Koloss bis zur Westkante der Altstadt
-static func west(z: float) -> float:
-	return KOLOSS.x - KOLOSS_HALB if z > 0.0 else -HUEGEL_X
+## Westlicher Rand der Huegel: gleich mit der Westkante der Altstadt
+static func west(_z: float) -> float:
+	return KOLOSS.x - KOLOSS_HALB
+
+
+static func kaskade_boden(u: float, v: float) -> float:
+	if absf(u - K_ACHSE) < K_TREPPE:
+		if v < 26.0:
+			return K_B * clampf((v - 14.0) / 12.0, 0.0, 1.0)
+		return lerpf(K_B, K_C, clampf((v - 50.0) / 12.0, 0.0, 1.0))
+	return 0.0 if v < 26.0 else K_B if v < 62.0 else K_C
 
 
 static func koloss_boden(u: float, v: float) -> float:
@@ -278,7 +300,7 @@ static func koloss_boden(u: float, v: float) -> float:
 static func hoehe(x: float, z: float) -> float:
 	var h := hang(x, z)
 	var c := Vector2i(roundi(x / RASTER), roundi(z / RASTER))
-	if stufe(c) < 0 or viertel(c) in ["", "koloss"]:
+	if stufe(c) < 0 or viertel(c) in ["", "koloss"] or viertel(c) == "kaskade" and absf(z) < HUEGEL_Z + BLOCK:
 		return h
 	var lx := absf(x - c.x * RASTER)
 	if c.x >= FLUSS_SPALTE and viertel(c) in ["schlucht", "strand", "schrott"]:
@@ -320,6 +342,8 @@ static func leute(zelle: Vector2i) -> String:
 	var v := viertel(zelle)
 	if v == "koloss":
 		return "siedlung"
+	if v == "kaskade":
+		return "villen"
 	return v if not v in ["schlucht", "strand", "schrott"] else "villen" if zelle.y < 0 else "siedlung"
 
 

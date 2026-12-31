@@ -15,6 +15,7 @@ const Kai := preload("res://stadt/kai.gd")
 const Siedlung := preload("res://stadt/siedlung.gd")
 const Villen := preload("res://stadt/villen.gd")
 const Koloss := preload("res://stadt/koloss.gd")
+const Kaskade := preload("res://stadt/kaskade.gd")
 const Schlucht := preload("res://stadt/schlucht.gd")
 const Strand := preload("res://stadt/strand.gd")
 const Schrottstrand := preload("res://stadt/schrottstrand.gd")
@@ -70,6 +71,17 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 		_gehweg(n, m.x - h - Plan.GEHWEG, m.z - h, m.x - h, m.z + h, [true, false, false, false])
 		_gehwege_moeblieren(n, z, m, false, rng, [3])
 		Kai.baue(n, z, m, unten_offen, rng)
+		return
+
+	# der Garten in Stufen: nur die Querstrasse oben, unten steht die Stadtmauer
+	if Plan.viertel(z) == "kaskade":
+		n.basis = Transform3D(Basis(), Vector3(0, Plan.STEIGUNG, 0))
+		_kreuzung(n, links, oben)
+		_strasse(n, m.x - h, oben, false, false, false)
+		_gehweg(n, m.x - h, m.z - h - Plan.GEHWEG, m.x + h, m.z - h, [false, false, true, false])
+		n.fest_kiste(Vector3(m.x, -1.0, oben + Plan.STRASSE * 0.5), Vector3(Plan.BLOCK + Plan.STRASSE * 2.0, 2.0, Plan.STRASSE))
+		n.basis = Transform3D()
+		Kaskade.baue(n, z, rng)
 		return
 
 	if Plan.viertel(z) == "siedlung":
@@ -143,7 +155,7 @@ static func _huegel(n: RefCounted, z: Vector2i, m: Vector3, links: float, oben: 
 	var steil := (y1 - y0) / Plan.BLOCK
 	n.basis = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, steil, 1)), Vector3(0, y0 - steil * (m.z - h), 0))
 	var zahl: int = n.kisten.size()
-	var links_offen: bool = Plan.viertel(z + Vector2i(-1, 0)) in ["", "koloss"]
+	var links_offen: bool = Plan.viertel(z + Vector2i(-1, 0)) in ["", "koloss", "kaskade"]
 	_strasse(n, links, m.z - h, true, links_offen, false)
 	if rechts_offen:
 		_strasse(n, m.x + h, m.z - h, true, false, true)

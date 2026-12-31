@@ -37,6 +37,8 @@ static func baue(n: RefCounted, zelle: Vector2i, m: Vector3, rng: RandomNumberGe
 		Vector2i(0, -3): _club(n, T, loecher, rng)
 		Vector2i(1, -3): _party(n, T, loecher, rng)
 		Vector2i(2, -3): _paar(n, T, loecher, rng, ["rund", "kubus2"])
+		Vector2i(-4, -4): _irrgarten(n, T, loecher, rng)
+		Vector2i(-3, -4): _residenz(n, T, loecher, rng)
 		Vector2i(-2, -4): _paar(n, T, loecher, rng, ["riegel2", "pavillon"])
 		Vector2i(-1, -4): _schloss(n, T, loecher, rng)
 		Vector2i(0, -4): _gipfel(n, T, loecher, rng)
@@ -570,3 +572,147 @@ static func _golf(n: RefCounted, T: Transform3D, loecher: Array, rng: RandomNumb
 		Baum.pflanze(n, Vector3(-39.0 + i * 5.0, U, 35.0 if i % 2 else 9.5), rng.randf_range(6.5, 9.0), rng)
 	for i in 3:
 		Baum.palme(n, Vector3(36.0, U, 12.0 + i * 10.0), 10.0, rng)
+
+
+# ---------------------------------------------------------------- ueber dem Casino: Terrassenhaus, unten Badegarten
+
+static func _residenz(n: RefCounted, T: Transform3D, loecher: Array, rng: RandomNumberGenerator) -> void:
+	_haus_oben(n, Vector2i(-3, -4), rng, "RESIDENZ")
+	var alt := Kram.ein(n, Vector3(0, O, -15.5))
+	Villa.terrassenhaus(n, rng)
+	Kram.setze(n, alt)
+	for i in 8:
+		var art: String = ["luxus", "sport", "gelaende", "sport"][i % 4]
+		Auto.parke(n, Vector3(-20.5 + i * 3.6 + (12.5 if i > 3 else 0.0), O + 0.05, -34.2), 0.0, art, Color.html(NOBEL[i % 5] if art != "sport" else SPORT[(i * 2 + 1) % SPORT.size()]))
+	# drei Becken wie Kleeblaetter, dazwischen Stege
+	var becken := [Rect2(-31.0, 21.0, 16.0, 11.0), Rect2(-9.0, 18.0, 18.0, 14.0), Rect2(15.0, 21.0, 16.0, 11.0)]
+	for r: Rect2 in becken:
+		loecher.append(r)
+	_belag(n, -36.0, 36.0, 8.0, 37.0, U, DECK, Netz.BETON, becken)
+	for r: Rect2 in becken:
+		Luxus.becken(n, r, U, rng)
+	Luxus.ringe(n, becken[1], U, rng)
+	for s in [-1.0, 1.0]:
+		for i in 4:
+			Luxus.liege(n, Vector3(s * (17.0 + i * 4.0), U + 0.04, 18.2), 0.0, rng, i % 2 == 0)
+			if i % 2 == 0:
+				Garten._schirm(n, Vector3(s * (19.0 + i * 4.0), U, 17.2), 1.7, Color.html("#c96f4a" if s < 0.0 else "#f2efe6"))
+		Luxus.lounge(n, Vector3(s * 12.0, U + 0.035, 12.4), rng)
+		Baum.palme(n, Vector3(s * 12.0, U, 25.0), 10.0, rng)
+		Baum.palme(n, Vector3(s * 34.0, U, 12.0), 9.5, rng)
+		Baum.palme(n, Vector3(s * 34.0, U, 34.5), 10.5, rng)
+		Baum.pflanze(n, Vector3(s * 39.5, U, 22.0), 7.0, rng)
+		n.platz("sekt", Vector3(s * 11.8, U + 0.035, 33.8), s)
+		n.platz("handy", Vector3(s * 5.0, U + 0.035, 35.6), 0.0)
+	Luxus.bar(n, Vector3(0, U + 0.035, 11.0), rng)
+	Villa.gelaender(n, Vector3(-36.0, U, 37.3), Vector3(36.0, U, 37.3))
+
+
+# ---------------------------------------------------------------- Anwesen mit Irrgarten
+
+static func _irrgarten(n: RefCounted, T: Transform3D, loecher: Array, rng: RandomNumberGenerator) -> void:
+	_haus_oben(n, Vector2i(-4, -4), rng, "ARKADIA", Color(0.82, 0.75, 0.6))
+	var alt := Kram.ein(n, Vector3(0, O, -16.0))
+	Villa.arkadia(n, rng)
+	Kram.setze(n, alt)
+	var pool := Rect2(-5.0, -15.4, 10.0, 8.4)
+	loecher.append(pool)
+	Luxus.becken(n, pool, O, rng)
+	for i in 4:
+		Auto.parke(n, Vector3([-22.0, -17.6, 14.0, 21.6][i], O + 0.05, -34.2), 0.0, ["luxus", "sport", "gelaende", "sport"][i], Color.html([NOBEL[1], SPORT[3], NOBEL[0], SPORT[7]][i]))
+	# Irrgarten: Gaenge 3 m breit, in der Mitte ein goldener Pavillon
+	const W := 3.7
+	var nx := 19
+	var nz := 7
+	var x0 := -nx * W * 0.5
+	var z0 := 9.6
+	var mitte := Rect2i(8, 2, 3, 3)
+	var ost := {}        # Feld -> offen nach +x
+	var sued := {}       # Feld -> offen nach +z
+	var besucht := {}
+	for i in mitte.size.x:
+		for j in mitte.size.y:
+			besucht[mitte.position + Vector2i(i, j)] = true
+	var stapel: Array[Vector2i] = [Vector2i(9, 6)]
+	besucht[stapel[0]] = true
+	while not stapel.is_empty():
+		var f: Vector2i = stapel[-1]
+		var wahl := []
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var g: Vector2i = f + d
+			if g.x >= 0 and g.y >= 0 and g.x < nx and g.y < nz and not besucht.has(g):
+				wahl.append(d)
+		if wahl.is_empty():
+			stapel.pop_back()
+			continue
+		var d: Vector2i = wahl[rng.randi() % wahl.size()]
+		(ost if d.y == 0 else sued)[f if d.x + d.y > 0 else f + d] = true
+		besucht[f + d] = true
+		stapel.append(f + d)
+	# ein paar Abkuerzungen, dazu die Tueren zur Mitte und nach draussen
+	for i in 12:
+		(ost if i % 2 else sued)[Vector2i(rng.randi_range(0, nx - 2), rng.randi_range(0, nz - 2))] = true
+	for q in [Vector2i(9, 1), Vector2i(9, 4)]:
+		sued[q] = true
+	var offen := func(f: Vector2i, nach_ost: bool) -> bool:
+		var g := f + (Vector2i(1, 0) if nach_ost else Vector2i(0, 1))
+		if mitte.has_point(f) and mitte.has_point(g):
+			return true
+		if mitte.has_point(f) != mitte.has_point(g) and not (f in [Vector2i(9, 1), Vector2i(9, 4)] and not nach_ost):
+			return false
+		return (ost if nach_ost else sued).has(f)
+	const D := 0.36
+	const H := 2.0
+	# Hecken entlang x, zusammenhaengende Stuecke in einem
+	for j in nz + 1:
+		var ab := -1
+		for i in nx + 1:
+			var zu := i < nx
+			if zu:
+				if j == 0 or j == nz:
+					zu = i != 9 and not (j == nz and i in [1, 17])
+				else:
+					zu = not offen.call(Vector2i(i, j - 1), false)
+			if zu and ab < 0:
+				ab = i
+			elif not zu and ab >= 0:
+				hecke(n, x0 + ab * W - D, x0 + i * W + D, z0 + j * W - D, z0 + j * W + D, U, H)
+				ab = -1
+	for i in nx + 1:
+		var ab := -1
+		for j in nz + 1:
+			var zu := j < nz
+			if zu and i > 0 and i < nx:
+				zu = not offen.call(Vector2i(i - 1, j), true)
+			if zu and ab < 0:
+				ab = j
+			elif not zu and ab >= 0:
+				hecke(n, x0 + i * W - D + 0.03, x0 + i * W + D - 0.03, z0 + ab * W - D + 0.05, z0 + j * W + D - 0.05, U, H - 0.05)
+				ab = -1
+	_belag(n, x0, x0 + nx * W, z0, z0 + nz * W, U, Color(0.82, 0.75, 0.6), Netz.KIES)
+	# Kugeln auf den Ecken, Pavillon in der Mitte
+	for i in 10:
+		for z in [z0, z0 + nz * W]:
+			if i != 4 and i != 5:
+				n.kugel(Vector3(x0 + i * nx * W / 9.0, U + H + 0.3, z), Vector3(0.55, 0.55, 0.55), Color(0.24, 0.44, 0.18), Netz.GRAS, Netz.MATT, 9, 6)
+	var m := Vector3(0, U, z0 + 3.5 * W)
+	n.rolle(m, 3.6, 3.6, 0.3, Villa.WEISS, Netz.BETON, Netz.MATT, 12)
+	n.fest_dach(range(24).map(func(i): return m + Vector3(cos(TAU * i / 12.0) * 3.5, 0.3 if i < 12 else -0.2, sin(TAU * i / 12.0) * 3.5)))
+	for i in 8:
+		var w := TAU * (i + 0.5) / 8.0
+		var p := m + Vector3(cos(w) * 3.0, 0.3, sin(w) * 3.0)
+		n.rolle(p, 0.2, 0.17, 3.4, Villa.WEISS, Netz.GLATT, Netz.MATT, 9, Basis(), false)
+		n.fest_duenn(p + Vector3(0, 1.7, 0), Vector3(0.34, 3.4, 0.34))
+	n.rolle(m + Vector3(0, 3.7, 0), 3.5, 3.5, 0.35, Villa.WEISS, Netz.GLATT, Netz.MATT, 12)
+	n.kugel(m + Vector3(0, 4.0, 0), Vector3(3.3, 2.0, 3.3), Villa.GOLD, Netz.GLATT, Netz.METALL, 12, 6, 0.0)
+	n.kugel(m + Vector3(0, 6.2, 0), Vector3(0.24, 0.34, 0.24), Villa.GOLD, Netz.GLATT, Netz.METALL, 8, 5)
+	n.fest_dach(range(12).map(func(i): return m + Vector3(cos(TAU * i / 12.0) * 3.4, 3.7, sin(TAU * i / 12.0) * 3.4)) + range(8).map(func(i): return m + Vector3(cos(TAU * i / 8.0) * 1.8, 5.6, sin(TAU * i / 8.0) * 1.8)))
+	n.fest_huelle(m + Vector3(0, 3.9, 0), Vector3(5.4, 0.5, 5.4))
+	Luxus.skulptur(n, m + Vector3(0, 0.3, 0), rng)
+	n.platz("sekt", m + Vector3(-1.9, 0.32, 1.0), 1.4)
+	n.platz("handy", m + Vector3(4.4, 0.04, 0.6), 0.4)
+	for s in [-1.0, 1.0]:
+		for i in 4:
+			Luxus.zypresse(n, Vector3(s * 39.0, U, 10.0 + i * 8.0), 6.5)
+		n.platz("sekt", Vector3(s * 14.0, U + 0.04, 7.6), s)
+		n.platz("handy", Vector3(s * 30.0, U + 0.04, 7.6), 0.0)

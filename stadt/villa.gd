@@ -689,3 +689,88 @@ static func hotel(n: RefCounted, rng: RandomNumberGenerator) -> void:
 		n.rolle(Vector3(x, 0, -12.4), 0.3, 0.3, 3.9, WEISS, Netz.PUTZ, Netz.MATT, 12)
 		n.fest_kiste(Vector3(x, 1.95, -12.4), Vector3(0.5, 3.9, 0.5))
 	tuer(n, 0.0, -8.0, GOLD)
+
+
+# ---------------------------------------------------------------- neben der Altstadt
+
+## Sechs Geschosse, jedes schmaler und zurueckgesetzt: ueberall Terrassen mit Pflanzen
+static func terrassenhaus(n: RefCounted, rng: RandomNumberGenerator) -> void:
+	for e in 6:
+		var x := 22.5 - e * 2.6
+		var vorn := 9.0 - e * 2.3
+		var y := e * 3.5
+		var farbe := WEISS if e % 2 == 0 else CREME.lightened(0.25)
+		geschoss(n, -x, x, -7.5, vorn, y, 3.14, farbe, [[[0.02, 0.32], [0.345, 0.655], [0.68, 0.98]], [[0.2, 0.85]], [[0.06, 0.22], [0.28, 0.42], [0.58, 0.72], [0.78, 0.94]], [[0.15, 0.8]]], rng)
+		dach(n, -x, x, -7.5, vorn, y + 3.14, WEISS, [0.9, 0.5, 0.3, 0.5], 0.36)
+		band(n, -x, x, y + 3.1, vorn + 0.8)
+		if e == 5:
+			break
+		# Terrasse davor: Gelaender, Beete, Trennwaende, Schirme
+		var o := y + 3.5
+		var x1 := x + 0.4
+		var z1 := vorn + 0.75
+		gelaender(n, Vector3(-x1, o, z1), Vector3(x1, o, z1))
+		for s in [-1.0, 1.0]:
+			gelaender(n, Vector3(s * x1, o, -7.6), Vector3(s * x1, o, z1))
+			_k(n, minf(s * (x1 - 0.9), s * (x1 - 0.2)), maxf(s * (x1 - 0.9), s * (x1 - 0.2)), o, o + 0.55, vorn - 1.4, vorn + 0.4, HOLZ, Netz.BRETTER)
+			n.fest_duenn(Vector3(s * (x1 - 0.55), o + 0.28, vorn - 0.5), Vector3(0.7, 0.55, 1.8))
+			n.kugel(Vector3(s * (x1 - 0.55), o + 0.85, vorn - 0.5), Vector3(0.55, 0.6, 1.0), Color(0.26, 0.46, 0.2), Netz.GRAS, Netz.MATT, 8, 5)
+		for i in 5:
+			var bx := lerpf(-x + 3.0, x - 3.0, i / 4.0)
+			_k(n, bx - 1.1, bx + 1.1, o, o + 0.5, z1 - 0.65, z1 - 0.15, STEIN, Netz.BETON)
+			n.fest_duenn(Vector3(bx, o + 0.25, z1 - 0.4), Vector3(2.2, 0.5, 0.5))
+			n.kugel(Vector3(bx, o + 0.62, z1 - 0.38), Vector3(1.0, 0.36, 0.32), Color(0.3, 0.5, 0.22), Netz.GRAS, Netz.MATT, 8, 4)
+			# haengende Pflanzen ueber der Kante
+			n.fuer_mittel().kugel(Vector3(bx + 0.3, o - 0.1, z1 + 0.22), Vector3(0.7, 0.5, 0.1), Color(0.34, 0.52, 0.22), Netz.GRAS, Netz.MATT, 7, 4)
+	var o := 6 * 3.5
+	for i in 3:
+		n.kiste(Vector3(-5.0 + i * 5.0, o + 1.1, -4.0), Vector3(3.4, 0.08, 2.2), Color(0.1, 0.14, 0.24), Netz.GLATT, Netz.METALL, 0.0, 0.0, false, Basis(Vector3.RIGHT, 0.5))
+		for s in [-1.4, 1.4]:
+			_k(n, -5.0 + i * 5.0 + s - 0.05, -5.0 + i * 5.0 + s + 0.05, o, o + 1.6, -4.85, -4.75, DUNKEL)
+		n.fest_duenn(Vector3(-5.0 + i * 5.0, o + 0.9, -4.0), Vector3(3.4, 1.7, 2.0))
+	tuer(n, 0.0, -7.5, Color(0.2, 0.26, 0.24))
+	_k(n, -3.4, 3.4, 3.05, 3.3, -10.9, -7.5, DUNKEL)
+	n.fest_kiste(Vector3(0, 3.17, -9.2), Vector3(6.8, 0.25, 3.4))
+	n.fest_huelle(Vector3(0, 3.17, -9.2), Vector3(6.8, 0.25, 3.4))
+	for s in [-3.1, 3.1]:
+		_k(n, s - 0.08, s + 0.08, 0.0, 3.1, -10.7, -10.54, DUNKEL, Netz.GLATT, Netz.METALL)
+		n.fest_duenn(Vector3(s, 1.55, -10.62), Vector3(0.2, 3.1, 0.2))
+
+
+## Weisses Haus in U-Form um einen Hof mit Becken, vorn offen, zwei runde Tuerme
+static func arkadia(n: RefCounted, rng: RandomNumberGenerator) -> void:
+	var T: Transform3D = n.basis
+	# hinten der lange Bau, seitlich die Fluegel
+	geschoss(n, -21.0, 21.0, -7.0, -0.6, 0.0, 4.0, CREME, [[[0.24, 0.76]], [], [[0.05, 0.16], [0.2, 0.31], [0.69, 0.8], [0.84, 0.95]], []], rng)
+	dach(n, -21.0, 21.0, -7.0, -0.6, 4.0, WEISS, [0.8, 0.4, 0.4, 0.4])
+	geschoss(n, -12.0, 12.0, -6.4, -1.6, 4.36, 3.4, WEISS, [[[0.04, 0.34], [0.36, 0.64], [0.66, 0.96]], [[0.3, 0.7]], [[0.1, 0.25], [0.42, 0.58], [0.75, 0.9]], [[0.3, 0.7]]], rng)
+	walm(n, -12.0, 12.0, -6.4, -1.6, 7.76, 1.9, ZIEGEL, 0.7)
+	for s in [-1.0, 1.0]:
+		var a: float = minf(s * 12.4, s * 21.0)
+		var b: float = maxf(s * 12.4, s * 21.0)
+		geschoss(n, a, b, -0.4, 10.4, 0.0, 4.0, CREME, [[[0.1, 0.9]], [[0.1, 0.45], [0.55, 0.9]], [], [[0.1, 0.45], [0.55, 0.9]]], rng)
+		dach(n, a, b, -0.4, 10.4, 4.0, WEISS, [0.6, 0.4, 0.0, 0.4])
+		gelaender(n, Vector3(a - 0.3, 4.4, 10.8), Vector3(b + 0.3, 4.4, 10.8))
+		gelaender(n, Vector3(s * 21.3, 4.4, -0.2), Vector3(s * 21.3, 4.4, 10.8))
+		gelaender(n, Vector3(s * 12.1, 4.4, 0.4), Vector3(s * 12.1, 4.4, 10.8))
+		Garten._schirm(n, Vector3(s * 16.7, 4.4, 6.0), 1.7, Color(0.9, 0.86, 0.78))
+		for e in [-1.0, 1.0]:
+			Garten.sitz(n, Vector3(s * 16.7 + e * 1.4, 4.42, 6.0), -e * PI * 0.5, 0.8, HOLZ)
+		# Rundturm an der Ecke
+		var alt := Kram.ein(n, Vector3(s * 18.2, 0, -4.4))
+		rund(n, 3.9, 4.36, 5.4, WEISS, Vector2i(-7, 7), rng, 14)
+		n.rolle(Vector3(0, 9.7, 0), 4.7, 0.1, 3.4, ZIEGEL, Netz.DACH, Netz.MATT, 12)
+		n.fest_dach(range(10).map(func(i): return Vector3(cos(TAU * i / 10.0) * 4.6, 9.75, sin(TAU * i / 10.0) * 4.6)) + [Vector3(0.2, 13.0, 0), Vector3(-0.2, 13.0, 0), Vector3(0, 13.0, 0.2)])
+		n.kugel(Vector3(0, 13.2, 0), Vector3(0.25, 0.35, 0.25), GOLD, Netz.GLATT, Netz.METALL, 8, 5)
+		Kram.setze(n, alt)
+		# Saeulen im Hof
+		for i in 4:
+			var p := Vector3(s * 9.6, 0, 0.9 + i * 2.9)
+			n.rolle(p, 0.26, 0.22, 3.2, WEISS, Netz.GLATT, Netz.MATT, 9, Basis(), false)
+			n.fest_duenn(p + Vector3(0, 1.6, 0), Vector3(0.46, 3.2, 0.46))
+		_k(n, s * 9.6 - 0.35, s * 9.6 + 0.35, 3.2, 3.6, 0.3, 10.2, WEISS)
+		n.fest_kiste(Vector3(s * 9.6, 3.4, 5.25), Vector3(0.7, 0.4, 9.9))
+		n.fest_huelle(Vector3(s * 9.6, 3.4, 5.25), Vector3(0.7, 0.4, 9.9))
+		n.platz("sekt", Vector3(s * 7.4, 0.05, 6.0), -s * 1.2)
+	tuer(n, 0.0, -7.0, Color(0.34, 0.18, 0.1))
+	Kram.setze(n, T)

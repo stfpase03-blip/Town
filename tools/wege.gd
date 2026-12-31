@@ -70,6 +70,8 @@ static func _mitte(i: int) -> float:
 func _v_strasse(x: float, z: float) -> Variant:
 	var i := roundi(x / Plan.RASTER + 0.5)
 	if absf(z) > Plan.HUEGEL_Z - 1.0:
+		if Plan.viertel(Vector2i(i, -3)) == "kaskade" and z < 0.0 and z > -Plan.HUEGEL_Z - Plan.BLOCK:
+			return null
 		return i if not Plan.viertel(Vector2i(i, clampi(roundi(z / Plan.RASTER), -4, 4))) in ["", "koloss"] else null
 	# links von Spalte i: nicht in der Altstadt selbst
 	return i if Plan.gibt(Vector2i(i, 0)) and Plan.viertel(Vector2i(i, 0)) != "altstadt" else null
@@ -82,7 +84,7 @@ func _h_strasse(z: float) -> Variant:
 func _hat_h(spalte: int, j: int) -> bool:
 	if j > Plan.HUEGEL_REIHE or j < -2:
 		var v := Plan.viertel(Vector2i(spalte, clampi(j, -4, 4)))
-		return v in ["siedlung", "villen"] or v == "schlucht" and Plan.BRUECKEN.has(j)
+		return v in ["siedlung", "villen", "kaskade"] or v == "schlucht" and Plan.BRUECKEN.has(j)
 	var v := Plan.viertel(Vector2i(spalte, clampi(j, -2, 2)))
 	if v == "fluss":
 		return Plan.BRUECKEN.has(j)

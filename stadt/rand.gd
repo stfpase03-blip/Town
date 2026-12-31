@@ -174,15 +174,15 @@ static func _huegel(n: RefCounted, seite: float) -> void:
 	n.kiste(Vector3((hx + wx) * 0.5, yo + 0.5, seite * ende), Vector3(hx - wx, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
 	n.kiste(Vector3((Plan.SCHLUCHT_O + Plan.KLIPPE) * 0.5, yo + 0.5, seite * ende), Vector3(Plan.KLIPPE - Plan.SCHLUCHT_O, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
 	n.kiste(Vector3((Plan.KLIPPE_FUSS + Plan.SAND) * 0.5, 0.5, seite * ende), Vector3(Plan.SAND - Plan.KLIPPE_FUSS, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
-	for s in ([-1.0] if seite < 0.0 else []):      # im Sueden steht dort der Koloss
-		for k in Plan.HUEGEL_REIHEN * 2:
+	for s in ([1.0] if seite < 0.0 else []):      # im Sueden steht dort der Koloss, im Norden zuerst die Kaskade
+		for k in range(1, Plan.HUEGEL_REIHEN * 2):
 			# je Reihe: steigendes Stueck, ebenes Stueck
 			var za := Plan.HUEGEL_Z + (k / 2) * Plan.RASTER + (Plan.BLOCK if k % 2 else 0.0)
 			var zb := za + (Plan.STRASSE if k % 2 else Plan.BLOCK)
 			var ya := Plan.hang(0, za + 0.01)
 			var yb := Plan.hang(0, zb - 0.01)
 			var alt: Transform3D = n.basis
-			n.basis = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, seite * (yb - ya) / (zb - za), 1)), Vector3(s * hx, (ya + yb) * 0.5, seite * (za + zb) * 0.5))
+			n.basis = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, seite * (yb - ya) / (zb - za), 1)), Vector3(wx, (ya + yb) * 0.5, seite * (za + zb) * 0.5))
 			n.kiste(Vector3(0, 0.5, 0), Vector3(0.6, 1.0, zb - za), beton, Netz.BETON, Netz.MATT, 0.0)
 			n.basis = alt
 	if seite < 0.0:
