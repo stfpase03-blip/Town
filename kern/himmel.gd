@@ -2,6 +2,7 @@ extends Node3D
 ## Sonne, Himmel und Dunst: ein fester Vormittag (Stimmung wie in Trailerpark).
 
 var sonne: DirectionalLight3D
+var umwelt: Environment
 
 
 func _ready() -> void:
@@ -60,3 +61,13 @@ func _ready() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = u
 	add_child(we)
+	umwelt = u
+
+
+## Unter der Erde: 0 = draussen, 1 = kein Tageslicht mehr, nur ein Rest Helligkeit
+func unter_tage(k: float) -> void:
+	sonne.visible = k < 0.99
+	sonne.light_energy = 1.35 * (1.0 - k)
+	umwelt.ambient_light_color = Color("#bcd2f2").lerp(Color("#d9d6cc"), k)
+	umwelt.ambient_light_energy = lerpf(0.7, 0.42, k)
+	umwelt.fog_enabled = k < 0.5

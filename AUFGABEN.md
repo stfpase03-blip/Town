@@ -66,11 +66,11 @@ Fertig und im Spiel.
   - [ ] E. Knochenbrüche: gegen etwas geworfen humpeln sie oder halten sich den Arm.
   - [ ] F. Autos: Fahrer sitzt drin, Scheiben durchsichtig, innen Sitze und Lenkrad.
 - **Seine neue Reihenfolge (31.12., ersetzt „keine neuen Viertel“), immer eins, dann melden:**
-  - [x] 1. Armenviertel am Hügel (Süden, wie Plattenbau in Osteuropa und Medinghoven): 10 Grundstücke in `stadt/siedlung.gd`, vermüllt, Leute hocken, kauern, trinken, rauchen, liegen herum, Feuertonnen. Kritik: **keine Kopfbedeckungen** (Kappen, Kapuzen, Mützen, Tücher), sind raus. Wartet auf Test. Stand davor: `aa453c2`.
-  - [ ] 2. Reichenviertel gegenüber (Norden, z < -322): Hügel wie in Los Angeles, krasse Häuser und Autos, sichtbar reiche Leute. (Seiten von mir so aus seinen zwei Bildern gelesen; er kann tauschen.) Platz: noch 10 Zellen bis `GANZ` = 70.
-  - [ ] 3. Beide Hügel an den Seiten bis zum Meer verlängern. Weitere Gegenden danach nur noch hinter der Altstadt (Westen).
-  - [ ] 4. Leben der Menschen (= D).
-  - [ ] 5. Sein Bunker im Armenviertel: Er sucht den Ort selbst aus. NICHTS vorbereiten.
+  - [x] 1. Armenviertel am Hügel (Süden, wie Plattenbau in Osteuropa und Medinghoven): 10 Grundstücke in `stadt/siedlung.gd`, vermüllt, Leute hocken, kauern, trinken, rauchen, liegen herum, Feuertonnen (danach gleich Bunker gewünscht, keine Kritik; auf seinem Bild 59 Bilder/s). Kritik davor: **keine Kopfbedeckungen** (Kappen, Kapuzen, Mützen, Tücher), sind raus. Stand davor: `aa453c2`.
+  - [x] 2. Sein Bunker (31.12. vorgezogen): rote Garage Nr. 7 in der hinteren Garagenreihe, nur er hat den Schlüssel. Innen normal eingerichtet; ist das Tor von innen zu, fährt der Boden als Aufzug hinunter in eine große kahle Halle (32 x 44 m, `kern/bunker.gd`). **Aussehen und Einrichtung bestimmt er später, nichts vorgreifen.** Wartet auf Test. Stand davor: `ae73f7c`.
+  - [ ] 3. Reichenviertel gegenüber (Norden, z < -322): Hügel wie in Los Angeles, krasse Häuser und Autos, sichtbar reiche Leute. (Seiten von mir so aus seinen zwei Bildern gelesen; er kann tauschen.) Platz: noch 10 Zellen bis `GANZ` = 70.
+  - [ ] 4. Beide Hügel an den Seiten bis zum Meer verlängern. Weitere Gegenden danach nur noch hinter der Altstadt (Westen).
+  - [ ] 5. Leben der Menschen (= D).
   - [ ] Danach der Rest (E, F, Läden ...), Reihenfolge sagt er dann.
 - Gemerkt für später (31.12.): in Läden und Gebäude hineingehen, Unterschlupf, andere Outfits.
 - Offen, sehr selten (etwa 1 von 6 Härtetests in der Altstadt): beim Klettern um eine Ecke springt die Figur 3–4 m weit.
@@ -102,3 +102,4 @@ Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts �
 - Aufgabe 7: Möbel aus den Quaternius-Paketen (Google Drive, CC0).
 - Aufgabe 8/9: Figuren und Autos aus den Quaternius-Paketen; Motorgeräusche aus Trailerpark/Ride.
 - Aufgabe 10: Trefferklänge aus Fighting-Underground und Medieval-Underground (dort Lizenzen prüfen).
+- `ae73f7c`: Armenviertel (keine Kritik), Stand vor dem Bunker

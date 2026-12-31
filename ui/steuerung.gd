@@ -15,6 +15,7 @@ var groesse := 1.0
 var _arme := false
 var _greif := ""                    # Text auf dem Greifknopf, leer = kein Knopf
 var _zieh := false
+var extra: Array = []               # Knoepfe, die es nur hier gibt: [Name, Text] (kern/bunker.gd)
 var probe_an := false               # Belastungsprobe laeuft (kern/probe.gd)
 
 var _stick_finger := -1
@@ -84,11 +85,19 @@ func _liste() -> Array:
 	aus.append({"name": "arme", "text": "Arme", "ort": _ecke(-78, -212), "r": 44.0 * groesse, "an": _arme})
 	aus.append({"name": "schlagen", "text": "Schlagen", "ort": _ecke(-300, -108), "r": 44.0 * groesse})
 	aus.append({"name": "probe", "text": "Stopp" if probe_an else "Probe", "ort": Vector2(_rand.x + 48.0, 62.0), "r": 34.0, "an": probe_an})
+	for i in extra.size():
+		aus.append({"name": extra[i][0], "text": extra[i][1], "ort": _ecke(-300 - 108 * i, -218 + 40 * i), "r": 44.0 * groesse})
 	if _arme:
 		aus.append({"name": "ziehen", "text": "Ziehen", "ort": _ecke(-188, -168), "r": 46.0 * groesse, "matt": not _zieh})
 		if _greif != "":
 			aus.append({"name": "greifen", "text": _greif, "ort": _ecke(-212, -58), "r": 46.0 * groesse})
 	return aus
+
+
+func zeige_extra(neu: Array) -> void:
+	if neu != extra:
+		extra = neu
+		queue_redraw()
 
 
 ## Welche Knoepfe gerade etwas tun koennen.

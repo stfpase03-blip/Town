@@ -102,7 +102,7 @@ func _physics_process(delta: float) -> void:
 	if p.y >= Plan.WASSER_Y and welt.wasser.im_wasser(q):
 		welt.wasser.platsch(q, tempo)
 		_v *= 0.25              # im Fluss versinkt es
-	var boden := Plan.boden(q.x, q.z) + halb
+	var boden := Plan.boden(q.x, q.z, q.y) + halb
 	if q.y < boden:                  # nie unter die Strasse
 		q.y = boden
 		_v.y = absf(_v.y) * 0.3

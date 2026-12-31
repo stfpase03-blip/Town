@@ -711,7 +711,7 @@ func _klang(delta: float, ich: Vector3) -> void:
 	for m: AudioStreamPlayer in _motoren:
 		var e: Dictionary = m.get_meta("auto", {})
 		var laut := -60.0
-		if not e.is_empty():
+		if not e.is_empty() and not welt.bunker.innen:
 			var d: float = e.ort.distance_to(ich)
 			if d < 40.0:
 				laut = -21.0 - d * 0.55 + minf(e.v, 10.0) * 0.4

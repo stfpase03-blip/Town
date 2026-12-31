@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 		_such = 0.15
 		var best := 1e9
 		for o in _orte:
-			best = minf(best, o.distance_to(p))
+			best = minf(best, o.distance_to(p) + (50.0 if welt.bunker.innen else 0.0))
 		if best > 16.0:
 			if _ton.playing:
 				_ton.stop()
@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 			if not _ton.playing:
 				_ton.volume_db = -40.0
 				_ton.play()
-	if p.z > Plan.HUEGEL_Z:
+	if p.z > Plan.HUEGEL_Z and not welt.bunker.innen:
 		_hund -= delta
 		if _hund < 0.0:
 			_hund = randf_range(14.0, 40.0)

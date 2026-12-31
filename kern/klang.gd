@@ -6,13 +6,16 @@ extends Node
 ## boden_krach = Boden bricht auf (tief, Brocken), wand_krach = Hauswand (kurz, Mauer broeckelt).
 ## glas_sprung = Scheibe bekommt Risse, glas_bruch = Loch im Fenster, glas_mittel = Autoscheibe.
 ## Armenviertel: feuer = Tonne (kern/feuer.gd, laeuft im Kreis), bellen = Hund weit weg, schluck/ruelps = Trinker, feuerzeug = Raucher.
+## Bunker: schloss = Schluessel, tor_auf/tor_zu = Garagentor, aufzug = Fahrt (kern/bunker.gd, laeuft im Kreis), aufzug_halt = kommt an,
+## bunker = Lueftung unten (laeuft im Kreis).
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const SCHRITT := 1.45            # Meter je Schritt
 const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_schwer": 3, "holz_krach": 3, "plastik": 3, "platsch": 2, "hieb": 4,
 	"sprung": 3, "landung": 3, "wusch": 3, "pranke": 3, "koerper": 3, "beule": 3, "crash": 3, "glas_mittel": 3, "glas_sprung": 3, "glas_bruch": 3, "hupe": 1,
 	"scherben": 3, "boden_krach": 3, "wand_krach": 3, "ball": 3, "federn": 2,
-	"bellen": 3, "ruelps": 3, "schluck": 2, "feuerzeug": 2}
+	"bellen": 3, "ruelps": 3, "schluck": 2, "feuerzeug": 2,
+	"schloss": 2, "tor_auf": 1, "tor_zu": 1, "aufzug_halt": 1}
 
 # Sprecher -> [Schreie, kurze Laute]
 const SPRECHER := {
@@ -21,6 +24,7 @@ const SPRECHER := {
 }
 
 var welt: Node3D
+var um: AudioStreamPlayer        # Rauschen der Stadt
 var _schritte: Array = []
 var _fuss: AudioStreamPlayer
 var _weg := 0.0
@@ -41,7 +45,7 @@ func _ready() -> void:
 		AudioServer.add_bus_effect(0, grenze)
 	var stadt: AudioStreamOggVorbis = load("res://ton/um_stadt.ogg")
 	stadt.loop = true
-	var um := AudioStreamPlayer.new()
+	um = AudioStreamPlayer.new()
 	um.stream = stadt
 	um.volume_db = -10.0
 	um.autoplay = true
@@ -83,6 +87,8 @@ static func neue_stimme(frau: bool) -> Dictionary:
 
 ## art "schrei" oder "au". Hoechstens fuenf Stimmen zugleich; zurueck: Dauer in s (0 = keine frei).
 func rufe(stimme: Dictionary, art: String, ort: Vector3, laut: float) -> float:
+	if welt.bunker.innen and ort.y > -2.0:
+		return 0.0
 	laut -= ort.distance_to(welt.spieler.global_position) * 0.35
 	if laut < -34.0:
 		return 0.0

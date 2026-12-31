@@ -745,7 +745,7 @@ func _fliege(dt: float) -> void:
 		return
 	if tempo > 7.0:
 		leute.treffe(self, q, 0.95, v)
-	q.y = maxf(q.y, Plan.boden(q.x, q.z) + 0.3)
+	q.y = maxf(q.y, Plan.boden(q.x, q.z, q.y) + 0.3)
 	position = q - Vector3.UP * MITTE
 	_achse.rotation.x += _dreh * dt
 	if _t > 12.0:

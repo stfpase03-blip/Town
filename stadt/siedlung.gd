@@ -64,7 +64,15 @@ static func _boden(n: RefCounted, zelle: Vector2i) -> void:
 			var farbe := Color(0.4, 0.44, 0.24) if hang else Color(0.47, 0.45, 0.31)
 			if i == 1:
 				n.platte(e[0], e[1], e[2], e[3], farbe, Netz.GRAS)
-				_keil(n, e)
+				# Loch fuer den Aufzug zum Bunker
+				var m := Plan.mitte(zelle)
+				var stuecke := Plan.ohne_schacht(m.x + xs[1], m.x + xs[2], m.z + p[j][0], m.z + p[j + 1][0])
+				if stuecke.size() == 1:
+					_keil(n, e)
+				else:
+					for s in stuecke:
+						var y: float = Plan.KANTE + p[j][1]
+						_keil(n, [Vector3(s[0] - m.x, y, s[3] - m.z), Vector3(s[1] - m.x, y, s[3] - m.z), Vector3(s[1] - m.x, y, s[2] - m.z), Vector3(s[0] - m.x, y, s[2] - m.z)])
 			else:
 				for d in [[e[0], e[1], e[2]], [e[0], e[2], e[3]]]:
 					n.platte(d[0], d[1], d[2], d[2], farbe, Netz.GRAS)
@@ -98,7 +106,12 @@ static func _haufen(n: RefCounted, zelle: Vector2i, rng: RandomNumberGenerator) 
 			continue
 		for i in int((p[j + 1][0] - p[j][0]) / 5.0):
 			var o := Vector3(rng.randf_range(-40.0, 40.0), Plan.KANTE + p[j][1] + 0.03, rng.randf_range(p[j][0] + 1.5, p[j + 1][0] - 1.5))
-			Kram.streu(n, o, rng.randf_range(0.7, 1.8), 10, rng)
+			var weit := rng.randf_range(0.7, 1.8)
+			var w: Vector3 = n.basis * o - Plan.BUNKER
+			var ziel := n
+			if absf(w.x) < 3.4 + weit and absf(w.z) < 2.8 + weit:
+				ziel = Netz.new()          # nicht in meiner Garage
+			Kram.streu(ziel, o, weit, 10, rng)
 
 
 static func _keil(n: RefCounted, oben: Array) -> void:
@@ -422,6 +435,7 @@ static func _baeume(n: RefCounted, orte: Array, rng: RandomNumberGenerator) -> v
 # ---------------------------------------------------------------- die zehn Grundstuecke (G* = Hoehe der Ebenen)
 
 const S0 := 0.15        # Stufen: -50..-24, -14..8, 18..34, 44..50
+const MEINE := [4, 5]     # diese Plaetze der hinteren Garagenreihe gehoeren mir (kern/bunker.gd)
 const S1 := 5.15
 const S2 := 10.15
 const P1 := 7.15        # grosser Platz: -32..34
@@ -433,7 +447,12 @@ static func _garagen(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) 
 	var farben := ["#5a6a58", "#7a4a38", "#4a5a6a", "#8a8274", "#6a5a4a", "#3f4a50"]
 	for reihe in 2:
 		var alt := Kram.ein(n, Vector3(0, S0, -45.8 if reihe == 0 else -27.6), 0.0 if reihe == 0 else PI)
+		var in_stadt := n
 		for i in 24:
+			n = in_stadt
+			if reihe == 1 and i in MEINE:
+				n = Netz.new()          # wegwerfen: hier steht die Garage aus kern/bunker.gd (nur der Zufall laeuft weiter)
+				n.basis = in_stadt.basis
 			if i in [11, 12] and reihe == 0:
 				continue           # Einfahrt von der Strasse
 			var x := -39.6 + i * 3.3
@@ -461,6 +480,7 @@ static func _garagen(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) 
 					Kram.setze(n, w * Transform3D(Basis(), Vector3(0, 0, 2.55)))
 					Kram.tag(n, x + 0.5, 0.5, 0.95, Color.html(Kram.GRELL[rng.randi() % 8]), rng)
 					Kram.setze(n, w)
+		n = in_stadt
 		_k(n, -39.9, 39.9 if reihe else -3.4, 2.5, 2.62, -3.1, 2.75, Color(0.27, 0.27, 0.28), Netz.DACH)
 		if reihe == 0:
 			_k(n, 3.4, 39.9, 2.5, 2.62, -3.1, 2.75, Color(0.27, 0.27, 0.28), Netz.DACH)

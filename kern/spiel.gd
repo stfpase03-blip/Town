@@ -8,6 +8,7 @@ const Material_ := preload("res://bau/material.gd")
 const BILDHOEHE := 900.0     # 3D-Bild wird hoechstens so hoch gerechnet (spart Leistung)
 
 var stadt: Node3D
+var himmel: Node3D
 var spieler: CharacterBody3D
 var klang: Node
 var arme: Node3D
@@ -25,6 +26,7 @@ var regler: Node
 var blut: Node3D
 var schaden: Node3D
 var durchblick: Node
+var bunker: Node3D
 
 
 func _ready() -> void:
@@ -33,7 +35,11 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	Material_.laden()
-	add_child(preload("res://kern/himmel.gd").new())
+	himmel = preload("res://kern/himmel.gd").new()
+	add_child(himmel)
+	bunker = preload("res://kern/bunker.gd").new()
+	bunker.welt = self
+	add_child(bunker)
 
 	stadt = preload("res://stadt/stadt.gd").new()
 	add_child(stadt)
@@ -142,20 +148,20 @@ func _rand() -> void:
 		form.position = k[0]
 		fest.add_child(form)
 	add_child(fest)
-	# der Boden selbst: neben Fluss und Meer grosse Platten (oben y = 0), darunter das Flussbett
+	# der Boden selbst: grosse Platten (oben y = 0), in Fluss und Meer tiefer
 	fest = StaticBody3D.new()
 	fest.collision_mask = 0
-	var ebene := CollisionShape3D.new()
-	var bett := WorldBoundaryShape3D.new()
-	bett.plane = Plane(Vector3.UP, Plan.GRUND)
-	ebene.shape = bett
-	fest.add_child(ebene)
+	# (im Land bleibt der Schacht zum Bunker frei)
+	var platten := [[Plan.fluss_x() + Plan.MAUER_W, Plan.fluss_x() + Plan.WASSER_O, -4000.0, 4000.0, Plan.GRUND], [Plan.meer_x(), 4500.0, -4000.0, 4000.0, Plan.GRUND]]
 	for t in Plan.land(-4500.0, 4500.0):
+		for s in Plan.ohne_schacht(t[0], t[1], -4000.0, 4000.0):
+			platten.append(s + [0.0])
+	for t in platten:
 		var form := CollisionShape3D.new()
 		var b := BoxShape3D.new()
-		b.size = Vector3(t[1] - t[0], 10.0, 8000.0)
+		b.size = Vector3(t[1] - t[0], 10.0, t[3] - t[2])
 		form.shape = b
-		form.position = Vector3((t[0] + t[1]) * 0.5, -5.0, 0.0)
+		form.position = Vector3((t[0] + t[1]) * 0.5, t[4] - 5.0, (t[2] + t[3]) * 0.5)
 		fest.add_child(form)
 	add_child(fest)
 	wasser = preload("res://stadt/wasser.gd").new()
@@ -189,7 +195,10 @@ func _physics_process(delta: float) -> void:
 				menschen.ruhe(probe.an)
 				verkehr.ruhe(probe.an)
 			"schlagen": arme.schlag()
+			"tor": bunker.tor_knopf()
+			"fahr": bunker.fahr_knopf()
 	steuerung.gedrueckt.clear()
+	bunker.schritt(delta)
 	if arme.steuert():
 		arme.bewege(delta, r, sprung)
 	else:
@@ -199,6 +208,7 @@ func _physics_process(delta: float) -> void:
 	verkehr.um_mich()
 	spieler.befreien()
 	arme.takt(delta, r.length())
+	steuerung.zeige_extra(bunker.knoepfe())
 	steuerung.zeige(arme.draussen(), arme.knopf_text(), arme.kann_ziehen())
 	klang.schritt(delta, Vector2(spieler.velocity.x, spieler.velocity.z).length(), spieler.am_boden and not arme.traegt_mich())
 

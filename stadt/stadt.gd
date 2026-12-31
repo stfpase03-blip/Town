@@ -28,6 +28,7 @@ var ampeln_neu := false
 var flaechen := {}      # Vector2i -> Hauswaende und Scheiben (kern/schaden.gd)
 var _auftraege := {}    # Vector2i -> {id, netz}
 var _alles := false     # ganze Stadt geladen
+var versteckt := false  # im Bunker: nichts von der Stadt zeichnen (kern/bunker.gd)
 var _baustelle := {}    # die Zelle, die gerade angehaengt wird
 
 
@@ -123,7 +124,15 @@ func lade(pos: Vector3) -> float:
 	return float(_zellen.size()) / alle.size()
 
 
+func verstecke(ja: bool, pos: Vector3) -> void:
+	versteckt = ja
+	for z in _zellen:
+		_zellen[z].visible = not ja and _soll(z, pos, NAH)
+
+
 func schritt(pos: Vector3) -> void:
+	if versteckt:
+		return
 	if _alles:
 		for z in _zellen:
 			var k: Node3D = _zellen[z]

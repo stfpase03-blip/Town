@@ -493,7 +493,7 @@ func _suche_punkt() -> Dictionary:
 		var k := _dachstrahl(q - n * 1.3 + Vector3.UP * 12.0, q - n * 1.3 - Vector3.UP * 0.5)
 		if not k.is_empty() and k.normal.y > 0.6:
 			return {"ziel": Vector3(q.x, k.position.y + 0.3, q.z) + n * WANDWEIT, "dach": k.position + Vector3.UP * 0.05, "marke": Vector3(q.x, k.position.y + 1.0, q.z)}
-		q.y = maxf(q.y, Plan.boden(q.x, q.z) + 3.0) if not Plan.im_nassen(q.x) else maxf(q.y, 3.0)
+		q.y = maxf(q.y, Plan.boden(q.x, q.z, q.y) + 3.0) if not Plan.im_nassen(q.x) else maxf(q.y, 3.0)
 		return {"ziel": q + n * WANDWEIT - Vector3.UP * 1.0, "wand": n, "marke": q + n * 0.2}
 	return {}
 
@@ -561,7 +561,7 @@ func _ziehe(delta: float, springen: bool) -> void:
 		sp.velocity *= 0.86
 		sp.move_and_slide()
 		# dicht an etwas Festem drueckt die Physik sonst kurz in den Boden
-		sp.global_position.y = maxf(sp.global_position.y, Plan.boden(sp.global_position.x, sp.global_position.z))
+		sp.global_position.y = maxf(sp.global_position.y, Plan.boden(sp.global_position.x, sp.global_position.z, sp.global_position.y))
 		return
 	if vorher_t < 0.13:
 		welt.klang.kurz("greif", -7.0, 0.9)
@@ -752,7 +752,7 @@ func pruefe_wand(richtung: Vector3) -> void:
 			_beginne_klettern(n, Vector3.UP * clampf(sp.tempo_vor * 0.8, 3.0, 12.0))
 		elif sp.am_boden:
 			_drueber(p, d)
-	elif sp.am_boden and sp.tempo_jetzt < 7.0 and p.y > Plan.boden(p.x, p.z) + 3.0:
+	elif sp.am_boden and sp.tempo_jetzt < 7.0 and p.y > Plan.boden(p.x, p.z, p.y) + 3.0:
 		# langsam ueber die Dachkante: an der Aussenwand hinunter
 		var vorn := p + d * 0.8
 		if _strahl(vorn + Vector3.UP * 0.6, vorn - Vector3.UP * 2.5).is_empty():

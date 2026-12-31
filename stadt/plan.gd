@@ -52,6 +52,13 @@ const PROFILE := [
 ]
 const STUFIG := [Vector2i(-2, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(-1, 4), Vector2i(2, 4)]     # die anderen: ein Platz
 
+# Mein Bunker (kern/bunker.gd) unter einer Garage der Zelle (-2, 3). Ort = Mitte des Garagenbodens, Tor nach -z.
+const BUNKER := Vector3(-224.9, 0.15, 344.6)
+const BUNKER_TIEF := 17.6                      # so weit liegt der Bunkerboden unter dem Garagenboden
+const SCHACHT := Vector2(3.13, 2.55)           # halbe Breite und Tiefe des Aufzugschachts
+const HALLE := Rect2(-16.0, -36.0, 32.0, 44.0) # Bunkerhalle ab BUNKER, in x und z
+const HALLE_HOCH := 7.0
+
 # Hochbahn: ueber der oberen Strasse dieser Zellenreihe; in dieser Zelle ist der Bahnhof
 const BAHN_REIHE := 0
 const BAHNHOF := Vector2i(0, 0)
@@ -148,10 +155,29 @@ static func land(x0: float, x1: float) -> Array:
 
 
 ## Tiefster Boden an dieser Stelle (darunter geht nichts)
-static func boden(x: float, z := 0.0) -> float:
+static func boden(x: float, z := 0.0, y := 0.0) -> float:
+	if im_schacht(x, z) or y < -7.0 and im_bunker(x, z):
+		return BUNKER.y - BUNKER_TIEF - 0.4
 	if im_nassen(x):
 		return GRUND
 	return 0.0 if z <= HUEGEL_Z else hoehe(x, z) - 0.3
+
+
+static func im_schacht(x: float, z: float) -> bool:
+	return absf(x - BUNKER.x) < SCHACHT.x and absf(z - BUNKER.z) < SCHACHT.y
+
+
+static func im_bunker(x: float, z: float) -> bool:
+	return HALLE.has_point(Vector2(x - BUNKER.x, z - BUNKER.z))
+
+
+## Rechteck [x0, x1, z0, z1] ohne den Schacht: vier Stuecke, oder das Ganze, wenn er nicht darin liegt
+static func ohne_schacht(x0: float, x1: float, z0: float, z1: float) -> Array:
+	var a := Vector2(BUNKER.x, BUNKER.z) - SCHACHT
+	var b := Vector2(BUNKER.x, BUNKER.z) + SCHACHT
+	if a.x < x0 or b.x > x1 or a.y < z0 or b.y > z1:
+		return [[x0, x1, z0, z1]]
+	return [[x0, a.x, z0, z1], [b.x, x1, z0, z1], [a.x, b.x, z0, a.y], [a.x, b.x, b.y, z1]]
 
 
 ## So hoch liegen die Strassen am Huegel (ausserhalb: der gruene Hang).

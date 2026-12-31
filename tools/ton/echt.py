@@ -176,3 +176,28 @@ for i in range(3):
 for i in range(2):
     schreibe("schluck_%d" % (i + 1), mix(1.15, *[(band(lies("%s/opengameart/drink-%d.mp3" % (G, [2, 4, 5][(i + j) % 3])), 220, 3000), 0.9, 0.36 * j) for j in range(3)]), 0.6, 0.3)
     schreibe("feuerzeug_%d" % (i + 1), band(lies("%s/freesound/lighter-%d.mp3" % (G, i + 3)), 300, 1500), 0.55, 0.4)
+# Bunker: Schluessel im Schloss, Garagentor auf und zu, Aufzug (laeuft im Kreis), Aufzug haelt, Lueftung unten (im Kreis)
+def rund(x, dauer, u=0.8):
+    """Schleife ohne Naht: Ende und Anfang ueberblenden"""
+    u = int(R * u)
+    x = x[:int(R * dauer) + u]
+    k = x[:-u].copy()
+    k[:u] = k[:u] * np.sqrt(np.linspace(0, 1, u)) + x[-u:] * np.sqrt(np.linspace(1, 0, u))
+    return k
+
+
+riegel = band(rau(lies(I + "Metal_heavy_001.mp3"), 3), 220, 1500)
+klack = band(lies(G + "/rpg-audio/metalLatch.mp3"), 300, 2600)
+for i in range(2):
+    schreibe("schloss_%d" % (i + 1), mix(0.62, (band(lies("%s/opengameart/unlock-%d.mp3" % (G, 2 + i)), 350, 3600), 0.9, 0.0), (tempo(klack, 0.8), 0.7, 0.34)), 0.6, 0.3)
+rollt = lies(G + "/freesound/gate-2.mp3")
+rollt = band(np.tanh(norm(rollt) * 2.5), 230, 2200, (600, 1.2, 1.6))
+schreibe("tor_auf_1", mix(1.7, (rollt, 0.8, 0.0), (tempo(riegel, 1.2), 0.5, 1.4)), 0.7, 0.2)
+schreibe("tor_zu_1", mix(1.65, (tempo(rollt, 0.88), 0.8, 0.0), (tempo(riegel, 1.3), 0.35, 0.03)), 0.7, 0.2)
+halt = band(rau(lies(I + "Plate_heavy_002.mp3"), 4), 210, 1300, (380, 0.9, 2.0))
+schreibe("aufzug_halt_1", mix(0.8, (halt, 1.0, 0.0), (tempo(riegel, 0.8), 0.5, 0.05), (tempo(klack, 0.6), 0.25, 0.3)), 0.85, 0.5)
+werk = rau(lies(G + "/sci-fi-sounds/spaceEngineLow_001.mp3"), 6)
+brumm = band(werk, 220, 900, (330, 0.7, 2.0))
+schreibe("aufzug_1", rund(norm(brumm) + 0.25 * norm(band(tempo(np.tile(werk, 2), 1.7), 500, 1800))[:len(brumm)], 3.9), 0.6, 0.0005)
+wind = band(np.random.default_rng(9).standard_normal(int(R * 7)), 260, 520)
+schreibe("bunker_1", rund(norm(wind) + 0.5 * norm(np.tile(band(werk, 230, 420), 2))[:len(wind)], 6.0), 0.5, 0.0005)

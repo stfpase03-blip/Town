@@ -305,4 +305,6 @@ func strahl(a: Vector3, b: Vector3, maske: int) -> Dictionary:
 
 
 func ton(name: String, ort: Vector3, laut: float) -> void:
+	if welt.bunker.innen and ort.y > -2.0:
+		return               # unten hoert man die Strasse nicht
 	welt.klang.kurz(name, laut - ort.distance_to(welt.spieler.global_position) * 0.3, randf_range(0.9, 1.12))
