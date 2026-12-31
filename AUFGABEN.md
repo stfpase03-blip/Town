@@ -79,8 +79,12 @@ Fertig und im Spiel.
   - [x] Kritik zu 1 (Video 31.12.): an den Enden der Garagen fehlten Seitenwände (Blick und Weg unter die Karte), die Betonwand darüber saß 5 m zu weit hinten. Behoben; ganze Karte mit neuem `tools/durchsehen.gd` geprüft. Dazu sein Wunsch: glatte Betonwand mit Riesen-Graffiti über Hoffnungslosigkeit („KEINER HÖRT UNS“, „HOFFNUNGSLOS“, 224 m lang). Wartet auf Test. Stand davor: `8f49a58`.
   - [x] Kritik zu den Balkonen (Video 31.12.): Schüsseln schwebten, Tücher waren Platten in der Luft, man fiel durch Balkone. Behoben auf der ganzen Karte (Koloss, Armenviertel, Hochhäuser, Feuerleitern, Rathaus, Hotel, Vordächer); mit den Armen kommt man über die Brüstung hinaus. Neues Werkzeug `tools/balkone.gd`. Stand davor: `d38b2ec`.
   - [ ] 2. Reichenviertel erweitern: länger, auch noch neben der Altstadt (Nordwesten, gegenüber vom Koloss).
-  - [ ] 3. Hinter der Altstadt (Westen), über die ganze Breite samt beiden Vierteln: auf der Hälfte beim Armenviertel großes Gefängnis + Polizei + Feuerwehr, auf der Hälfte beim Reichenviertel ein Flughafen, gut gesichert zur Gefängnis-Seite.
-  - [ ] 4. Alles Land drumherum weg: die Welt wird eine Insel.
+  - ~~3. Gefängnis, Polizei, Feuerwehr, Flughafen hinter der Altstadt~~: von ihm gestrichen (31.12.). Nicht bauen.
+  - [ ] 4. Alles Land drumherum weg: die Welt wird eine Insel. Seine Wünsche (31.12.):
+    - Rundherum überall Strand, nur am Hafen nicht. Danach nur noch Meer.
+    - Strand und Übergang ins Meer passen jeweils zur Gegend dahinter (Armenviertel, Reichenviertel, Altstadt, Stadt, Wohnviertel).
+    - Ab und zu fährt draußen ein Schiff vorbei oder Ähnliches. Es darf nie so aussehen, als wäre die Karte dort zu Ende. Es soll seriös (echt) wirken.
+    - Neues bekommt gleich eigene Töne.
   - [ ] 5. Menschen bekommen Leben (können sterben), Autos explodieren bei zu viel Schaden.
   - [ ] 6. Gebäude begehbar, Viertel für Viertel, zuerst das Armenviertel.
   - [ ] 7. Neue Outfits.
