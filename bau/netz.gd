@@ -3,7 +3,7 @@ extends RefCounted
 ## und macht daraus am Ende EIN Netz mit EINEM Material.
 
 # Oberflaechen (Schichten im Textur-Stapel)
-enum { GLATT, PUTZ, ZIEGEL, BRETTER, DACH, BLECH, BETON, DIELEN, STOFF, ASPHALT, STEINE, GRAS, KIES }
+enum { GLATT, PUTZ, ZIEGEL, BRETTER, DACH, BLECH, BETON, DIELEN, STOFF, ASPHALT, STEINE, GRAS, KIES, FELS }
 # Arten
 enum { MATT, GLAS, LEUCHT, METALL, WIEGT, LAMPE, LACK, FERN, NEON, BACH, AMPEL, FENSTER, FASSADE, LADEN }
 

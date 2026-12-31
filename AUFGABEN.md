@@ -71,8 +71,11 @@ Fertig und im Spiel.
   - [x] Kritik (Bild 31.12.): griff durch Garagendächer, Fassdeckel flackerte. Greifen, Schlagen und Tragen gehen nicht mehr durch Wände, Decken und breite Zäune (`erreichbar()`, `_mit_platz()` in `greifarme.gd`), ganze Karte geprüft (`tools/greifen.gd`). Keine weitere Kritik. Stand davor: `8258a4f`.
   - [x] Kritik (Bild 31.12.): beim Fahren mit dem Aufzug war eine Wiese im Schacht (Platte vom Stadtrand unter dem Hügel). Jetzt ist auch der Stadtrand (`rand` in `spiel.gd`) im Bunker unsichtbar; dazu selten: beim Klettern im Bunker durch die Decke geschleudert (`_dachstrahl()`), beim Fahren dicht an der Wand in die Schachtwand gesetzt (`pruefe_wand()`). Aufzug sonst „perfekt“. („Perfekt“) Stand davor: `1429e07`.
   - [x] 3. Reichenviertel am Hügel im Norden: 10 Grundstücke mit Villen, Schloss, Tennisclub, Poolparty, Golfgarten, Hubschrauber; Palmen, Sportwagen, reiche Leute, eigene Töne; großer Schriftzug „TOWN“ oben. Dabei die Ferne sparsamer gemacht (halb so viele Dreiecke beim Blick vom Hügel). Wartet auf Test. Stand davor: `092b400`. Der untere Garten der Zelle (2, -4) hat für die Leute keine Verbindung zum Haus oben (nur Treppe).
-  - [ ] 4. Beide Hügel an den Seiten bis zum Meer verlängern. Weitere Gegenden danach nur noch hinter der Altstadt (Westen).
-  - [ ] 5. Leben der Menschen (= D).
+  - [x] Kritik (Bilder 31.12.): Äste flogen neben dem Baum; am Rohbau fehlten Stützen an den Treppen-Ecken, Stützen waren je Etage durchgeschnitten, Stufen schwebten. Behoben (`siedlung.gd` `_ast`, `_lauf`, `_rohbau`).
+  - [x] 4. Beide Hügel bis zum Meer (Beispielbilder gefielen ihm, nur ohne Wiesen am Fluss): 4 neue Grundstücke (2 Villen, Hotel, 2 Plattenbau-Höfe), Schlucht mit 2 hohen Brücken, Strand mit Seebrücke und Riesenrad, Schrottstrand mit Wrack. Wartet auf Test. Stand davor: `21248e3`.
+  - [ ] 5. (sein „zweiter Schritt“) Armenviertel: riesiger Blockbau wie Chorweiler oder französische Vorstädte, eine eigene Stadt in einem Block, auf der Höhe neben der Altstadt (Südwesten); dazwischen eine Grenze, z. B. eine Mauer.
+  - [ ] 6. (sein „letzter Schritt“) Reichenviertel länger, auch noch neben der Altstadt (Nordwesten).
+  - [ ] 7. Leben der Menschen (= D).
   - [ ] Danach der Rest (E, F, Läden ...), Reihenfolge sagt er dann.
 - Gemerkt für später (31.12.): in Läden und Gebäude hineingehen, Unterschlupf, andere Outfits.
 - Offen, sehr selten (etwa 1 von 6 Härtetests in der Altstadt): beim Klettern um eine Ecke springt die Figur 3–4 m weit.
@@ -106,3 +109,4 @@ Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts �
 - Aufgabe 10: Trefferklänge aus Fighting-Underground und Medieval-Underground (dort Lizenzen prüfen).
 - `ae73f7c`: Armenviertel (keine Kritik), Stand vor dem Bunker
 - `092b400`: Bunker, Aufzug und Greifen („Perfekt“), Stand vor dem Reichenviertel
+- `21248e3`: Reichenviertel (keine Kritik), Stand vor den Hügeln bis zum Meer

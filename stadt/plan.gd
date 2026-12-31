@@ -21,6 +21,13 @@ const VIERTEL := {
 	"kai": Rect2i(5, -2, 1, 5),
 	"siedlung": Rect2i(-2, 3, 5, 2),
 	"villen": Rect2i(-2, -4, 5, 2),
+	# die Huegel gehen ueber den Fluss bis ans Meer (ein "2" am Ende: gleiches Viertel, zweites Rechteck)
+	"villen2": Rect2i(4, -4, 1, 2),
+	"siedlung2": Rect2i(4, 3, 1, 2),
+	"schlucht": Rect2i(3, -4, 1, 2),
+	"schlucht2": Rect2i(3, 3, 1, 2),
+	"strand": Rect2i(5, -4, 1, 2),
+	"schrott": Rect2i(5, 3, 1, 2),
 }
 
 # Der Fluss laeuft in Z-Richtung durch diese Spalte (stadt/fluss.gd). x-Werte ab Mitte der Zelle:
@@ -36,13 +43,22 @@ const GRUND := -5.9         # Flussbett (man kann hindurchwaten)
 const MEER_SPALTE := 5
 const KAIKANTE := -16.0
 # Bruecken: Zellenreihe, deren obere Strasse ueber den Fluss geht -> Bauart (stadt/bruecke.gd)
-const BRUECKEN := {-1: "haenge", 0: "bogen", 2: "stein"}
+const BRUECKEN := {-1: "haenge", 0: "bogen", 2: "stein", -3: "weiss", 4: "alt"}     # -3 und 4: hoch ueber der Schlucht (stadt/schlucht.gd)
 
 # Der Huegel im Norden (Reichenviertel, stadt/villen.gd) liegt spiegelbildlich: gleiche Masse, z mit umgekehrtem Vorzeichen.
 # Der Huegel im Sueden (Armenviertel, stadt/siedlung.gd): je Zellenreihe steigt er um STEIGUNG, Querstrassen sind eben.
 # Die flache Stadt endet bei HUEGEL_Z, der Huegel liegt zwischen -HUEGEL_X und HUEGEL_X. Hoehe ueberall: hoehe(x, z).
 const HUEGEL_Z := 322.0
 const HUEGEL_X := 322.0
+# Im Osten schneidet der Fluss eine Schlucht hinein (stadt/schlucht.gd), am Meer faellt der Huegel als Klippe
+# zur Strandpromenade und zum Strand ab (stadt/strand.gd, schrottstrand.gd). x-Werte in der Welt:
+const SCHLUCHT_W := 322.0     # Kante oben, West
+const SCHLUCHT_O := 397.0     # Kante oben, Ost
+const KLIPPE := 571.0         # Kante oben am Meer
+const KLIPPE_FUSS := 588.0    # hier faengt die Promenade an (y = 0)
+const SAND := 604.0           # ab hier faellt der Strand ins Meer
+const SAND_ENDE := 656.0
+const HUEGEL_OST := 790.0     # so weit kommt man vor den Huegeln hinaus (Seebruecke)
 const HUEGEL_REIHE := 3
 const HUEGEL_REIHEN := 2
 const STEIGUNG := 15.0
@@ -52,14 +68,14 @@ const PROFILE := [
 	[[-50.0, 0.0], [-24.0, 0.0], [-14.0, 5.0], [8.0, 5.0], [18.0, 10.0], [34.0, 10.0], [44.0, 15.0], [50.0, 15.0]],     # drei Stufen
 	[[-50.0, 0.0], [-46.0, 0.0], [-32.0, 7.0], [34.0, 7.0], [48.0, 15.0], [50.0, 15.0]],     # ein grosser Platz
 ]
-const STUFIG := [Vector2i(-2, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(-1, 4), Vector2i(2, 4)]     # die anderen: ein Platz
+const STUFIG := [Vector2i(-2, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(-1, 4), Vector2i(2, 4), Vector2i(4, 3)]     # die anderen: ein Platz
 
 # Norden: [Meter vom unteren Rand her ab Mitte (also -z), Hoehe]
 const PROFILE_NORD := [
 	[[-50.0, 0.0], [-47.0, 0.0], [-36.0, 7.5], [34.0, 7.5], [46.0, 15.0], [50.0, 15.0]],     # ein grosser Platz
 	[[-50.0, 0.0], [-46.0, 0.0], [-38.0, 5.0], [-6.0, 5.0], [4.0, 11.0], [40.0, 11.0], [46.0, 15.0], [50.0, 15.0]],     # Garten unten, Haus oben
 ]
-const ZWEI_STUFEN := [Vector2i(-1, -4), Vector2i(2, -4), Vector2i(1, -3), Vector2i(0, -4)]
+const ZWEI_STUFEN := [Vector2i(-1, -4), Vector2i(2, -4), Vector2i(1, -3), Vector2i(0, -4), Vector2i(4, -4)]
 
 # Mein Bunker (kern/bunker.gd) unter einer Garage der Zelle (-2, 3). Ort = Mitte des Garagenbodens, Tor nach -z.
 const BUNKER := Vector3(-224.9, 0.15, 344.6)
@@ -96,9 +112,9 @@ static func strasse(k: Vector2i, r: int) -> bool:
 	var v := viertel(k)
 	if v == "":
 		v = viertel(k + Vector2i(0, -1))       # unterste Strasse der Stadt
-	if v == "fluss":
+	if v in ["fluss", "schlucht"]:
 		return BRUECKEN.has(k.y)
-	return v != "" and v != "altstadt" and v != "kai"
+	return v != "" and not v in ["altstadt", "kai", "strand", "schrott"]
 
 
 ## Kreuzungen rund um die Innenstadt haben Ampeln, die anderen Stoppschilder.
@@ -110,7 +126,7 @@ static func hat_ampel(k: Vector2i) -> bool:
 static func viertel(z: Vector2i) -> String:
 	for name in VIERTEL:
 		if (VIERTEL[name] as Rect2i).has_point(z):
-			return name
+			return name.trim_suffix("2")
 	return ""
 
 
@@ -171,6 +187,8 @@ static func boden(x: float, z := 0.0, y := 0.0) -> float:
 		return GRUND
 	if absf(z) <= HUEGEL_Z:
 		return 0.0
+	if x > SCHLUCHT_W and x < SCHLUCHT_O:
+		return hang_roh(x, z) - 1.2                   # auch unter den hohen Bruecken
 	return hoehe(x, z) - (0.3 if z > 0.0 else 2.2)      # im Norden gibt es tiefe Schwimmbecken
 
 
@@ -191,8 +209,15 @@ static func ohne_schacht(x0: float, x1: float, z0: float, z1: float) -> Array:
 	return [[x0, a.x, z0, z1], [b.x, x1, z0, z1], [a.x, b.x, z0, a.y], [a.x, b.x, b.y, z1]]
 
 
-## So hoch liegen die Strassen am Huegel (ausserhalb: der gruene Hang).
+## So hoch liegen die Strassen am Huegel (ausserhalb: der gruene Hang), auch auf den hohen Bruecken.
 static func hang(x: float, z: float) -> float:
+	if x > SCHLUCHT_W and x < SCHLUCHT_O and absf(absf(z) - HUEGEL_Z - BLOCK - STRASSE * 0.5) < STRASSE * 0.5:
+		return STEIGUNG
+	return hang_roh(x, z)
+
+
+## Das Gelaende selbst, ohne Bruecken
+static func hang_roh(x: float, z: float) -> float:
 	var ruecken := 13.0 if z > 0.0 else 34.0          # im Norden ist der Berg dahinter hoch
 	z = absf(z)
 	if z <= HUEGEL_Z:
@@ -205,11 +230,19 @@ static func hang(x: float, z: float) -> float:
 		# hinter der Siedlung: bewaldeter Ruecken, dann wieder hinunter
 		var d := (r - HUEGEL_REIHEN) * RASTER
 		h += ruecken * smoothstep(0.0, 90.0, d) - (h + ruecken) * smoothstep(170.0, 420.0, d)
-	var weg := absf(x) - HUEGEL_X
-	if weg > 0.0:
-		# am Fluss faellt er steil ab, im Westen laeuft er sanft aus
-		h *= clampf(1.0 - weg / 7.0, 0.0, 1.0) if x > 0.0 else 1.0 - smoothstep(0.0, 120.0, weg)
-	return h
+	if x < -HUEGEL_X:
+		return h * (1.0 - smoothstep(0.0, 120.0, -HUEGEL_X - x))      # im Westen laeuft er sanft aus
+	if x < 200.0:
+		return h
+	if x > SAND:
+		return -6.0 * minf((x - SAND) / (SAND_ENDE - SAND), 1.0)
+	# hinter der Stadt werden die Waende flacher
+	var b := minf(maxf(z - HUEGEL_Z - HUEGEL_REIHEN * RASTER, 0.0) * 0.3, 55.0)
+	var fw := fluss_x() + MAUER_W
+	var fo := fluss_x() + WASSER_O
+	if x < 360.0:
+		return h * clampf((fw - x) / (fw - SCHLUCHT_W - 0.5 + b), 0.0, 1.0)
+	return h * minf(clampf((x - fo) / (SCHLUCHT_O - fo + b), 0.0, 1.0), clampf((KLIPPE_FUSS - x) / (KLIPPE_FUSS - KLIPPE + b), 0.0, 1.0))
 
 
 ## Boden an dieser Stelle, mit Gehwegen und Gelaendestufen (0 in der flachen Stadt).
@@ -219,6 +252,8 @@ static func hoehe(x: float, z: float) -> float:
 	if stufe(c) < 0 or viertel(c) == "":
 		return h
 	var lx := absf(x - c.x * RASTER)
+	if c.x >= FLUSS_SPALTE and viertel(c) in ["schlucht", "strand", "schrott"]:
+		return h + (KANTE if lx > BLOCK * 0.5 and lx < BLOCK * 0.5 + GEHWEG or c.x == FLUSS_SPALTE and x > SCHLUCHT_O else 0.0)
 	var lz := z - c.y * RASTER
 	var half := BLOCK * 0.5
 	if lx > half + GEHWEG or absf(lz) > half + GEHWEG:
@@ -251,9 +286,15 @@ static func gelaende(c: Vector2i, lx: float, lz: float) -> float:
 	return h if e >= RANDSTREIFEN else lerpf(STEIGUNG * (lz / BLOCK + 0.5), h, e / RANDSTREIFEN)
 
 
+## Wer dort lebt: Schlucht und Strand gehoeren zum Huegel daneben
+static func leute(zelle: Vector2i) -> String:
+	var v := viertel(zelle)
+	return v if not v in ["schlucht", "strand", "schrott"] else "villen" if zelle.y < 0 else "siedlung"
+
+
 ## Gehoert (x, z) zur Stadt (nicht zum Rand daneben)?
 static func drin(x: float, z: float) -> bool:
-	return absf(z) <= HUEGEL_Z or absf(x) <= HUEGEL_X
+	return absf(z) <= HUEGEL_Z or x >= -HUEGEL_X and x < HUEGEL_OST
 
 ## Mitte des Grundstuecks einer Zelle
 static func mitte(z: Vector2i) -> Vector3:
@@ -271,4 +312,6 @@ static func grenze(mit_huegel := false) -> Rect2:
 		var q := Rect2(z.x * RASTER - h, z.y * RASTER - h, h * 2.0, h * 2.0)
 		r = q if erst else r.merge(q)
 		erst = false
+	if mit_huegel:
+		r = r.expand(Vector2(HUEGEL_OST, r.position.y))
 	return r

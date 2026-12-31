@@ -295,7 +295,7 @@ func _stelle(e: Dictionary, am_anfang: bool) -> bool:
 			e.bild = null
 			e.mi.visible = true
 		# oben am Huegel faehrt nur Teures, Teures sonst selten
-		var reich := Plan.viertel(kn) == "villen"
+		var reich := Plan.leute(kn) == "villen"
 		if reich != (e.art in ["sport", "luxus"]) and not (reich and e.art == "gelaende") or e.art == "luxus" and not reich:
 			_form(e, _art(reich))
 		e.seit = 0.0
@@ -304,7 +304,7 @@ func _stelle(e: Dictionary, am_anfang: bool) -> bool:
 		e.r = r
 		e.l = l
 		e.s = s
-		e.will = randf_range(8.5, 12.0) if not Plan.viertel(kn) in LANGSAM else randf_range(7.0, 9.5)
+		e.will = randf_range(8.5, 12.0) if not Plan.leute(kn) in LANGSAM else randf_range(7.0, 9.5)
 		e.v = e.will * 0.8
 		e.kurve = false
 		e.frei = false
@@ -614,7 +614,7 @@ func _fahre(e: Dictionary, dt: float) -> void:
 		e.kurve = false
 		e.frei = false
 		e.halt_t = 0.0
-		e.will = randf_range(8.5, 12.0) if not Plan.viertel(e.kn) in LANGSAM else randf_range(7.0, 9.5)
+		e.will = randf_range(8.5, 12.0) if not Plan.leute(e.kn) in LANGSAM else randf_range(7.0, 9.5)
 		e.nach = _waehle(e)
 		_setze(e, _ort(e.kn, e.r, e.l, e.s), RICHTUNG[e.r])
 		return

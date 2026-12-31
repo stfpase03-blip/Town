@@ -42,6 +42,8 @@ static func baue(n: RefCounted, zelle: Vector2i, m: Vector3, rng: RandomNumberGe
 		Vector2i(0, -4): _gipfel(n, T, loecher, rng)
 		Vector2i(1, -4): _paar(n, T, loecher, rng, ["ufo", "spanisch2"])
 		Vector2i(2, -4): _golf(n, T, loecher, rng)
+		Vector2i(4, -3): _paar(n, T, loecher, rng, ["stufen", "zwilling"])
+		Vector2i(4, -4): _hotel(n, T, loecher, rng)
 	Kram.setze(n, T)
 	_boden(n, zelle, loecher)
 	_boeschung(n, zelle, rng)
@@ -275,7 +277,7 @@ static func _grundstueck(n: RefCounted, zelle: Vector2i, seite: float, art: Stri
 	var hof := PFLASTER if not art in ["riegel", "riegel2"] else Color(0.5, 0.5, 0.5)
 	var hz := 4.0                       # Mitte des Hauses
 	var vor := hz - 5.5                 # Hauswand zur Vorfahrt
-	_einfahrt(n, zelle, seite, mx + seite * 15.0, P, hof, rng, {"kubus": "WEISS 1", "spanisch": "CASA SOL", "pavillon": "GLASHAUS", "riegel": "NOIR", "rund": "ORBIT", "kubus2": "BLOCK", "riegel2": "K 7", "ufo": "UFO", "spanisch2": "LA PALMA"}.get(art, ""))
+	_einfahrt(n, zelle, seite, mx + seite * 15.0, P, hof, rng, {"kubus": "WEISS 1", "spanisch": "CASA SOL", "pavillon": "GLASHAUS", "riegel": "NOIR", "rund": "ORBIT", "kubus2": "BLOCK", "riegel2": "K 7", "ufo": "UFO", "spanisch2": "LA PALMA", "stufen": "MEERBLICK", "zwilling": "TWIN"}.get(art, ""))
 	_belag(n, mx - 17.0, mx + 17.0, -14.0, vor + 1.4, P, hof, Netz.BETON, [], 0.05)
 	# das Haus
 	var alt := Kram.ein(n, Vector3(mx, P, hz))
@@ -289,6 +291,8 @@ static func _grundstueck(n: RefCounted, zelle: Vector2i, seite: float, art: Stri
 		"riegel2": Villa.riegel(n, rng, -seite, Color(0.32, 0.24, 0.19))
 		"rund": Villa.rundhaus(n, rng)
 		"ufo": Villa.ufo(n, rng)
+		"stufen": Villa.stufen(n, rng, seite)
+		"zwilling": Villa.zwilling(n, rng)
 	Kram.setze(n, alt)
 	# Garage hinten am Hang, Autos im Hof
 	var gx := mx + seite * -9.0
@@ -507,6 +511,37 @@ static func _gipfel(n: RefCounted, T: Transform3D, loecher: Array, rng: RandomNu
 	Luxus.skulptur(n, Vector3(2.8, O + 0.05, -31.0), rng)
 	for p in [Vector3(-3.0, U + 0.035, 21.0), Vector3(12.0, U + 0.035, 30.0), Vector3(13.0, U + 0.035, 31.0)]:
 		n.platz("sekt", p, p.x)
+
+
+# ---------------------------------------------------------------- Hotel ueber dem Meer
+
+static func _hotel(n: RefCounted, T: Transform3D, loecher: Array, rng: RandomNumberGenerator) -> void:
+	_haus_oben(n, Vector2i(4, -4), rng, "HOTEL")
+	var alt := Kram.ein(n, Vector3(0, O, -15.0))
+	Villa.hotel(n, rng)
+	Kram.setze(n, alt)
+	for i in 6:
+		var art: String = ["luxus", "sport", "gelaende"][i % 3]
+		Auto.parke(n, Vector3(-22.0 + i * 3.6 + (22.0 if i > 2 else 0.0), O + 0.05, -34.6), 0.0, art, Color.html(NOBEL[i % 5] if art != "sport" else SPORT[i]))
+	var pool := Rect2(-18.0, 23.0, 36.0, 10.0)
+	loecher.append(pool)
+	_belag(n, -26.0, 26.0, 8.0, 37.0, U, DECK, Netz.BETON, [pool])
+	Luxus.becken(n, pool, U, rng)
+	Luxus.ringe(n, pool, U, rng)
+	for i in 11:
+		Luxus.liege(n, Vector3(-17.0 + i * 3.4, U + 0.04, 20.4), 0.0, rng, i % 3 == 0)
+		if i % 2:
+			Garten._schirm(n, Vector3(-15.3 + i * 3.4, U, 19.2), 1.7, Color.html(["#2f7f9a", "#f2efe6"][i / 2 % 2]))
+	for s in [-1.0, 1.0]:
+		Luxus.bar(n, Vector3(s * 21.5, U + 0.035, 13.5), rng)
+		Luxus.lounge(n, Vector3(s * 11.0, U + 0.035, 13.0), rng)
+		for i in 4:
+			Baum.palme(n, Vector3(s * (24.0 if i < 2 else 34.0), U, 18.0 + (i % 2) * 15.0), rng.randf_range(9.0, 12.0), rng)
+		Baum.pflanze(n, Vector3(s * 38.0, U, 15.0), 8.0, rng)
+		n.platz("sekt", Vector3(s * 5.0, U + 0.035, 16.6), s)
+		n.platz("handy", Vector3(s * 8.0, U + 0.035, 35.6), 0.0)
+	Luxus.brunnen(n, Vector3(0.0, U + 0.035, 12.0), 2.2)
+	Villa.gelaender(n, Vector3(-26.0, U, 37.3), Vector3(26.0, U, 37.3))
 
 
 # ---------------------------------------------------------------- Golf und Landhaus

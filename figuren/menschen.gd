@@ -101,15 +101,15 @@ func _stelle(m: Node3D, am_anfang: bool) -> void:
 	if not _paar.is_empty():
 		var q := _paar
 		_paar = {}
-		_kleide(m, Plan.viertel(Vector2i(roundi(q.ort.x / Plan.RASTER), roundi(q.ort.z / Plan.RASTER))))
+		_kleide(m, Plan.leute(Vector2i(roundi(q.ort.x / Plan.RASTER), roundi(q.ort.z / Plan.RASTER))))
 		m.setze_gespraech(q.ort, q.blick, q.punkt)
 		return
 	for versuch in 70:
 		var zelle := z + Vector2i(randi_range(-1, 1), randi_range(-1, 1))
 		if not Plan.gibt(zelle):
 			continue
-		var arm := Plan.viertel(zelle) == "siedlung"
-		var reich := Plan.viertel(zelle) == "villen"
+		var arm := Plan.leute(zelle) == "siedlung"
+		var reich := Plan.leute(zelle) == "villen"
 		var auf_platz := randf() < (0.72 if arm or reich else 0.42)
 		var menge: Array = wege.plaetze_in(zelle) if auf_platz else wege.punkte_in(zelle)
 		if menge.is_empty():
@@ -131,13 +131,13 @@ func _stelle(m: Node3D, am_anfang: bool) -> void:
 		if versuch < 60 and (randf() < d / WEIT - 0.35 or not _einsehbar(o) and randf() < 0.9):
 			continue
 		# im Wohnviertel lieber auf dem Gehweg als hinten im Garten
-		if not auf_platz and (Plan.viertel(zelle) == "wohnrand" and randf() < 0.85 or reich and randf() < 0.6):
+		if not auf_platz and (Plan.leute(zelle) == "wohnrand" and randf() < 0.85 or reich and randf() < 0.6):
 			var c := o - Plan.mitte(zelle)
 			if maxf(absf(c.x), absf(c.z)) < Plan.BLOCK * 0.5:
 				continue
 		if liste.any(func(a): return a != m and a.position.distance_squared_to(o) < 1.4):
 			continue
-		_kleide(m, Plan.viertel(zelle))
+		_kleide(m, Plan.leute(zelle))
 		if auf_platz:
 			besetzt[i] = true
 			m.setze_platz(i)
@@ -153,7 +153,7 @@ func _stelle(m: Node3D, am_anfang: bool) -> void:
 	if m._ziel < 0:
 		var alle: Array = wege.punkte_in(z)
 		if not alle.is_empty():
-			_kleide(m, Plan.viertel(z))
+			_kleide(m, Plan.leute(z))
 			m.setze_punkt(alle.pick_random())
 
 

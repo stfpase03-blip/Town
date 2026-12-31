@@ -576,6 +576,7 @@ func bewege(delta: float, stick: Vector2, springen: bool) -> void:
 	sp.spitze = sp.position.y
 	sp.hoch = move_toward(sp.hoch, 0.0, delta * 4.0)
 	sp.figur.position.y = sp.hoch
+	var vorher := sp.global_position
 	match modus:
 		"ziehen":
 			_ziehe(delta, neu_gedrueckt)
@@ -597,6 +598,13 @@ func bewege(delta: float, stick: Vector2, springen: bool) -> void:
 				welt.klang.kurz("aufsetzen", -8.0, randf_range(0.9, 1.1))
 	sp.figur.rotation = Vector3(sp.figur.rotation.x, sp.blick, lerpf(sp.figur.rotation.z, 0.0, minf(1.0, delta * 8.0)))
 	sp.figur.rotation.x = lerpf(sp.figur.rotation.x, 0.45 if modus == "ziehen" else 0.0, minf(1.0, delta * 9.0))
+	# nie durch die Grenze der Stadt
+	var weg := sp.global_position - vorher
+	weg.y = 0.0
+	if weg.length() > 0.001:
+		var o := vorher + Vector3.UP * 0.9
+		if not _strahl(o, o + weg + weg.normalized() * 0.35, 64).is_empty():
+			sp.global_position = Vector3(vorher.x, sp.global_position.y, vorher.z)
 
 
 func _ziehe(delta: float, springen: bool) -> void:

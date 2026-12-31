@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100]]
 
 
 func _process(d: float) -> bool:
@@ -192,3 +192,19 @@ func _villen(b: int) -> void:
 		if b == 190:
 			var da: Array = V._motoren.map(func(m): return m.stream.resource_path.get_file())
 			_pruef("Sportwagen brummt anders", spiel.get_meta("sport")[0] == "motor_sport_1.ogg" and da[0] == "motor.wav", [spiel.get_meta("sport"), da])
+
+
+## Am Strand: Brandung, Moewen, am Riesenrad die Drehorgel
+func _meer(b: int) -> void:
+	var P: Node = spiel.pools
+	if b == 0:
+		_hin(Vector3(620, 1.0, -350), PI)
+		spiel.stadt.sofort(Vector3(620, 1.0, -350))
+		_still()
+		P._moewe = 0.1
+	if b == 50:
+		_pruef("Brandung und Moewen", P._toene[2][0].playing and not P._toene[3][0].playing and _hat("moewe"), gehoert)
+		_hin(Vector3(715, 1.2, -372), PI)
+		spiel.stadt.sofort(Vector3(715, 1.2, -372))
+	if b == 95:
+		_pruef("Riesenrad", P._toene[3][0].playing, "")

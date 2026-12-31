@@ -586,15 +586,10 @@ static func _schlepper(n: RefCounted, x: float, z: float) -> void:
 			n.fuer_klein().rolle(Vector3(x + s * 2.42, d - 0.45, z - 2.0 + i * 1.7), 0.36, 0.36, 0.22, EISEN, Netz.GLATT, Netz.MATT, 8, Basis(Vector3.BACK, PI * 0.5))
 
 
-## Der Fluss ausserhalb der Stadt: Boeschung, Ufermauer, eine ferne Bruecke.
+## Der Fluss ausserhalb der Stadt: Ufermauern und unterer Kai laufen weiter (ohne Koerper).
 static func draussen(n: RefCounted, z0: float, z1: float) -> void:
 	var fx := Plan.fluss_x()
-	n.platte(Vector3(fx + K, Plan.WASSER_Y - 0.4, z1), Vector3(fx + K, Plan.WASSER_Y - 0.4, z0), Vector3(fx + W, 0, z0), Vector3(fx + W, 0, z1), Color(0.38, 0.48, 0.26), Netz.GRAS)
+	for t in [[W, Plan.KAI_Y, 0.0, MAUER], [K, Plan.WASSER_Y - 0.4, Plan.KAI_Y, MAUER.darkened(0.3)]]:
+		n.platte(Vector3(fx + t[0], t[1], z1), Vector3(fx + t[0], t[1], z0), Vector3(fx + t[0], t[2], z0), Vector3(fx + t[0], t[2], z1), t[3], Netz.STEINE)
+	_flach(n, fx + W, z0, fx + K, z1, Plan.KAI_Y, PFLASTER.darkened(0.12), Netz.STEINE)
 	n.platte(Vector3(fx + O, Plan.WASSER_Y - 0.4, z0), Vector3(fx + O, Plan.WASSER_Y - 0.4, z1), Vector3(fx + O, 0, z1), Vector3(fx + O, 0, z0), MAUER, Netz.STEINE)
-	# ferne Steinbruecke als Abschluss
-	var weit := z1 - 170.0 if z1 < 0.0 else z0 + 146.0
-	n.platte(Vector3(fx - 90, 0.02, weit + 24), Vector3(fx + 70, 0.02, weit + 24), Vector3(fx + 70, 0.02, weit), Vector3(fx - 90, 0.02, weit), Color(0.4, 0.4, 0.4), Netz.ASPHALT)
-	var alt: Transform3D = n.basis
-	_setze(n, Transform3D(Basis(), Vector3(fx, 0, weit)))
-	Bruecke._stein(n)
-	_setze(n, alt)

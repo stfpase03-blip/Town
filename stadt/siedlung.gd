@@ -44,6 +44,8 @@ static func baue(n: RefCounted, zelle: Vector2i, m: Vector3, rng: RandomNumberGe
 		Vector2i(0, 4): _tuerme(n, T, rng)
 		Vector2i(1, 4): _lager(n, T, rng)
 		Vector2i(2, 4): _gipfel(n, T, rng)
+		Vector2i(4, 3): _hafenblick(n, T, rng)
+		Vector2i(4, 4): _zwinger(n, T, rng)
 	for i in 4:
 		_strassenrand(n, zelle, T, i, rng)
 	Kram.setze(n, Transform3D())
@@ -417,16 +419,32 @@ static func _strassenrand(n: RefCounted, zelle: Vector2i, T: Transform3D, i: int
 	Kram.setze(n, T)
 
 
+static func _ast(n: RefCounted, a: Vector3, b: Vector3, r0: float, r1: float, farbe: Color) -> void:
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.FORWARD).normalized()
+	n.rolle(a - y * r0, r0, r1, a.distance_to(b) + r0 * 1.5, farbe, Netz.BRETTER, Netz.MATT, 4, Basis(x, y, x.cross(y)), false)
+
+
 static func _baeume(n: RefCounted, orte: Array, rng: RandomNumberGenerator) -> void:
 	for p: Vector3 in orte:
 		if rng.randf() < 0.3:
 			# kahl und krumm
 			var h := rng.randf_range(4.0, 6.0)
-			n.rolle(p, 0.16, 0.06, h, Color(0.4, 0.36, 0.32), Netz.BRETTER, Netz.MATT, 5, Basis(Vector3.BACK, rng.randf_range(-0.15, 0.15)), false)
+			var schief := Basis(Vector3.BACK, rng.randf_range(-0.15, 0.15))
+			var holz := Color(0.4, 0.36, 0.32)
+			n.rolle(p, 0.16, 0.05, h, holz, Netz.BRETTER, Netz.MATT, 6, schief, false)
 			for i in 6:
-				var w := rng.randf() * TAU
-				var y := h * rng.randf_range(0.5, 0.95)
-				n.schlauch([p + Vector3(0, y, 0), p + Vector3(cos(w) * 0.8, y + 0.8, sin(w) * 0.8), p + Vector3(cos(w + 0.4) * 1.5, y + 1.3, sin(w + 0.4) * 1.5)], 0.04, Color(0.4, 0.36, 0.32), Netz.MATT, 4)
+				# die Aeste fangen mitten im schiefen Stamm an
+				var w := rng.randf() * TAU + i
+				var y := h * lerpf(0.45, 0.93, i / 5.0)
+				var a := p + schief * Vector3(0, y, 0)
+				var lang := lerpf(1.25, 0.6, i / 5.0)
+				var b := a + Vector3(cos(w) * 0.8, 0.75, sin(w) * 0.8) * lang
+				var c := b + Vector3(cos(w + 0.4) * 0.75, 0.55, sin(w + 0.4) * 0.75) * lang
+				var d := b + Vector3(cos(w - 0.7) * 0.5, 0.6, sin(w - 0.7) * 0.5) * lang
+				_ast(n, a, b, 0.065, 0.04, holz)
+				_ast(n, b, c, 0.04, 0.015, holz)
+				_ast(n, b, d, 0.03, 0.012, holz)
 			n.fest_duenn(p + Vector3(0, 1.2, 0), Vector3(0.3, 2.4, 0.3))
 		else:
 			Baum.pflanze(n, p, rng.randf_range(6.0, 9.0), rng)
@@ -811,6 +829,20 @@ static func _schrottplatz(n: RefCounted, T: Transform3D, rng: RandomNumberGenera
 	_baeume(n, [Vector3(20, P1, 31), Vector3(28, P1, 32), Vector3(36, P1, 30)], rng)
 
 
+## Betontreppe im Rohbau von (a, y) nach (b, y + 3.2): Laufplatte, darauf die Stufen, oben und unten in den Decken
+static func _lauf(n: RefCounted, y: float, a: float, b: float, z: float) -> void:
+	var zahl := 16
+	var d := (b - a) / zahl
+	for i in zahl:
+		var x0 := a + i * d
+		_k(n, minf(x0, x0 + d), maxf(x0, x0 + d), y + i * 0.2 - 0.2, y + (i + 1) * 0.2, z, z + 2.0, BETON.darkened(0.07 + 0.05 * (i % 2)), Netz.BETON)
+	var lang := Vector2(b - a, 3.2)
+	var kipp := atan2(lang.y, lang.x) if b > a else atan2(-lang.y, -lang.x)
+	n.kiste(Vector3((a + b) * 0.5, y + 1.37, z + 1.0), Vector3(lang.length() - 0.1, 0.26, 1.94), BETON.darkened(0.14), Netz.BETON, Netz.MATT, 0.0, 0.0, false, Basis(Vector3.BACK, kipp))
+	n.fest_dach([Vector3(a, y + 0.1, z), Vector3(a, y + 0.1, z + 2.0), Vector3(b, y + 3.2, z), Vector3(b, y + 3.2, z + 2.0),
+		Vector3(a, y - 0.25, z), Vector3(a, y - 0.25, z + 2.0), Vector3(b, y + 2.85, z), Vector3(b, y + 2.85, z + 2.0)])
+
+
 ## Neun Stockwerke unten, dahinter ein nie fertiger Rohbau, in dem Leute hausen
 static func _rohbau(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) -> void:
 	_haus(n, T, -42, 42, -45, -33, S0, 9, rng, 2, [0, 2], 0.9, "HAUS 7")
@@ -838,18 +870,15 @@ static func _rohbau(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) -
 				if e == stock - 1 and i > 4:
 					continue
 				for z in [z0 + 0.4, z1 - 0.4]:
-					_k(n, x - 0.25, x + 0.25, y, y + 3.0, z - 0.25, z + 0.25, BETON, Netz.BETON)
-					n.fest_kiste(Vector3(x, y + 1.5, z), Vector3(0.5, 3.0, 0.5))
-			# Treppenlauf
-			var hin := e % 2 == 0
-			for i in 16:
-				var tx := 6.2 + i * 0.5 if hin else 14.2 - i * 0.5
-				_k(n, tx - 0.02, tx + 0.52 if hin else tx + 0.02, y + i * 0.2 - 0.12, y + (i + 1) * 0.2, 0.0 if hin else 2.2, 2.0 if hin else 4.2, BETON.darkened(0.1), Netz.BETON) if hin else _k(n, tx - 0.5, tx + 0.02, y + i * 0.2 - 0.12, y + (i + 1) * 0.2, 2.2, 4.2, BETON.darkened(0.1), Netz.BETON)
-			var a := 6.2 if hin else 14.2
-			var b := 14.2 if hin else 6.2
-			var q0 := 0.0 if hin else 2.2
-			n.fest_dach([Vector3(a, y + 0.1, q0), Vector3(a, y + 0.1, q0 + 2.0), Vector3(b, y + 3.2, q0), Vector3(b, y + 3.2, q0 + 2.0),
-				Vector3(a, y - 0.1, q0), Vector3(a, y - 0.1, q0 + 2.0), Vector3(b, y + 2.95, q0), Vector3(b, y + 2.95, q0 + 2.0)])
+					# bis in die Decke hinein; im Treppenloch ist keine Decke, dort bis zur naechsten Stuetze
+					_k(n, x - 0.25, x + 0.25, y - 0.1, y + 3.1, z - 0.25, z + 0.25, BETON, Netz.BETON)
+					n.fest_kiste(Vector3(x, y + 1.5, z), Vector3(0.5, 3.2, 0.5))
+			_lauf(n, y, 6.0 if e % 2 == 0 else 14.5, 14.5 if e % 2 == 0 else 6.0, 0.0 if e % 2 == 0 else 2.2)
+			# Stuetzen an allen vier Ecken des Treppenlochs
+			for x in [5.7, 14.8]:
+				for z in [-2.3, z1 - 0.4]:
+					_k(n, x - 0.22, x + 0.22, y - 0.1, y + 3.1, z - 0.22, z + 0.22, BETON.darkened(0.04), Netz.BETON)
+					n.fest_kiste(Vector3(x, y + 1.5, z), Vector3(0.44, 3.2, 0.44))
 			# einzelne Waende, voll geschmiert
 			for i in 6:
 				if rng.randf() < 0.42:
@@ -1016,3 +1045,90 @@ static func _gipfel(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) -
 	Kram.streu(n, Vector3(30, S0 + 0.05, -36), 12.0, 24, rng)
 	Kram.streu(n, Vector3(0, S1 + 0.02, 5), 38.0, 30, rng, 2.4)
 	_baeume(n, [Vector3(39, S1, -2), Vector3(-10, S2, 21), Vector3(38, S2, 26), Vector3(-38, S2, 21), Vector3(24, S1, 6.5), Vector3(-20, S0, -27)], rng)
+
+
+# ---------------------------------------------------------------- jenseits des Flusses, ueber dem Meer
+
+## Unten langer Riegel und Turm, in der Mitte ein Markt aus Containern, oben ein stiller Block
+static func _hafenblick(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) -> void:
+	_haus(n, T, -42, 9, -45, -33, S0, 10, rng, 2, [0, 2], 0.9, "HAFEN 1")
+	_haus(n, T, 20, 41, -45, -33, S0, 15, rng, 2, [0, 2], 0.9, "HAFEN 3")
+	_wandbild(n, T, 41.0, -45, -33, 14.0, 44.0, false)
+	_belag(n, -43.5, 43.5, -32.8, -24.5, S0)
+	Kram.treppe(n, -36.0, -24, S0, -14, S1)
+	Kram.treppe(n, 14.5, -24, S0, -14, S1)
+	Kram.treppe(n, 36.0, 8, S1, 18, S2)
+	Kram.auto(n, Vector3(-28, S0, -28.4), 1.5, "lieferwagen", Color(0.4, 0.42, 0.4))
+	Kram.auto(n, Vector3(4, S0, -28.4), 1.6, "limousine", Color(0.1, 0.09, 0.09), false)
+	Kram.auto(n, Vector3(28, S0, -28.2), 1.55, "kombi", Color(0.4, 0.22, 0.18))
+	# Markt: Container mit Klappe, Waren davor
+	var worte := ["HANDY", "DÖNER", "KIOSK", "REIFEN", "WETTEN"]
+	for i in 5:
+		var alt := Kram.ein(n, Vector3(-32.0 + i * 13.5, S1, 3.0), PI)
+		var f := Color.html(["#3f6a7c", "#9a4a2e", "#7a7f4a", "#5b4a6a", "#a8702e"][i])
+		_k(n, -3.0, 3.0, 0.0, 2.6, -1.25, 1.25, f, Netz.BLECH)
+		n.fest_kiste(Vector3(0, 1.3, 0), Vector3(6.0, 2.6, 2.5))
+		_k(n, -2.4, 1.0, 1.0, 2.2, 1.25, 1.3, Color(0.1, 0.1, 0.11))
+		_k(n, -2.5, 1.1, 0.9, 1.0, 1.25, 1.75, Color(0.45, 0.35, 0.25), Netz.BRETTER)
+		n.kiste(Vector3(-0.7, 2.45, 1.95), Vector3(3.6, 0.05, 1.5), f.darkened(0.2), Netz.BLECH, Netz.MATT, 0.0, 0.0, false, Basis(Vector3.RIGHT, 0.2))
+		n.fest_huelle(Vector3(-0.7, 2.45, 1.95), Vector3(3.6, 0.4, 1.5))
+		_k(n, 1.5, 2.6, 0.0, 2.1, 1.25, 1.31, f.darkened(0.35), Netz.BLECH)
+		Schrift.schreibe(n, Vector3(0, 2.72, 1.2), worte[i], 0.62, Color(1.0, 0.85, 0.5) if i % 2 else Color(1.0, 0.45, 0.4), Netz.LEUCHT, 0.06)
+		Kram.tag(n, 1.4, 0.3, 0.8, Color.html(Kram.GRELL[i]), rng)
+		n.platz("kunde", Vector3(-1.4, 0, 2.4), PI)
+		n.platz("rauchen", Vector3(2.0, 0, 1.75), 0.0)
+		n.ding("kiste", Vector3(-2.6, 0.35, 2.6), rng.randf())
+		if i == 3:
+			for k in 4:
+				Kram.reifen(n, Vector3(2.6 + (k % 2) * 0.9, 0, 3.0 + (k / 2) * 0.9), 1 + k)
+		Kram.setze(n, alt)
+	Kram.feuertonne(n, Vector3(-18, S1, -7))
+	Kram.sofa(n.fuer_mittel(), Vector3(-18, S1, -10.4), 0.0, rng)
+	Kram.waesche(n, Vector3(10, S1, -9), 0.0, 10.0, rng)
+	Kram.sperrmuell(n, Vector3(30, S1, -10), 0.2, rng)
+	Kram.streu(n, Vector3(0, S1 + 0.02, -3), 40.0, 60, rng, 9.0)
+	n.platz("gebeugt", Vector3(-6, S1, -6), 0.8)
+	n.platz("hocken", Vector3(24, S1, -5), 2.0)
+	_haus(n, T, -40, 28, 21, 33, S2, 7, rng, 2, [0], 0.8, "HAFEN 5")
+	_baeume(n, [Vector3(34, S2, 25), Vector3(40, S2, 31), Vector3(-41, S1, -9), Vector3(41, S1, -4), Vector3(4, S1, -11)], rng)
+
+
+## Drei riesige Bloecke um einen engen Hof: hier kommt kaum Sonne hin
+static func _zwinger(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) -> void:
+	_haus(n, T, -42, 42, 21, 33, P1, 14, rng, 2, [2, 0], 0.9, "HAUS 60")
+	_haus(n, T, -42, -30, -30, 12, P1, 11, rng, 1, [1, 3], 0.9, "HAUS 61")
+	_haus(n, T, 30, 42, -30, 12, P1, 9, rng, 3, [3, 1], 0.9, "HAUS 62")
+	Kram.treppe(n, 0.0, -46, S0, -32, P1)
+	_belag(n, -28.0, 28.0, 8.0, 19.5, P1)
+	_belag(n, -2.4, 2.4, -31.8, 8.0, P1, Color(0.55, 0.54, 0.5), Netz.BETON)
+	_belag(n, 6.0, 24.0, -24.0, -4.0, P1, Color(0.4, 0.42, 0.4))
+	# Korbplatz
+	for s in [-1.0, 1.0]:
+		var z: float = -14.0 + s * 9.4
+		_k(n, 14.92, 15.08, P1, P1 + 3.6, z - 0.08, z + 0.08, Kram.ROST)
+		_k(n, 14.1, 15.9, P1 + 2.9, P1 + 4.0, z - s * 0.5 - 0.04, z - s * 0.5 + 0.04, Color(0.72, 0.7, 0.64), Netz.BRETTER)
+		n.fest_duenn(Vector3(15.0, P1 + 2.0, z), Vector3(0.2, 4.0, 0.2))
+		var ring := []
+		for i in 11:
+			ring.append(Vector3(15.0 + cos(TAU * i / 10.0) * 0.24, P1 + 3.05, z - s * 0.82 + sin(TAU * i / 10.0) * 0.24))
+		n.fuer_mittel().schlauch(ring, 0.02, Color(0.8, 0.3, 0.15), Netz.MATT, 4)
+	_belag(n, 6.0, 24.0, -14.05, -13.95, P1, Color(0.75, 0.74, 0.68), Netz.GLATT, 0.05)
+	n.ding("ball", Vector3(17, P1 + 0.18, -11), 0.4)
+	Kram.feuertonne(n, Vector3(-14, P1, -10))
+	Kram.sofa(n.fuer_mittel(), Vector3(-14, P1, -6.6), PI, rng)
+	Kram.sofa(n.fuer_mittel(), Vector3(-17.6, P1, -10.0), 1.5, rng)
+	Kram.waesche(n, Vector3(-24, P1, -24), 0.2, 9.0, rng)
+	Kram.stange(n, Vector3(-9, P1, -22), 0.4)
+	Kram.sperrmuell(n, Vector3(-22, P1, 3), 0.4, rng)
+	Kram.sperrmuell(n, Vector3(24, P1, 3), -0.4, rng)
+	Kram.auto(n, Vector3(-20, P1, 13), 1.5, "limousine", Color(0.1, 0.09, 0.09), false)
+	Kram.auto(n, Vector3(-6, P1, 13.4), 1.6, "gelaende", Color(0.14, 0.14, 0.16))
+	Kram.auto(n, Vector3(10, P1, 13), 1.5, "kombi", Color(0.45, 0.42, 0.34))
+	for i in 3:
+		n.ding("container", Vector3(19.6 + i * 2.8, P1 + 0.74, 9.6), PI * 0.5, [Color(0.25, 0.4, 0.3), Color(0.35, 0.35, 0.36), Color(0.5, 0.42, 0.15)][i])
+	n.platz("gebeugt", Vector3(-4.6, P1, -15), 0.6)
+	n.platz("hocken", Vector3(4.5, P1, -8), 1.2)
+	n.platz("hocken", Vector3(4.4, P1, -10.4), 1.9)
+	n.platz("liegen", Vector3(-26, P1, 5.6), 0.9)
+	Kram.streu(n, Vector3(0, P1 + 0.02, -8), 28.0, 60, rng, 20.0)
+	_baeume(n, [Vector3(-10, P1, -28), Vector3(12, P1, -29), Vector3(-24, P1, -15), Vector3(26, P1, -28), Vector3(-4.8, P1, 3)], rng)

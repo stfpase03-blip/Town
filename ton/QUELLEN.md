@@ -4,8 +4,8 @@ Alles ist frei nutzbar (CC0 oder gemeinfrei).
 | Töne | Quelle |
 |---|---|
 | `sprung`, `landung`, `hieb`, `pranke`, `koerper`, `beule`, `crash`, `blech_*`, `plastik`, `holz_krach`, `boden_krach`, `wand_krach`, `glas_sprung`, `glas_bruch`, `feuer`, `bellen`, `ruelps`, `schluck`, `feuerzeug`, `schloss`, `tor_auf`, `tor_zu`, `aufzug`, `aufzug_halt` | npm-Paket `game-sound-effects` 0.2.6 (Kenney, OpenGameArt, Freesound; CC0), gemischt mit `tools/ton/echt.py` |
-| `brunnen`, `vogel` | npm-Paket `game-sound-effects` 0.2.6, dort von OpenGameArt (CC0) |
-| `musik` (Poolparty) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
+| `brunnen`, `vogel`, `brandung`, `moewe` | npm-Paket `game-sound-effects` 0.2.6, dort von OpenGameArt (CC0) |
+| `musik` (Poolparty), `riesenrad` (Drehorgel, eigene Melodie) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
 | `motor_sport` | aus `motor.wav` (Wikimedia „Rover-v8-rr79“, gemeinfrei) |
 | `wusch`, Luft in `sprung`, Rauschen in `bunker` (dazu Kenney-Triebwerk, CC0) | selbst gerechnet (`tools/ton/echt.py`) |
 | `stimme_m1` bis `m4` | Medieval Underground, dort von OpenGameArt: „Male grunt/yelling sounds“, „Grunts – male death and pain“ (CC0) |

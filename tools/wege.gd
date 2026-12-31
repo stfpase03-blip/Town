@@ -70,7 +70,7 @@ static func _mitte(i: int) -> float:
 func _v_strasse(x: float, z: float) -> Variant:
 	var i := roundi(x / Plan.RASTER + 0.5)
 	if absf(z) > Plan.HUEGEL_Z - 1.0:
-		return i if Plan.drin(_mitte(i), z) else null
+		return i if Plan.viertel(Vector2i(i, clampi(roundi(z / Plan.RASTER), -4, 4))) != "" else null
 	# links von Spalte i: nicht in der Altstadt selbst
 	return i if Plan.gibt(Vector2i(i, 0)) and Plan.viertel(Vector2i(i, 0)) != "altstadt" else null
 
@@ -81,7 +81,8 @@ func _h_strasse(z: float) -> Variant:
 
 func _hat_h(spalte: int, j: int) -> bool:
 	if j > Plan.HUEGEL_REIHE or j < -2:
-		return absf(spalte * Plan.RASTER) < Plan.HUEGEL_X
+		var v := Plan.viertel(Vector2i(spalte, clampi(j, -4, 4)))
+		return v in ["siedlung", "villen"] or v == "schlucht" and Plan.BRUECKEN.has(j)
 	var v := Plan.viertel(Vector2i(spalte, clampi(j, -2, 2)))
 	if v == "fluss":
 		return Plan.BRUECKEN.has(j)
@@ -128,6 +129,8 @@ func _raster() -> void:
 				continue
 			var am := Plan.hoehe(x, z)
 			var h := _strahl(Vector3(x, am + oben, z), Vector3(x, am - 4.4, z))
+			if not h.is_empty() and am < 0.0 and h.position.y < Plan.WASSER_Y + 0.5:
+				continue             # Strand unter Wasser
 			if h.is_empty() or h.normal.y < 0.85 or _strasse(x, z) and h.position.y < am + 6.0:
 				continue
 			if (h.collider as CollisionObject3D).collision_layer & (8 | 16):
@@ -175,7 +178,7 @@ func _gerade(a: Vector3, b: Vector3, zebra: bool) -> bool:
 	var frage := PhysicsShapeQueryParameters3D.new()
 	frage.shape = form
 	frage.collision_mask = FEST
-	frage.transform = Transform3D(Basis(), a + Vector3.UP * 1.12)
+	frage.transform = Transform3D(Basis(), a + Vector3.UP * (1.12 if absf(a.y - b.y) > 0.05 else 1.0))      # auf Ebenem auch niedrige Stuehle sehen
 	frage.motion = b - a
 	return raum.cast_motion(frage)[0] >= 1.0
 

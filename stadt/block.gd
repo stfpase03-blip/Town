@@ -14,6 +14,9 @@ const Hafen := preload("res://stadt/hafen.gd")
 const Kai := preload("res://stadt/kai.gd")
 const Siedlung := preload("res://stadt/siedlung.gd")
 const Villen := preload("res://stadt/villen.gd")
+const Schlucht := preload("res://stadt/schlucht.gd")
+const Strand := preload("res://stadt/strand.gd")
+const Schrottstrand := preload("res://stadt/schrottstrand.gd")
 
 const ASPHALT := Color(0.34, 0.35, 0.37)
 const GASSE := Color(0.29, 0.28, 0.28)
@@ -42,8 +45,18 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 		Altstadt.baue(n, z, m, rng)
 		return
 
+	# am Huegel: Schlucht und Meer
+	if Plan.viertel(z) in ["schlucht", "strand", "schrott"]:
+		_huegel_rand(n, z, m, links, oben, unten_offen)
+		match Plan.viertel(z):
+			"schlucht": Schlucht.baue(n, z, m, rng)
+			"strand": Strand.baue(n, z, m, rng)
+			"schrott": Schrottstrand.baue(n, z, m, rng)
+		return
+
 	# Kai: nur die Strasse im Westen, der Rest ist Ufer und Meer
 	if Plan.viertel(z) == "kai":
+		unten_offen = Plan.viertel(z + Vector2i(0, 1)) != "kai"
 		_kreuzung(n, links, oben)
 		_strasse(n, links, m.z - h, true, false, false)
 		if unten_offen:
@@ -136,6 +149,41 @@ static func _huegel(n: RefCounted, z: Vector2i, m: Vector3, links: float, oben: 
 		streifen.append([links, links + g, Plan.KANTE])
 	if rechts_offen:
 		streifen += [[m.x + h, m.x + h + s, 0.0], [m.x + h + s - g, m.x + h + s, Plan.KANTE]]
+	for t in streifen:
+		Siedlung.schraeg(n, t[0], t[1], m.z - h, m.z + h, y0 + t[2], y1 + t[2])
+
+
+## Spalten am Huegel ohne Grundstueck: nur die steigende Strasse links mit ihren Kreuzungen, dazu die hohe Bruecke.
+static func _huegel_rand(n: RefCounted, z: Vector2i, m: Vector3, links: float, oben: float, unten_offen: bool) -> void:
+	var h := Plan.BLOCK * 0.5
+	var s := Plan.STRASSE
+	var g := Plan.GEHWEG
+	var schlucht := Plan.viertel(z) == "schlucht"
+	var y := Plan.STEIGUNG * Plan.stufe(z)
+	var y0 := y + Plan.STEIGUNG if z.y < 0 else y
+	var y1 := y if z.y < 0 else y + Plan.STEIGUNG
+	for r: Array in [[y0, oben, z.y], [y1, m.z + h, z.y + 1]]:
+		if r[1] != oben and (z.y < 0 or not unten_offen):
+			continue
+		if r[0] == 0.0 and not schlucht:
+			continue             # diese Kreuzung gehoert zum Kai
+		n.basis = Transform3D(Basis(), Vector3(0, r[0], 0))
+		_kreuzung(n, links, r[1])
+		if r[0] > 0.0:
+			n.fest_kiste(Vector3(links + s * 0.5, -1.0, r[1] + s * 0.5), Vector3(s, 2.0, s))
+		if schlucht and Plan.BRUECKEN.has(r[2]):
+			_strasse(n, m.x - h, r[1], false, true, true)
+	var steil := (y1 - y0) / Plan.BLOCK
+	n.basis = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, steil, 1)), Vector3(0, y0 - steil * (m.z - h), 0))
+	var zahl: int = n.kisten.size()
+	_strasse(n, links, m.z - h, true, false, false)
+	var streifen := [[links, m.x - h, 0.0], [m.x - h - g, m.x - h, Plan.KANTE]]
+	_gehweg(n, m.x - h - g, m.z - h, m.x - h, m.z + h, [true, false, false, false])
+	if schlucht:
+		_gehweg(n, m.x + h, m.z - h, m.x + h + g, m.z + h, [false, true, false, false])
+		streifen.append([m.x + h, m.x + h + g, Plan.KANTE])
+	n.kisten.resize(zahl)
+	n.basis = Transform3D()
 	for t in streifen:
 		Siedlung.schraeg(n, t[0], t[1], m.z - h, m.z + h, y0 + t[2], y1 + t[2])
 

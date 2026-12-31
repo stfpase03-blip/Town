@@ -248,6 +248,47 @@ def party():
 
 
 schreibe("musik_1", party(), 0.75, 0.0005)
+
+# Strand: Brandung und Riesenrad laufen im Kreis, dazu Moewen
+w = [norm(band(lies("%s/opengameart/ocean_wave-%d.mp3" % (G, i)), 260, 3400)) for i in (1, 2, 3, 4)]
+lang = int(R * 16.8)
+see = np.zeros(lang)
+for i, ab in enumerate([0.0, 3.4, 7.1, 10.6, 13.4]):
+    t = w[i % 4][:lang - int(R * ab)]
+    h = np.minimum(1, np.minimum(np.arange(len(t)), np.arange(len(t))[::-1]) / (R * 0.8))
+    see[int(R * ab):int(R * ab) + len(t)] += t * h
+schreibe("brandung_1", rund(np.tanh(norm(see) * 2.0), 15.0, 1.6), 0.55, 0.0005)
+for i in range(3):
+    m = band(tempo(lies("%s/opengameart/seagull-%d.mp3" % (G, [1, 3, 5][i])), 0.9), 400, 2600)
+    schreibe("moewe_%d" % (i + 1), m[:int(R * 2.4)], 0.4, 0.3)
+
+
+def orgel():
+    """Drehorgel am Riesenrad: eigene kleine Melodie im Walzertakt (kein fremdes Lied), acht Takte"""
+    s = 60 / 150
+    n = int(R * s * 24)
+    x = np.zeros(n)
+
+    def pfeife(t0, hz, dauer, st):
+        t = np.arange(int(R * dauer)) / R
+        beben = 0.6 * np.sin(2 * np.pi * 5.5 * t)
+        ton = sum(a * np.sin(2 * np.pi * hz * k * t + beben) for k, a in [(1, 1.0), (2, 0.45), (3, 0.2), (4, 0.1)])
+        h = np.minimum(1, np.minimum(t / 0.02, (dauer - t) / 0.05))
+        np.add.at(x, (int(R * t0) + np.arange(len(t))) % n, ton * h * st)
+    hz = lambda k: 220.0 * 2 ** (k / 12)
+    lied = [(0, 7, 2), (2, 9, 1), (3, 12, 2), (5, 7, 1), (6, 5, 1), (7, 9, 1), (8, 12, 1), (9, 11, 3), (12, 7, 2), (14, 11, 1), (15, 14, 2), (17, 11, 1),
+            (18, 12, 1), (19, 9, 1), (20, 7, 1), (21, 3, 3)]
+    for ab, k, l in lied:
+        pfeife(ab * s, hz(k + 3), l * s * 0.92, 0.5)
+    for takt, g in enumerate([3, 3, 8, 10, 10, 10, 3, 3]):
+        pfeife(takt * 3 * s, hz(g), s * 0.6, 0.4)
+        for b in (1, 2):
+            for k in (4, 7):
+                pfeife((takt * 3 + b) * s, hz(g + k), s * 0.35, 0.2)
+    return band(x, 0, 2200)
+
+
+schreibe("riesenrad_1", orgel(), 0.55, 0.0005)
 v8 = lies(os.path.join(ZIEL, "motor.wav"))
 v8 = np.tile(v8, 4)
 schreibe("motor_sport_1", rund(band(np.tanh(norm(tempo(v8, 1.12)) * 5), 220, 2600, (700, 1.0, 2.2)), min(3.0, len(v8) / 1.12 / R - 0.6), 0.4), 0.7, 0.0005)

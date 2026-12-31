@@ -3,6 +3,7 @@ extends Node3D
 ## Orte stehen in stadt/wege.res (tools/wege.gd). Alles Wasser ist EIN MultiMesh.
 
 const Plan := preload("res://stadt/plan.gd")
+const Strand := preload("res://stadt/strand.gd")
 
 var welt: Node3D
 var _pools := PackedVector3Array()       # Mitte, halbe Groesse ...
@@ -12,6 +13,7 @@ var _strahl: CPUParticles3D
 var _toene: Array = []                   # [Abspieler, Orte, Lautstaerke nah, Reichweite]
 var _such := 0.0
 var _vogel := 6.0
+var _moewe := 4.0
 var _im_becken := false
 var _t := 0.0
 
@@ -72,7 +74,11 @@ func _ready() -> void:
 	var orte := PackedVector3Array()
 	for i in range(0, _brunnen.size(), 2):
 		orte.append(_brunnen[i])
-	for t in [["brunnen_1", orte, -13.0, 26.0], ["musik_1", _musik, -11.0, 70.0]]:
+	var ufer := PackedVector3Array()
+	for z in range(320, 581, 13):
+		ufer.append(Vector3(640, Plan.WASSER_Y, z))
+		ufer.append(Vector3(640, Plan.WASSER_Y, -z))
+	for t in [["brunnen_1", orte, -13.0, 26.0], ["musik_1", _musik, -11.0, 70.0], ["brandung_1", ufer, -13.0, 85.0], ["riesenrad_1", PackedVector3Array([Vector3(Strand.RAD.x, 2.0, Strand.RAD.z)]), -15.0, 65.0]]:
 		var s: AudioStreamOggVorbis = load("res://ton/%s.ogg" % t[0])
 		s.loop = true
 		var a := AudioStreamPlayer.new()
@@ -92,11 +98,16 @@ func _physics_process(delta: float) -> void:
 	if _such <= 0.0:
 		_such = 0.12
 		_hoere(p, innen)
+	if p.x > 500.0 and not innen:
+		_moewe -= delta
+		if _moewe < 0.0:
+			_moewe = randf_range(7.0, 20.0)
+			welt.klang.kurz("moewe", randf_range(-27.0, -20.0), randf_range(0.92, 1.06))
 	if p.z > -Plan.HUEGEL_Z or innen:
 		_im_becken = false
 		return
 	_vogel -= delta
-	if _vogel < 0.0:
+	if _vogel < 0.0 and p.x < 560.0:
 		_vogel = randf_range(5.0, 16.0)
 		welt.klang.kurz("vogel", randf_range(-27.0, -21.0), randf_range(0.9, 1.06))
 	_t -= delta

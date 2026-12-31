@@ -3,6 +3,7 @@ extends RefCounted
 ## +z = Aussicht (zur Stadt, Pool), -z = Vorfahrt mit der Haustuer.
 
 const Netz := preload("res://bau/netz.gd")
+const Schrift := preload("res://bau/schrift.gd")
 const Kram := preload("res://stadt/siedlung_kram.gd")
 const Wohnblock := preload("res://stadt/wohnblock.gd")
 const Garten := preload("res://stadt/wohngarten.gd")
@@ -612,3 +613,77 @@ static func garage(n: RefCounted, zahl: int, farbe: Color, torfarbe: Color, rng:
 		for y in 4:
 			_k(n.fuer_klein(), x - 1.44, x + 1.44, 0.1 + y * 0.61, 0.62 + y * 0.61, -3.31, -3.26, torfarbe.lightened(0.08))
 	band(n, x0 + 0.3, -x0 - 0.3, 3.07, -3.8)
+
+
+# ---------------------------------------------------------------- am Meer
+
+## Drei Geschosse, jedes ein Stueck zurueckgesetzt, mit grossen Terrassen
+static func stufen(n: RefCounted, rng: RandomNumberGenerator, s := 1.0) -> void:
+	var sand := Color(0.88, 0.8, 0.68)
+	for e in 3:
+		var a := -13.0 + (e * 4.0 if s > 0.0 else 0.0)
+		var b := 13.0 - (0.0 if s > 0.0 else e * 4.0)
+		var y := e * 3.5
+		geschoss(n, a, b, -5.5, 8.0 - e * 3.6, y, 3.2, WEISS if e % 2 == 0 else sand, [[[0.03, 0.97]], [[0.15, 0.85]], [[0.1, 0.3], [0.65, 0.9]], [[0.15, 0.85]]], rng)
+		dach(n, a, b, -5.5, 8.0 - e * 3.6, y + 3.2, WEISS, [0.7, 0.4, 0.3, 0.4], 0.3)
+		if e < 2:
+			gelaender(n, Vector3(a - 0.2, y + 3.5, 8.5 - e * 3.6), Vector3(b + 0.2, y + 3.5, 8.5 - e * 3.6))
+			for i in 4:
+				Garten._kuebel(n, Vector3(lerpf(a + 5.0, b - 5.0, i / 3.0), y + 3.5, 7.5 - e * 3.6), 0.4, rng)
+	lamellen(n, -9.0, -4.0, 0.0, 3.2, -5.6)
+	tuer(n, 0.0, -5.5)
+
+
+## Zwei dunkle Holzkuben, oben durch eine glaeserne Bruecke verbunden
+static func zwilling(n: RefCounted, rng: RandomNumberGenerator) -> void:
+	for s in [-1.0, 1.0]:
+		var a := minf(s * 4.0, s * 14.0)
+		var b := maxf(s * 4.0, s * 14.0)
+		geschoss(n, a, b, -5.5, 7.0, 0.0, 3.4, DUNKEL if s < 0.0 else HOLZ, [[[0.05, 0.95]], [[0.3, 0.8]], [[0.2, 0.45]], [[0.3, 0.8]]], rng, Netz.BRETTER)
+		dach(n, a, b, -5.5, 7.0, 3.4, WEISS, [0.5, 0.3, 0.3, 0.3], 0.3)
+		geschoss(n, a, b, -5.5, 5.0, 3.7, 3.2, HOLZ if s < 0.0 else DUNKEL, [[[0.05, 0.95]], [[0.2, 0.9]], [[0.15, 0.85]], [[0.2, 0.9]]], rng, Netz.BRETTER)
+		dach(n, a, b, -5.5, 5.0, 6.9, WEISS, [2.4, 0.4, 0.4, 0.4], 0.3)
+		gelaender(n, Vector3(a, 3.7, 7.3), Vector3(b, 3.7, 7.3))
+	geschoss(n, -4.0, 4.0, -2.5, 1.5, 3.7, 2.8, WEISS, [[[0.0, 1.0]], [], [[0.0, 1.0]], []], rng)
+	dach(n, -4.0, 4.0, -2.5, 1.5, 6.5, WEISS, [0.2, 0.0, 0.2, 0.0], 0.25)
+	n.platte(Vector3(-4, 3.68, -2.5), Vector3(4, 3.68, -2.5), Vector3(4, 3.68, 1.5), Vector3(-4, 3.68, 1.5), WEISS)
+	geschoss(n, -4.0, 4.0, -4.6, -3.6, 0.0, 3.4, STEIN, [[], [], [], []], rng, Netz.STEINE)
+	tuer(n, 0.0, -4.6)
+
+
+## Weisses Hotel, acht Stockwerke, jeder Balkon mit Glas davor, Schrift auf dem Dach
+static func hotel(n: RefCounted, rng: RandomNumberGenerator) -> void:
+	var x0 := -23.0
+	var x1 := 23.0
+	geschoss(n, x0 - 1.0, x1 + 1.0, -8.0, 6.5, 0.0, 4.6, STEIN, [[[0.02, 0.98]], [[0.1, 0.9]], [[0.05, 0.4], [0.6, 0.95]], [[0.1, 0.9]]], rng, Netz.STEINE)
+	dach(n, x0 - 1.0, x1 + 1.0, -8.0, 6.5, 4.6, WEISS, [1.6, 0.6, 0.6, 0.6], 0.4)
+	for e in 7:
+		var y := 5.0 + e * 3.2
+		geschoss(n, x0, x1, -7.0, 4.0, y, 3.2, WEISS, [[[0.01, 0.33], [0.345, 0.655], [0.67, 0.99]], [[0.3, 0.7]], [[0.03, 0.22], [0.27, 0.46], [0.54, 0.73], [0.78, 0.97]], [[0.3, 0.7]]], rng, Netz.PUTZ, Color(0.75, 0.74, 0.7))
+		_k(n, x0 - 0.2, x1 + 0.2, y - 0.12, y + 0.1, 4.0, 5.9, WEISS, Netz.PUTZ)
+		_k(n, x0 - 0.2, x1 + 0.2, y + 0.1, y + 1.0, 5.84, 5.88, Color(0.55, 0.75, 0.8), Netz.GLATT, Netz.METALL)
+		_k(n, x0 - 0.2, x1 + 0.2, y + 1.0, y + 1.07, 5.8, 5.92, WEISS)
+		n.fest_huelle(Vector3(0, y + 0.45, 4.95), Vector3(x1 - x0 + 0.4, 1.15, 1.95))
+		n.fest_kiste(Vector3(0, y, 4.95), Vector3(x1 - x0 + 0.4, 0.2, 1.9))
+		for i in 10:
+			var x := lerpf(x0, x1, i / 9.0)
+			_k(n, x - 0.08, x + 0.08, y + 0.1, y + 3.1, 4.0, 5.8, WEISS.darkened(0.04), Netz.PUTZ)
+	var o := 5.0 + 7 * 3.2
+	dach(n, x0, x1, -7.0, 4.0, o, WEISS, [2.2, 0.6, 0.6, 0.6], 0.45)
+	_k(n, -8.0, 8.0, o + 0.4, o + 3.2, -6.0, -1.0, WEISS, Netz.PUTZ)
+	n.fest_kiste(Vector3(0, o + 1.8, -3.5), Vector3(16.0, 2.8, 5.0))
+	for s in [[2.6, 0.0], [-6.2, PI]]:
+		var alt := Kram.ein(n, Vector3(0, o + 0.9, s[0]), s[1])
+		Schrift.schreibe(n, Vector3.ZERO, "HOTEL OCEAN", 2.6 if s[1] == 0.0 else 1.6, Color.html("#2f8fc0"), Netz.LEUCHT, 0.25)
+		for i in 9:
+			_k(n, -13.0 + i * 3.25, -12.88 + i * 3.25, -0.6, 0.1, -0.1, 0.0, DUNKEL)
+		Kram.setze(n, alt)
+		n.fest_duenn(Vector3(0, o + 2.0 if s[1] == 0.0 else o + 1.6, s[0] + 0.1), Vector3(26.0 if s[1] == 0.0 else 16.0, 2.8 if s[1] == 0.0 else 1.8, 0.3))
+	# Vordach mit Saeulen an der Vorfahrt
+	_k(n, -6.0, 6.0, 3.9, 4.3, -13.0, -8.0, WEISS)
+	n.fest_kiste(Vector3(0, 4.1, -10.5), Vector3(12.0, 0.4, 5.0))
+	n.fest_huelle(Vector3(0, 4.1, -10.5), Vector3(12.0, 0.4, 5.0))
+	for x in [-5.4, 5.4]:
+		n.rolle(Vector3(x, 0, -12.4), 0.3, 0.3, 3.9, WEISS, Netz.PUTZ, Netz.MATT, 12)
+		n.fest_kiste(Vector3(x, 1.95, -12.4), Vector3(0.5, 3.9, 0.5))
+	tuer(n, 0.0, -8.0, GOLD)

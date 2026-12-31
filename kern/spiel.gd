@@ -18,6 +18,7 @@ var wasser: Node3D
 var garten: Node
 var pools: Node3D              # Schwimmbecken, Brunnen, Musik im Reichenviertel
 var feuer: Node3D
+var riesenrad: Node3D
 var anzeige: Label
 var probe: Node3D
 var menschen: Node3D
@@ -177,6 +178,9 @@ func _rand() -> void:
 	pools = preload("res://kern/pools.gd").new()
 	pools.welt = self
 	add_child(pools)
+	riesenrad = preload("res://kern/riesenrad.gd").new()
+	riesenrad.welt = self
+	add_child(riesenrad)
 	feuer = preload("res://kern/feuer.gd").new()
 	feuer.welt = self
 	add_child(feuer)

@@ -1,12 +1,12 @@
 extends SceneTree
-## Dauerprobe des Verkehrs: MINUTEN (3) lang an einem Ort (ORT=0..13), SAAT=1.., jedes Vorkommnis einmal.
+## Dauerprobe des Verkehrs: MINUTEN (3) lang an einem Ort (ORT=0..15), SAAT=1.., jedes Vorkommnis einmal.
 ## Autos als gedrehte Rechtecke: beruehren sie sich? Wird jemand angefahren? Wer steht wie lange?
 ## godot --headless --fixed-fps 60 -s tools/verkehr_dauer.gd
 
 const Plan := preload("res://stadt/plan.gd")
 const ORTE := [Vector3(-52.2, 0.2, 47), Vector3(-175, 0.2, 47), Vector3(547, 0.2, 47), Vector3(72, 0.2, -70), Vector3(196, 0.2, 196), Vector3(300, 0.2, -72), Vector3(-300, 0.2, -196), Vector3(72, 0.2, 196),
 	Vector3(196, 0.2, 180), Vector3(-60, 0.2, 20),
-	Vector3(-62, 9, 376), Vector3(62, 16, 440), Vector3(-62, 9, -376), Vector3(62, 16, -440)]      # ab hier: ich stehe mitten auf der Fahrbahn
+	Vector3(-62, 9, 376), Vector3(62, 16, 440), Vector3(-62, 9, -376), Vector3(62, 16, -440), Vector3(434, 16, -440), Vector3(434, 16, 440)]      # ab hier: ich stehe mitten auf der Fahrbahn
 var spiel: Node
 var b := 0
 var lang := 3

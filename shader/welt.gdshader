@@ -16,7 +16,7 @@ varying vec3 mn;
 varying flat int schicht;
 varying flat int art;
 
-const float MASS[13] = float[](1.0, 0.35, 0.55, 0.5, 0.45, 0.6, 0.3, 0.5, 1.2, 0.2, 0.5, 0.25, 0.35);
+const float MASS[14] = float[](1.0, 0.35, 0.55, 0.5, 0.45, 0.6, 0.3, 0.5, 1.2, 0.2, 0.5, 0.25, 0.35, 0.11);
 
 // je Muster: Achsabstand, Fensterbreite (Anteil), unten, oben (Anteil des Stockwerks), Nischentiefe (m)
 // Die ersten vier stehen genauso in stadt/hochhaus.gd.
