@@ -270,6 +270,26 @@ static func rathaus(n: RefCounted, w: float) -> void:
 		var x := w / 8.0 * (i + 0.5)
 		for y in [5.7, 9.6]:
 			Haus.fenster(n, x, y, 0.0, 1.3, 2.0, hell, null, rng, 0.7 if y < 6.0 else 0.0)
+	# Rueckseite zum Hof: Gesimse, Fenster, Hintertuer (das Stueck in der Ecke verdeckt das Nachbarhaus)
+	var hinten := alt * Transform3D(Basis(Vector3.UP, PI), Vector3(w, 0, -T))
+	n.basis = hinten
+	n.fuer_klein().basis = hinten
+	for y in [y1, 8.6]:
+		_k(n, 0.02, w - 0.02, y - 0.12, y + 0.16, 0.0, 0.14, hell, Netz.BETON)
+	_k(n, 0.02, w - 0.02, 0.0, 0.6, 0.0, 0.1, STEIN.darkened(0.15), Netz.STEINE)
+	for i in 7:
+		var x := w / 7.0 * (i + 0.5)
+		for y in [5.7, 9.6]:
+			if y > 9.0 or x < w - 8.5:
+				Haus.fenster(n, x, y, 0.0, 1.2, 1.9, hell, null, rng, 0.4 if y < 6.0 else 0.0)
+		if i == 1:
+			_k(n, x - 0.95, x + 0.95, 0.0, 2.95, 0.0, 0.16, hell, Netz.BETON)
+			_k(n, x - 0.75, x + 0.75, 0.05, 2.7, 0.1, 0.22, Color(0.3, 0.2, 0.14), Netz.BRETTER)
+			_k(n, x - 1.1, x + 1.1, 0.0, 0.14, 0.0, 0.7, STEIN.darkened(0.1), Netz.STEINE)
+		elif x < w - 9.5:
+			Haus.fenster(n, x, 1.3, 0.0, 1.2, 1.7, hell, Color.html(Haus.LADEN[0]), rng, 0.5)
+	n.basis = alt
+	n.fuer_klein().basis = alt
 	# Balkon mit Fahnen
 	_k(n, w * 0.5 - 2.6, w * 0.5 + 2.6, y1 + 0.15, y1 + 0.4, 0.1, 1.5, hell, Netz.BETON)
 	n.fest_huelle(Vector3(w * 0.5, y1 + 0.8, 0.8), Vector3(5.2, 1.3, 1.5))

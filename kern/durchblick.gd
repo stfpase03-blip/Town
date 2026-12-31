@@ -51,7 +51,7 @@ func _physics_process(delta: float) -> void:
 		_vorwaermen -= 1
 		for z in welt.stadt.get_children():
 			if z is Node3D and String(z.name).begins_with("Zelle_"):
-				_merke(z, AABB(kam, Vector3.ZERO).grow(8.0))
+				_merke(z, AABB(kam, Vector3.ZERO).grow(45.0))     # auch Kisten und Tonnen (andere Sorte)
 	staerke = move_toward(staerke, 1.0 if im_weg else 0.0, delta * (7.0 if im_weg else 4.0))
 	stoff.set_shader_parameter("ich", Vector4(kopf.x, kopf.y, kopf.z, fuss + 0.3))
 	stoff.set_shader_parameter("frei", staerke)

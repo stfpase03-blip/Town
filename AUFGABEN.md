@@ -48,8 +48,11 @@ Fertig und im Spiel.
 - [x] Autos packen, werfen, kaputt machen: mit den Greifarmen packen (auch fahrende), tragen, damit klettern, werfen; Greifarm-Schlag schiebt sie weg, Faust macht eine Beule, Sprung aufs Dach drückt es ein, geworfene Müllcontainer auch. Dellen, Glasbruch, Haube und Türen springen auf, Stoßstangen und Räder fallen ab, Rauch. Verkehr wechselt vor Wracks die Spur. Wartet auf Test. Stand davor: `a86cba5`.
 - [x] Starkes Hängen (Video 30.12., 18–40 Bilder/s beim Rennen): Es wurde beim Spielen dauernd nachgeladen. Jetzt Ladebalken am Anfang, danach nichts mehr. Rauch dicht vor der Kamera durchsichtig. Wartet auf Test. Stand davor: `65278db`. Falls es weiter hängt: im Video auf Rechnen/Zeichnen/Grafik schauen.
 - [x] Feinschliff 2, Verkehr: Linksabbieger und Gegenverkehr fahren nie zugleich, am Stoppschild kommt der Längste zuerst, Autos sehen Fußgänger früher, Menschen laufen nicht in Autos, Autos weichen aus, wenn er auf der Straße steht (danach „weiter“). Stand davor: `9d31254`.
-- [x] Feinschliff 3, Menschen: gehen um Bänke, Bäume, Tonnen und Hausecken herum, stehen nach vorn von der Bank auf, niemand läuft mehr oben auf Bänken. Wartet auf Test. Stand davor: `06c4f1a`.
-- Für den Feinschliff noch offen (ihm vorgeschlagen): Altstadt-Rückseiten und Höfe kahl; Gärten leer, Zäune gleich.
+- [x] Feinschliff 3, Menschen: gehen um Bänke, Bäume, Tonnen und Hausecken herum, stehen nach vorn von der Bank auf, niemand läuft mehr oben auf Bänken („ansonsten top“). Stand davor: `06c4f1a`.
+- [x] Kritik (Bilder 31.12.): Leute steckten in den Bänken. Sitz niedriger, Leute weiter vorn (`mensch.gd` „sitzen“, `moebel.gd` `bank`).
+- [x] Feinschliff 4, Altstadt: Rückseiten mit Türen, Fensterläden, Fachwerk, Holzgalerien, Schuppen, Efeu; Höfe mit Brunnen, Gemüse, Wäsche, Weinlaube, Holzplatz, Stall (`stadt/althof.gd`). Wartet auf Test. Stand davor: `8311c53`.
+- Auf seinen Bildern stand „Hänger 2792 ms“, Ursache unbekannt (vielleicht das Bildschirmfoto). „Freie Sicht“ wird jetzt beim Laden gründlicher vorbereitet. Ihn fragen, ob es kurz stehen blieb.
+- Für den Feinschliff noch offen (ihm vorgeschlagen): Wohnviertel: Gärten leer, Zäune gleich.
 - [x] Blut: Tropfen beim Treffer, Flecken an Boden und Wand, Lache unter Liegenden, Flecken auf Haut und Kleidung, Tropfspur beim Fliehen; trocknet und verschwindet nach 90 s. Wartet auf Test. Stand davor: `5fb9317`.
 - [x] Ladebalken dauerte auf seinem iPhone 1–3 Minuten (Video 30.12.): Stadt liegt jetzt fertig gerechnet in `gebacken/` (24 MB). („Perfekt“)
 - [x] Töne (30.12.): Springen, Landen, Faust, Greifarm, Werfen (je Material) und Unfall klingen verschieden; Menschen schreien mit eigener Stimme (Mann/Frau). Kritik 31.12.: Stimmen verstimmt, Männer mit Frauenschrei → neue Aufnahmen (8 Männer, u. a. Medieval Underground, 9 Frauen), nicht mehr verzerrt. Wartet auf Test. Stand davor: `b60417f`.
@@ -69,6 +72,7 @@ Fertig und im Spiel.
 - `441ae50`: Hafen (danach „weiter mit Menschen“, keine Kritik), Stand vor den Menschen
 - `b60417f`: Autos, Blut, schnelles Laden („Perfekt“), Stand vor den neuen Tönen
 - `ece3148`: Töne und neue Stimmen (danach „weiter“), Stand vor dem Feinschliff
+- `8311c53`: Feinschliff 1–3 („ansonsten ist es top“), Stand vor den Altstadt-Höfen
 - `5108392`: Menschen (danach „weiter mit den Autos“, keine Kritik außer dem Schlag), Stand vor den Autos
 
 ## Teile aus meinen anderen Projekten

@@ -6,6 +6,9 @@ const Netz := preload("res://bau/netz.gd")
 
 static var _netze: Array = []
 
+const WEIT := 230.0
+const WEIT_KLEIN := 125.0          # bis zur Mitte der Zelle
+const KLEINER_BUSCH := 0.42
 const TOENE := [Color(0.95, 1.05, 0.8), Color(0.8, 0.95, 0.75), Color(1.2, 1.15, 0.7)]
 
 
@@ -47,8 +50,10 @@ static func kronen(liste: Array) -> Array:
 		for s in 3:
 			_netze.append(_krone(s, m, 8, 1.7))      # Busch
 	var aus: Array = []
-	for s in 6:
-		var von := liste.filter(func(e): return e[3] == s)
+	# 0-2 Baeume, 3-5 Buesche, 6-8 kleine Buesche (Efeu, Beete: ohne Schatten, nur nah)
+	for art in 9:
+		var s: int = art if art < 6 else art - 3
+		var von := liste.filter(func(e): return e[3] == s and (s < 3 or (e[1] < KLEINER_BUSCH) == (art >= 6)))
 		if von.is_empty():
 			continue
 		var mm := MultiMesh.new()
@@ -60,6 +65,9 @@ static func kronen(liste: Array) -> Array:
 			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, e[2]).scaled(Vector3.ONE * e[1]), e[0]))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
+		mi.visibility_range_end = WEIT if art < 6 else WEIT_KLEIN
+		if art >= 6:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		aus.append(mi)
 	return aus
 

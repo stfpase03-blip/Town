@@ -17,7 +17,6 @@ const NAH := 460.0      # bis hier wird geladen (Abstand zur Zellenmitte)
 const SOFORT := 210.0   # beim Start gleich, der Rest kommt im Nebenfaden nach
 const GANZ := 70         # bis zu so vielen Zellen bleibt die ganze Stadt im Speicher
 const WEG := 520.0      # ab hier wieder entfernt
-const BAUM_WEIT := 230.0
 const KLEIN_WEIT := 115.0   # greifbare Dinge bis zu diesem Abstand (Mitte der Zelle)
 const TEIL_WEIT := 48.0     # Kleinteile (in Feldern): so weit ueber den Rand des Stuecks hinaus
 
@@ -195,7 +194,6 @@ func _schritte(z: Vector2i, n: RefCounted, knoten: Node3D) -> Array:
 	aus.append(func(): dinge.append_array(Dinge.stelle(n.dinge + n.klein.dinge, knoten, KLEIN_WEIT)))
 	aus.append(func():
 		for mm in Baum.kronen(n.baeume + n.klein.baeume):
-			mm.visibility_range_end = BAUM_WEIT
 			knoten.add_child(mm))
 	aus.append(func():
 		add_child(knoten)

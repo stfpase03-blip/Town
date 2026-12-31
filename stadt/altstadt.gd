@@ -10,6 +10,7 @@ const Baum := preload("res://stadt/baum.gd")
 const Moebel := preload("res://stadt/moebel.gd")
 const Fluss := preload("res://stadt/fluss.gd")
 const Haus := preload("res://stadt/althaus.gd")
+const Hof := preload("res://stadt/althof.gd")
 const Bauten := preload("res://stadt/altbauten.gd")
 
 const RAND_MAUER := 12.0            # von der Aussenkante bis zur ersten Gassenlinie
@@ -204,6 +205,9 @@ static func _kranz(n: RefCounted, f: Vector2i, rng: RandomNumberGenerator, ratha
 			var w := rng.randf_range(6.2, 9.4)
 			if rest < 12.4:
 				w = rest if rest < 9.6 else rest * 0.5
+			if s == durchgang and nr == 0:
+				# sonst endet der Durchgang vor der Wand des Nachbarhauses
+				w = maxf(w, minf(TIEF + 1.5, lang - 5.0))
 			# Durchgang zum Hof hinter dem ersten Haus
 			if s == durchgang and nr == 1:
 				setze(n, t * Transform3D(Basis(), Vector3(x, 0, 0)))
@@ -215,7 +219,7 @@ static func _kranz(n: RefCounted, f: Vector2i, rng: RandomNumberGenerator, ratha
 				farbe = (farbe + 3) % Haus.FARBEN.size()
 			alt_farbe = farbe
 			setze(n, t * Transform3D(Basis(), Vector3(x, 0, -rng.randf_range(0.0, 0.3) if nr > 0 else 0.0)))
-			Haus.baue(n, w, TIEF, Color.html(Haus.FARBEN[farbe]), nr == 0, haupt, rng)
+			Haus.baue(n, w, TIEF, Color.html(Haus.FARBEN[farbe]), nr == 0, haupt, rng, clampf(TIEF + 1.5 - x, 0.0, w))
 			x += w
 			nr += 1
 		# quer ueber die schmale Gasse: Waesche, Wimpel oder ein Brueckenhaus (nur Ost- und Suedseite, sonst doppelt)
@@ -228,7 +232,7 @@ static func _kranz(n: RefCounted, f: Vector2i, rng: RandomNumberGenerator, ratha
 				Haus.leine(n, lang * 0.3, gasse, rng, rng.randf() < 0.6)
 				Haus.leine(n, lang * 0.75, gasse, rng, rng.randf() < 0.6)
 	setze(n, Transform3D())
-	_hof(n, e, rng)
+	Hof.hof(n, innen(e, 11.0 if rathaus else TIEF), rng)
 
 
 ## Liegt gegenueber ein Platz? Dann haengt dort nichts herueber.
@@ -237,30 +241,15 @@ static func _frei(f: Vector2i, s: int) -> bool:
 	return g in MARKT or g in KIRCHE or g in PLAETZE
 
 
-static func _hof(n: RefCounted, e: Array[Vector2], rng: RandomNumberGenerator) -> void:
-	var m := (e[0] + e[1] + e[2] + e[3]) * 0.25
-	var innen: Array[Vector3] = []
-	for p in e:
-		var q := m + (p - m) * 0.42
-		innen.append(Vector3(q.x, 0.03, q.y))
-	n.platte(innen[0], innen[1], innen[2], innen[3], Color(0.42, 0.54, 0.28), Netz.GRAS)
-	var c := Vector3(m.x, 0, m.y)
-	var w := rng.randf() * TAU
-	var weg := Vector3(cos(w), 0, sin(w)) * 3.2
-	Baum.pflanze(n, c + weg, rng.randf_range(5.5, 8.0), rng)
-	for i in 5:
-		var v := w + PI * 0.6 + i * 0.35
-		Baum.busch(n, c + Vector3(cos(v), 0, sin(v)) * rng.randf_range(4.0, 5.5), rng.randf_range(0.35, 0.7), rng)
-	if rng.randf() < 0.5:
-		Bauten.ziehbrunnen(n, c - weg)
-	else:
-		# Holzstapel und Tisch
-		var k: RefCounted = n.fuer_klein()
-		for y in 4:
-			for i in 6 - y:
-				k.rolle(c - weg + Vector3(-0.8 + i * 0.28 + y * 0.14, 0.14 + y * 0.24, -0.6), 0.13, 0.13, 1.2, Color(0.45, 0.33, 0.2), Netz.BRETTER, Netz.MATT, 6, Basis(Vector3.RIGHT, PI * 0.5))
-		n.fest_duenn(c - weg + Vector3(-0.1, 0.5, 0), Vector3(1.8, 1.0, 1.3))
-	n.ding("kiste", c + Vector3(-weg.z, 0.35, weg.x) * Vector3(1, 1, 1) * Vector3(1.2, 1, 1.2), w)
+## Die vier Ecken zwischen den Rueckseiten der Haeuser.
+## vorn: so tief ist das Haus an der ersten Seite (Rathaus).
+static func innen(e: Array[Vector2], vorn := TIEF) -> Array[Vector2]:
+	var aus: Array[Vector2] = []
+	for s in 4:
+		var d := (e[(s + 1) % 4] - e[s]).normalized()
+		var v := (e[s] - e[(s + 3) % 4]).normalized()
+		aus.append(Geometry2D.line_intersects_line(e[s] - Vector2(-d.y, d.x) * (vorn if s == 0 else TIEF), d, e[s] - Vector2(-v.y, v.x) * (vorn if s == 1 else TIEF), v))
+	return aus
 
 
 # ---------------------------------------------------------------- Stadtmauer

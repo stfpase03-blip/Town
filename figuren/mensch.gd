@@ -108,6 +108,8 @@ func setze_platz(i: int) -> void:
 	_platz_t = randf_range(25.0, 90.0)
 	match wege.ARTEN[wege.platz_art[i]]:
 		"sitzen":
+			# in der Haltung liegt die Huefte weit hinten: vorruecken, sonst steckt der Ruecken in der Lehne
+			position += Vector3(sin(rotation.y), 0, cos(rotation.y)) * 0.23 + Vector3.UP * 0.015
 			figur.spiele(["sitzen", "sitzen", "sitzen_reden"].pick_random())
 		"verkauf":
 			figur.spiele(["reden", "arme_verschraenkt", "stehen"].pick_random())

@@ -4,6 +4,7 @@ extends RefCounted
 const Netz := preload("res://bau/netz.gd")
 const Schrift := preload("res://bau/schrift.gd")
 const Baum := preload("res://stadt/baum.gd")
+const Hof := preload("res://stadt/althof.gd")
 
 const FARBEN := ["#e6d3a3", "#d99a6c", "#c9705a", "#a9bfa0", "#f0e6d2", "#9db4c4", "#e0b64f", "#d8a7a0", "#c8b89a", "#b9c7a8"]
 const HOLZ := ["#4a2f1f", "#3a2a22", "#5e3a24", "#2e3a34"]
@@ -80,7 +81,8 @@ static func fenster(n: RefCounted, x: float, y: float, z: float, b: float, h: fl
 
 
 ## ecke: die linke Seite steht frei an der Quergasse. haupt: Hauptgasse, hier sind Laeden.
-static func baue(n: RefCounted, w: float, D: float, farbe: Color, ecke: bool, haupt: bool, rng: RandomNumberGenerator) -> void:
+## eng: so viel der Rueckseite (vom linken Rand) liegt in der Hofecke, dort steht nichts davor.
+static func baue(n: RefCounted, w: float, D: float, farbe: Color, ecke: bool, haupt: bool, rng: RandomNumberGenerator, eng := 0.0) -> void:
 	var fach := rng.randf() < 0.55
 	var stein := not fach and rng.randf() < 0.2
 	if fach:
@@ -137,7 +139,7 @@ static func baue(n: RefCounted, w: float, D: float, farbe: Color, ecke: bool, ha
 			fenster(n, feld * (i + 0.5), y + 0.85, z, fb, 1.35, rahmen if not fach else WEISS, laden, rng)
 		if fach:
 			_fachwerk(n, w, y, z, zahl, holz, rng)
-	# Rueckseite schlicht
+	# Rueckseite zum Hof und freie Seite zur Quergasse
 	var alt: Transform3D = n.basis
 	var alt_k: Transform3D = k.basis
 	var seiten := [[Vector3(w, 0, -D), PI, w]]
@@ -148,20 +150,19 @@ static func baue(n: RefCounted, w: float, D: float, farbe: Color, ecke: bool, ha
 		n.basis = alt * t
 		k.basis = alt_k * t
 		var z2 := maxi(2, int(s[2] / 2.8))
-		var hof: bool = s[1] == PI
-		for e in range(0 if not hof else 1, stock + 1):
+		if s[1] == PI:
+			# eigener Zufall, damit die Strassenseite bleibt, wie sie ist
+			var r := RandomNumberGenerator.new()
+			r.seed = hash(Vector2i(n.basis.origin.x * 10.0, n.basis.origin.z * 10.0))
+			Hof.rueckseite(n, w, stock, {"holz": holz, "laden": laden, "rahmen": rahmen, "fach": fach, "stein": stein, "ecke": ecke, "frei": w - eng}, r)
+			continue
+		for e in stock + 1:
 			var y := 1.0 if e == 0 else EG + (e - 1) * STOCK + 0.85
 			for i in z2:
-				if hof:
-					# zum Hof schlicht
-					var hx: float = s[2] / z2 * (i + 0.5)
-					_p(k, hx - 0.52, hx + 0.52, y - 0.08, y + 1.33, 0.035, rahmen)
-					_p(n, hx - 0.44, hx + 0.44, y, y + 1.25, 0.075, Color(0.13, 0.2, 0.26), Netz.GLATT, Netz.METALL)
-				else:
-					fenster(n, s[2] / z2 * (i + 0.5), y, 0.0, 0.9, 1.25, rahmen, laden, rng, 0.25)
-			if not hof and e > 0 and fach:
+				fenster(n, s[2] / z2 * (i + 0.5), y, 0.0, 0.9, 1.25, rahmen, laden, rng, 0.25)
+			if e > 0 and fach:
 				_fachwerk(n, s[2], EG + (e - 1) * STOCK, 0.0, z2, holz, rng)
-		if not hof and not stein:
+		if not stein:
 			_l(n, 0.02, s[2] - 0.02, 0.0, 0.55, 0.0, 0.07, STEIN.darkened(0.15), Netz.STEINE, true, false)
 	n.basis = alt
 	k.basis = alt_k
@@ -240,6 +241,16 @@ static func _dach(n: RefCounted, w: float, D: float, trauf: float, vorn: float, 
 				_balken(n, Vector2(m + s * m * 0.8, trauf + 0.08), Vector2(x, trauf + hoch * 0.46), vorn + 0.034, holz, 0.07)
 		elif rng.randf() < 0.5:
 			n.rolle(Vector3(m, trauf + hoch * 0.72, vorn + 0.02), 0.28, 0.28, 0.07, WEISS, Netz.GLATT, Netz.MATT, 10, Basis(Vector3.RIGHT, PI * 0.5))
+		# hinten: kleines Dachfenster und Balken
+		var hz := -D - 0.05
+		var hy := trauf + hoch * 0.22
+		if fach:
+			for v in [trauf + hoch * 0.12, hy + 1.12]:
+				var hb: float = (1.0 - (v - trauf) / hoch) * m - 0.2
+				n.platte(Vector3(m + hb, v - 0.09, hz), Vector3(m - hb, v - 0.09, hz), Vector3(m - hb, v + 0.09, hz), Vector3(m + hb, v + 0.09, hz), holz, Netz.BRETTER)
+		n.platte(Vector3(m + 0.46, hy - 0.08, hz - 0.03), Vector3(m - 0.46, hy - 0.08, hz - 0.03), Vector3(m - 0.46, hy + 0.98, hz - 0.03), Vector3(m + 0.46, hy + 0.98, hz - 0.03), rahmen)
+		n.platte(Vector3(m + 0.38, hy, hz - 0.065), Vector3(m - 0.38, hy, hz - 0.065), Vector3(m - 0.38, hy + 0.9, hz - 0.065), Vector3(m + 0.38, hy + 0.9, hz - 0.065), Color(0.13, 0.2, 0.26), Netz.GLATT, Netz.METALL)
+		k.platte(Vector3(m + 0.03, hy, hz - 0.1), Vector3(m - 0.03, hy, hz - 0.1), Vector3(m - 0.03, hy + 0.9, hz - 0.1), Vector3(m + 0.03, hy + 0.9, hz - 0.1), rahmen)
 		# Schornstein
 		_k(n, w * 0.72, w * 0.72 + 0.6, trauf + 0.3, first + 0.5, -D * 0.6, -D * 0.6 + 0.6, Color(0.5, 0.27, 0.2), Netz.ZIEGEL)
 		n.fest_kiste(Vector3(w * 0.72 + 0.3, (trauf + first) * 0.5 + 0.4, -D * 0.6 + 0.3), Vector3(0.6, first - trauf + 0.2, 0.6))
@@ -368,10 +379,10 @@ static func _unten(n: RefCounted, w: float, farbe: Color, holz: Color, haupt: bo
 static func fass(n: RefCounted, p: Vector3) -> void:
 	var holz := Color(0.5, 0.34, 0.2)
 	var k: RefCounted = n.fuer_klein()
-	k.rolle(p, 0.26, 0.33, 0.45, holz, Netz.BRETTER, Netz.MATT, 8)
+	k.rolle(p, 0.26, 0.33, 0.45, holz, Netz.BRETTER, Netz.MATT, 8, Basis(), false)
 	k.rolle(p + Vector3(0, 0.45, 0), 0.33, 0.26, 0.45, holz, Netz.BRETTER, Netz.MATT, 8)
 	for y in [0.16, 0.68]:
-		k.rolle(p + Vector3(0, y, 0), 0.33, 0.33, 0.06, EISEN, Netz.GLATT, Netz.METALL, 8)
+		k.rolle(p + Vector3(0, y, 0), 0.335, 0.335, 0.06, EISEN, Netz.GLATT, Netz.METALL, 8, Basis(), false)
 	n.fest_duenn(p + Vector3(0, 0.45, 0), Vector3(0.6, 0.9, 0.6))
 
 
