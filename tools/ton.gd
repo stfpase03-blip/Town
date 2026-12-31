@@ -131,7 +131,7 @@ func _stimmen(b: int) -> void:
 		for i in 400:
 			var frau := i % 2 == 0
 			var s: Dictionary = K.neue_stimme(frau)
-			if s.wer.begins_with("f") != frau:
+			if s.wer.begins_with("f") != frau or absf(s.hoehe - 1.0) > 0.06:
 				je.falsch = true
 			je["%s %.2f" % [s.wer, s.hoehe]] = true
 		_pruef("Stimmen passen zum Geschlecht, viele verschiedene", not je.has("falsch") and je.size() > 90, je.size())

@@ -50,7 +50,7 @@ Fertig und im Spiel.
 - Für den Feinschliff: Masten und Baumstämme dicht vor der Kamera verdecken die Sicht; selten streifen sich Autos beim Abbiegen oder jemand wird am Zebrastreifen angefahren (`tools/verkehr.gd` TEIL=b, SAAT=3).
 - [x] Blut: Tropfen beim Treffer, Flecken an Boden und Wand, Lache unter Liegenden, Flecken auf Haut und Kleidung, Tropfspur beim Fliehen; trocknet und verschwindet nach 90 s. Wartet auf Test. Stand davor: `5fb9317`.
 - [x] Ladebalken dauerte auf seinem iPhone 1–3 Minuten (Video 30.12.): Stadt liegt jetzt fertig gerechnet in `gebacken/` (24 MB). („Perfekt“)
-- [x] Töne (30.12.): Springen, Landen, Faust, Greifarm, Werfen (je Material) und Unfall klingen verschieden; Menschen schreien mit eigener Stimme (Mann/Frau). Männerschreie stammen fast alle von einem Sprecher (Tonhöhe wechselt); mehr Stimmen: Wikimedia „VOXScrm Man eaten by alligator“ (CC0) war gesperrt (429). Wartet auf Test. Stand davor: `b60417f`.
+- [x] Töne (30.12.): Springen, Landen, Faust, Greifarm, Werfen (je Material) und Unfall klingen verschieden; Menschen schreien mit eigener Stimme (Mann/Frau). Kritik 31.12.: Stimmen verstimmt, Männer mit Frauenschrei → neue Aufnahmen (8 Männer, u. a. Medieval Underground, 9 Frauen), nicht mehr verzerrt. Wartet auf Test. Stand davor: `b60417f`.
 - [ ] Als Nächstes: Feinschliff des Vorhandenen (Vorschläge machen), keine neuen Viertel.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 

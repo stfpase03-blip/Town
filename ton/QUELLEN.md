@@ -5,11 +5,14 @@ Alles ist frei nutzbar (CC0 oder gemeinfrei).
 |---|---|
 | `sprung`, `landung`, `hieb`, `pranke`, `koerper`, `beule`, `crash`, `blech_*`, `plastik`, `holz_krach` | npm-Paket `game-sound-effects` 0.2.6 (Kenney, OpenGameArt, Freesound; CC0), gemischt mit `tools/ton/echt.py` |
 | `wusch`, Luft in `sprung` | selbst gerechnet (`tools/ton/echt.py`) |
-| `stimme_m1_*`, `stimme_m2_*` | Freesound 173944 (JohnsonBrandEditing), 150505 (davdud101), 166129 (Adam_N); CC0, aus dem Spiel C-Dogs SDL |
-| `stimme_f1_*` | Freesound 235595, 235592 (tcrocker68); CC0, aus C-Dogs SDL |
-| `stimme_f2_*` | Freesound 241591 (pushkin), 222652 (mariallinas); CC0, aus C-Dogs SDL |
-| `stimme_f3_*` | Freesound 261419 (Archeos), CC0, aus C-Dogs SDL; kurzer Laut aus `game-sound-effects` |
-| `stimme_f4_*` | `scream-1` aus `game-sound-effects` (OpenGameArt, CC0) |
+| `stimme_m1` bis `m4` | Medieval Underground, dort von OpenGameArt: „Male grunt/yelling sounds“, „Grunts – male death and pain“ (CC0) |
+| `stimme_m5`, `m7`, `m8` (Schreie) | Freesound 556976, 416545, 325548 (CC0) |
+| `stimme_m6` | Freesound 173944, 150505, 166129 (CC0), aus C-Dogs SDL |
+| `stimme_m7`, `m8` (kurz) | OpenGameArt „15 vocal male strain/hurt/pain/jump sounds“ (CC0) |
+| `stimme_f1`, `f8` | OpenGameArt „Female hurt grunts & groans“, „Female exasperated yell“, „Female scream 1“ (CC0) |
+| `stimme_f2` bis `f5`, `f7`, `f9` | Freesound 319258, 796094, 169810, 169811, 351333, 208893, 219666, 475296, 400183 (CC0); kurze Laute: OpenGameArt „Female RPG voice starter pack“ (CC0) |
+| `stimme_f6` | OpenGameArt „Please help somebody“, „Female distressed no no no“ (CC0) |
+| (Stimmen geschnitten mit `tools/ton/stimmen.py`) | |
 | `arm`, `greif`, `aufsetzen`, `platsch` | selbst gerechnet (`tools/ton/bauen.py`) |
 | `schritt_*`, `um_stadt`, `glas_*` | Trailerpark (Kenney, OpenGameArt; CC0) |
 | `motor`, `hupe` | Trailerpark (Wikimedia, gemeinfrei; CC0) |

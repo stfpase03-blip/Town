@@ -10,8 +10,8 @@ const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_s
 
 # Sprecher -> [Schreie, kurze Laute]
 const SPRECHER := {
-	"m1": [2, 2], "m2": [3, 2],
-	"f1": [2, 1], "f2": [1, 2], "f3": [1, 2], "f4": [1, 1],
+	"m1": [3, 3], "m2": [3, 3], "m3": [3, 3], "m4": [3, 2], "m5": [2, 3], "m6": [3, 2], "m7": [1, 3], "m8": [2, 3],
+	"f1": [2, 3], "f2": [3, 2], "f3": [2, 2], "f4": [2, 2], "f5": [2, 2], "f6": [3, 3], "f7": [1, 2], "f8": [1, 2], "f9": [1, 2],
 }
 
 var welt: Node3D
@@ -21,11 +21,18 @@ var _weg := 0.0
 var _kurz := {}                  # Name -> Aufnahmen
 var _spieler: Array = []
 var _naechster := 0
+static var _reihe := {}           # "m"/"f" -> noch nicht vergebene Sprecher
 var _stimmen := {}               # "m1_schrei" -> Aufnahmen
 var _rufer: Array = []            # eigene Abspieler: Stimmen verdraengen keine Schlaege
 
 
 func _ready() -> void:
+	# viele Toene zugleich duerfen nicht uebersteuern (sonst klingen gerade die Stimmen verzerrt)
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var grenze := AudioEffectHardLimiter.new()
+		grenze.ceiling_db = -1.0
+		grenze.release = 0.15
+		AudioServer.add_bus_effect(0, grenze)
 	var stadt: AudioStreamOggVorbis = load("res://ton/um_stadt.ogg")
 	stadt.loop = true
 	var um := AudioStreamPlayer.new()
@@ -59,10 +66,13 @@ func _ready() -> void:
 
 
 ## Stimme fuer einen Menschen: Sprecher und Tonhoehe bleiben sein ganzes Leben gleich.
+## Reihum, damit in der Naehe selten zwei dieselbe Stimme haben. Hoehe nur wenig aendern: sonst klingt es verzogen.
 static func neue_stimme(frau: bool) -> Dictionary:
-	if frau:
-		return {"wer": ["f1", "f2", "f3", "f4"].pick_random(), "hoehe": randf_range(0.8, 1.08)}
-	return {"wer": ["m1", "m2"].pick_random(), "hoehe": randf_range(0.74, 1.06)}
+	var k := "f" if frau else "m"
+	if _reihe.get(k, []).is_empty():
+		_reihe[k] = SPRECHER.keys().filter(func(s): return s[0] == k)
+		_reihe[k].shuffle()
+	return {"wer": _reihe[k].pop_back(), "hoehe": randf_range(0.95, 1.05)}
 
 
 ## art "schrei" oder "au". Hoechstens fuenf Stimmen zugleich; zurueck: Dauer in s (0 = keine frei).
@@ -73,8 +83,8 @@ func rufe(stimme: Dictionary, art: String, ort: Vector3, laut: float) -> float:
 	for a: AudioStreamPlayer in _rufer:
 		if not a.playing:
 			a.stream = _stimmen[stimme.wer + "_" + art].pick_random()
-			a.volume_db = laut
-			a.pitch_scale = stimme.hoehe * randf_range(0.97, 1.03)
+			a.volume_db = laut + 5.0
+			a.pitch_scale = stimme.hoehe * randf_range(0.985, 1.015)
 			a.play()
 			return a.stream.get_length() / a.pitch_scale
 	return 0.0

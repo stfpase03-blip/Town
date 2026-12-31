@@ -1,15 +1,14 @@
-"""Schlaege, Spruenge, Aufprall und Stimmen aus echten Aufnahmen (alles CC0, Quellen in ton/QUELLEN.md).
+"""Schlaege, Spruenge und Aufprall aus echten Aufnahmen (alles CC0, Quellen in ton/QUELLEN.md).
 Jede Sorte bekommt einen eigenen Klang: Dauer, Hoehe und Material sind verschieden. Der iPhone-Lautsprecher
 gibt unter etwa 200 Hz fast nichts wieder, deshalb wird dort weggenommen und in der Mitte betont.
-python3 tools/ton/echt.py GSE CDOGS
-  GSE = entpacktes npm-Paket game-sound-effects 0.2.6 (.../package/public/sounds)
-  CDOGS = Debian-Paket cdogs-sdl-data (.../usr/share/games/cdogs-sdl/sounds/chars)"""
+python3 tools/ton/echt.py GSE   (Stimmen: stimmen.py)
+  GSE = entpacktes npm-Paket game-sound-effects 0.2.6 (.../package/public/sounds)"""
 import os, subprocess, sys, tempfile, wave
 import numpy as np
 
 R = 44100
 ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ton")
-G, C = sys.argv[1], sys.argv[2]
+G = sys.argv[1]
 I = G + "/impact-sounds/impact"
 
 
@@ -75,16 +74,13 @@ def luft(dauer, von, bis, spitze, z):
     return aus * h
 
 
-def schreibe(name, x, spitze=0.8, aus=0.3, rms=None):
+def schreibe(name, x, spitze=0.8, aus=0.3):
     x = band(band(x, 190), 190)            # unter 190 Hz hoert man auf dem iPhone nichts, es kostet nur Lautstaerke
     n = int(R * 0.002)
     x[:n] *= np.linspace(0, 1, n)
     m = int(len(x) * aus)
     x[-m:] *= np.linspace(1, 0, m) ** 1.5
     x = norm(x)
-    if rms:                               # Stimmen: alle gleich laut
-        e = np.sqrt((x ** 2).mean())
-        x = np.tanh(x * rms / e * 1.1)
     x = norm(x) * spitze
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
         w = wave.open(f, "wb")
@@ -145,23 +141,3 @@ klatsch = band(lies(G + "/opengameart/slap-1.mp3"), 500, 4000)
 for i in range(4):
     f = band(rau(lies("%sPunch_medium_00%d.mp3" % (I, i)), 6), 200, 2600, (520, 0.8, 2.5))
     schreibe("hieb_%d" % (i + 1), mix(0.19, (f, 1.0, 0.0), (tempo(klatsch, 0.8 + 0.08 * i), 0.5, 0.002)), 0.85, 0.5)
-
-# Stimmen: je Sprecher ganze Schreie und kurze Schmerzlaute (Anfang eines Schreis, tiefer)
-F, M = C + "/die/woman/%d.ogg", C + "/die/man/%d.ogg"
-stimmen = {
-    "m1": ([M % 3, M % 4], [M % 7, C + "/alert/man/0.ogg"]),
-    "m2": ([M % 5, M % 6, M % 7], [M % 4, C + "/alert/man/1.ogg"]),
-    "f1": ([F % 1, F % 2], [F % 1]),
-    "f2": ([F % 3], [F % 3, C + "/alert/woman/1.ogg"]),
-    "f3": ([F % 4], [F % 4, G + "/freesound/gasp-2.mp3"]),
-    "f4": ([G + "/opengameart/scream-1.mp3"], [G + "/opengameart/scream-1.mp3"]),
-}
-for name, (schreie, kurze) in stimmen.items():
-    for i, f in enumerate(schreie):
-        x = band(lies(f), 150, 5200)[:int(R * 1.35)]
-        schreibe("stimme_%s_schrei_%d" % (name, i + 1), x, 0.8, 0.25, 0.26)
-    for i, f in enumerate(kurze):
-        x = band(lies(f), 150, 4500)
-        if len(x) > R * 0.5:
-            x = tempo(x[:int(R * 0.36)], 0.88)
-        schreibe("stimme_%s_au_%d" % (name, i + 1), x, 0.75, 0.55, 0.24)
