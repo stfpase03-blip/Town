@@ -8,7 +8,7 @@ func _initialize():
 		if absi(z.x)>3 or absi(z.y)>3: continue
 		var g=Netz.new(); g.klein=Netz.new(); Block.baue(z,g)
 		var eb:={}
-		for n in [g,g.klein]:
+		for n in [g,g.klein]+([g.mittel] if g.mittel else []):
 			for i in range(0,n.idx.size()-5,6):
 				var nor:Vector3=n.n[n.idx[i]]; var a:=nor.abs().max_axis_index()
 				if absf(nor[a])<0.999: continue

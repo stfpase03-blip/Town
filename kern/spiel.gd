@@ -14,6 +14,7 @@ var arme: Node3D
 var kamera: Camera3D
 var steuerung: Control
 var wasser: Node3D
+var garten: Node
 var anzeige: Label
 var probe: Node3D
 var menschen: Node3D
@@ -154,6 +155,9 @@ func _rand() -> void:
 	wasser = preload("res://stadt/wasser.gd").new()
 	wasser.welt = self
 	add_child(wasser)
+	garten = preload("res://kern/garten.gd").new()
+	garten.welt = self
+	add_child(garten)
 
 
 func _fenster() -> void:

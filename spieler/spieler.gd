@@ -27,6 +27,7 @@ var _frei_ort := Vector3.INF   # hier war zuletzt sicher Platz
 var _drin := 0                 # so viele Schritte stecke ich schon in etwas Festem
 var _schmal := CapsuleShape3D.new()     # etwas schlanker als ich: fuer die Frage, ob hier Platz ist
 var _raus := Vector3.INF       # dorthin gleite ich aus etwas Niedrigem heraus
+var _klemmt := 0.0             # so lange (s) will ich weg und komme nicht vom Fleck
 var _seite := 1.0           # an welcher Seite an Masten vorbei
 
 
@@ -190,6 +191,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		if _ran.length_squared() < 0.0001:
 			_ran = Vector3.ZERO
 	var war_oben := not am_boden
+	var zuvor := position
 	move_and_slide()
 	# kleine Stufen hochsteigen (Bordsteine): nur wenn ich wirklich dagegenlaufe
 	# und dahinter ein Tritt ist - sonst rutsche ich an Hauswaenden hoch
@@ -206,7 +208,13 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 				if test_move(t, -stufe, unten) and stufe.y + unten.get_travel().y > 0.02:
 					position += stufe + vor * 0.5
 					velocity.y = 0.0
+	_loesen(delta, m > 0.3 or springen, zuvor)
 	am_boden = is_on_floor()
+	if am_boden and war_oben and fall < -1.5 and arme != null:
+		var feder: float = arme.welt.garten.federt(position, fall, springen)
+		if feder > 0.0:
+			velocity.y = feder
+			am_boden = false
 	if am_boden and war_oben and fall < -5.0 and arme != null:
 		arme.gelandet(-fall)
 	var tief := Plan.boden(position.x)
@@ -299,6 +307,33 @@ func _heraus(delta: float) -> void:
 		position = position.move_toward(ziel, delta * 7.0)
 		if position.distance_to(ziel) < 0.01:
 			_raus = Vector3.INF
+
+
+## Eingeklemmt (zum Beispiel zwischen Tisch und Laube): wer weg will und nicht kann, kommt daneben auf den Boden.
+func _loesen(delta: float, will_weg: bool, zuvor: Vector3) -> void:
+	if not will_weg or hoch > 0.5 or position.distance_to(zuvor) > 0.4 * delta or not _steckt(position, 1 | 8 | 16):
+		_klemmt = 0.0
+		return
+	_klemmt += delta
+	if _klemmt < 0.25:
+		return
+	var raum := get_world_3d().direct_space_state
+	for ring in [0.5, 0.8, 1.1, 1.5, 2.0, 2.6, 3.4, 4.5]:
+		for i in 16:
+			# zuerst dorthin, wohin ich schaue
+			var w := blick + PI * 0.125 * ceilf(i * 0.5) * (1.0 if i % 2 else -1.0)
+			var p := position + Vector3(sin(w), 0, cos(w)) * float(ring)
+			var unten := raum.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p - Vector3.UP * 4.0, 1 | 8 | 16))
+			if unten.is_empty() or unten.normal.y < 0.7:
+				continue
+			p.y = unten.position.y + 0.02
+			if _steckt(p, 1 | 8 | 16) or not raum.intersect_ray(PhysicsRayQueryParameters3D.create(position + Vector3.UP * 0.9, Vector3(p.x, position.y + 0.9, p.z), 1)).is_empty():
+				continue
+			hoch = maxf(0.0, hoch + position.y - p.y)      # die Figur sinkt weich, statt zu springen
+			position = p
+			velocity = Vector3.ZERO
+			_klemmt = 0.0
+			return
 
 
 func _steckt(p: Vector3, maske := 16) -> bool:

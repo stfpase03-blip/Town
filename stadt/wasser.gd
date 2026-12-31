@@ -91,10 +91,10 @@ func im_wasser(p: Vector3) -> bool:
 	return p.y < Plan.WASSER_Y and (p.x > Plan.meer_x() or p.x > Plan.fluss_x() + Plan.KAI_W and p.x < Plan.fluss_x() + Plan.WASSER_O)
 
 
-func platsch(ort: Vector3, wucht: float) -> void:
+func platsch(ort: Vector3, wucht: float, spiegel := Plan.WASSER_Y) -> void:
 	var p: CPUParticles3D = _spritzer[_naechster]
 	_naechster = (_naechster + 1) % _spritzer.size()
-	p.global_position = Vector3(ort.x, Plan.WASSER_Y + 0.05, ort.z)
+	p.global_position = Vector3(ort.x, spiegel + 0.05, ort.z)
 	p.initial_velocity_max = clampf(2.5 + wucht * 0.35, 2.5, 11.0)
 	p.initial_velocity_min = p.initial_velocity_max * 0.35
 	p.restart()

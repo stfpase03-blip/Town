@@ -35,7 +35,7 @@ func _process(_d: float) -> bool:
 	frage.collision_mask = 1 | 8 | 16
 	var haufen := {}      # 1,5-m-Wuerfel -> [Anzahl, Farbe, Art, Punkt]
 	var gesehen := {}
-	for m in [n, n.klein]:
+	for m in [n, n.klein, n.mittel] if n.mittel else [n, n.klein]:
 		for i in m.v.size():
 			var p: Vector3 = m.v[i]
 			var k := Vector3i((p * 5.0).round())

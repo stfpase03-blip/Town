@@ -81,6 +81,35 @@ for i in range(2):
     x += 0.25 * x.std() * np.sin(2 * np.pi * np.cumsum(230 + 160 * np.exp(-t * 18)) / R) * np.exp(-t * 16) * 4
     toene["platsch_%d" % (i + 1)] = norm(x, 0.6)
 
+# Gartenzwerg: Steingut kracht auf Stein, ein paar dumpfe Scherben (kein Klingeln)
+for i, f0 in enumerate([520, 610, 460]):
+    x = np.zeros(int(R * 0.42))
+    for w, st, k in [(0.0, 1.0, 1.0), (0.05, 0.45, 1.35), (0.10 + 0.02 * i, 0.35, 1.2), (0.17, 0.2, 1.6)]:
+        t = zeit(0.2)
+        y = tief(rausch(len(t)), 2600) * np.exp(-t * 55)
+        y /= np.abs(y).max()
+        for m, a in [(1.0, 0.5), (1.52, 0.35), (2.23, 0.2)]:
+            y += a * np.sin(2 * np.pi * f0 * k * m * t) * np.exp(-t * (48 + 20 * m))
+        o = int(R * w)
+        x[o:o + len(y)] += (y * st)[: len(x) - o]
+    toene["scherben_%d" % (i + 1)] = norm(hoch(x, 200), 0.75)
+# Ball: hohler, weicher Aufsetzer
+for i, f0 in enumerate([300, 330, 280]):
+    t = zeit(0.2)
+    x = np.sin(2 * np.pi * np.cumsum(f0 * (0.75 + 0.25 * np.exp(-t * 50))) / R) * np.exp(-t * 30)
+    g = tief(rausch(len(t)), 1300) * np.exp(-t * 90)
+    toene["ball_%d" % (i + 1)] = norm(x + 0.8 * g / np.abs(g).max(), 0.7)
+# Trampolin: Tuch gibt nach, Federn ziehen hoch
+for i, f0 in enumerate([210, 235]):
+    t = zeit(0.42)
+    f = f0 * (1.0 + 0.75 * np.clip(t / 0.3, 0, 1) ** 1.5)
+    x = np.sin(2 * np.pi * np.cumsum(f) / R) * np.exp(-t * 9) * (0.7 + 0.3 * np.sin(2 * np.pi * 23 * t))
+    g = tief(rausch(len(t)), 900) * np.exp(-t * 30)
+    toene["federn_%d" % (i + 1)] = norm(x + 0.9 * g / np.abs(g).max(), 0.7)
+
+NUR = os.environ.get("NUR", "").split(",")        # NUR=ball,federn schreibt nur diese (die anderen gefallen ihm)
+if NUR != [""]:
+    toene = {k: x for k, x in toene.items() if k.rsplit("_", 1)[0] in NUR}
 for name, x in toene.items():
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
         w = wave.open(f, "wb")

@@ -15,6 +15,9 @@ const ARTEN := ["sitzen", "verkauf", "kunde", "wand"]
 @export var platz_blick := PackedFloat32Array()
 @export var platz_punkt := PackedInt32Array()  # naechster Wegpunkt
 
+@export var becken := PackedVector3Array()       # Schwimmbecken: Mitte, y = Wasserspiegel (kern/garten.gd)
+@export var trampoline := PackedVector3Array()   # Mitte, y = Tuch
+
 var _punkte := {}       # Zelle -> Punkte darin
 var _plaetze := {}      # Zelle -> Plaetze darin
 

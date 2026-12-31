@@ -304,6 +304,9 @@ func _plaetze(w: Resource, rng: RandomNumberGenerator) -> void:
 		zahl[art] += 1
 	for p in plaetze:
 		var t: Transform3D = p[1]
+		if p[0] in ["becken", "trampolin"]:
+			(w.becken if p[0] == "becken" else w.trampoline).append(t.origin)
+			continue
 		var v := t.basis.z
 		# der Boden darunter: manche Moebel stehen 15 cm versetzt
 		dazu.call(Wege.ARTEN.find(p[0]), t.origin, atan2(v.x, v.z), 5.0)

@@ -14,6 +14,8 @@ const ARTEN := {
 	"kiste": {"gr": Vector3(0.7, 0.7, 0.7), "ton": "holz_krach", "schwer": 0.95},
 	"fass": {"gr": Vector3(0.6, 0.9, 0.6), "ton": "blech_schwer", "schwer": 1.1},
 	"container": {"gr": Vector3(1.16, 1.45, 2.28), "ton": "blech_schwer", "schwer": 1.3},
+	"zwerg": {"gr": Vector3(0.34, 0.72, 0.34), "ton": "scherben", "schwer": 0.85},
+	"ball": {"gr": Vector3(0.36, 0.36, 0.36), "ton": "ball", "schwer": 0.7},
 }
 
 static var _netze := {}
@@ -45,6 +47,23 @@ static func netz(art: String) -> ArrayMesh:
 			n.rolle(Vector3(0, -0.45, 0), 0.29, 0.29, 0.9, w, Netz.BLECH, Netz.MATT, 10)
 			for y in [-0.45, -0.16, 0.12, 0.39]:
 				n.rolle(Vector3(0, y, 0), 0.31, 0.31, 0.06, Color(0.7, 0.7, 0.7), Netz.GLATT, Netz.METALL, 10)
+		"zwerg":
+			# Gartenzwerg: Stiefel, blauer Kittel, Bart, rote Muetze
+			for s in [-1.0, 1.0]:
+				n.kiste(Vector3(s * 0.07, -0.31, 0.03), Vector3(0.11, 0.1, 0.18), Color(0.25, 0.17, 0.12), Netz.GLATT, Netz.LACK, 0.0)
+			n.rolle(Vector3(0, -0.27, 0), 0.15, 0.11, 0.32, Color(0.16, 0.34, 0.68), Netz.GLATT, Netz.LACK, 9)
+			n.rolle(Vector3(0, -0.16, 0), 0.146, 0.142, 0.04, Color(0.2, 0.14, 0.1), Netz.GLATT, Netz.LACK, 9)
+			for s in [-1.0, 1.0]:
+				n.schlauch([Vector3(s * 0.12, 0.0, 0), Vector3(s * 0.15, -0.1, 0.06), Vector3(s * 0.06, -0.12, 0.13)], 0.035, Color(0.16, 0.34, 0.68), Netz.LACK, 5)
+			n.kugel(Vector3(0, 0.1, 0.0), Vector3(0.11, 0.11, 0.1), Color(0.93, 0.72, 0.6), Netz.GLATT, Netz.LACK, 9, 6)
+			n.kugel(Vector3(0, 0.02, 0.055), Vector3(0.09, 0.12, 0.06), Color(0.95, 0.95, 0.92), Netz.GLATT, Netz.LACK, 8, 5)
+			n.kugel(Vector3(0, 0.1, 0.1), Vector3(0.025, 0.025, 0.03), Color(0.9, 0.55, 0.45), Netz.GLATT, Netz.LACK, 6, 4)
+			n.rolle(Vector3(0, 0.14, -0.01), 0.125, 0.0, 0.22, Color(0.78, 0.12, 0.1), Netz.GLATT, Netz.LACK, 9)
+		"ball":
+			n.kugel(Vector3.ZERO, Vector3(0.18, 0.18, 0.18), Color(0.95, 0.95, 0.95), Netz.GLATT, Netz.LACK, 12, 8)
+			for p in [Vector3.UP, Vector3.DOWN, Vector3(0.9, 0.35, 0), Vector3(-0.75, 0.35, 0.55), Vector3(0.1, 0.35, -0.95), Vector3(0.3, -0.4, 0.85), Vector3(-0.8, -0.4, -0.4), Vector3(0.6, -0.4, -0.7)]:
+				var q: Vector3 = p.normalized()
+				n.kugel(q * 0.135, Vector3(0.05, 0.05, 0.05), Color(0.1, 0.1, 0.11), Netz.GLATT, Netz.LACK, 5, 3)
 		"container":
 			n.kiste(Vector3(0, 0.02, 0), Vector3(1.1, 1.2, 2.2), w, Netz.BLECH, Netz.MATT, 0.0)
 			n.kiste(Vector3(-0.03, 0.67, 0), Vector3(1.12, 0.1, 2.24), Color(0.6, 0.6, 0.6), Netz.BLECH, Netz.MATT, 0.0)

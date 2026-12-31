@@ -51,13 +51,13 @@ Fertig und im Spiel.
 - [x] Feinschliff 3, Menschen: gehen um Bänke, Bäume, Tonnen und Hausecken herum, stehen nach vorn von der Bank auf, niemand läuft mehr oben auf Bänken („ansonsten top“). Stand davor: `06c4f1a`.
 - [x] Kritik (Bilder 31.12.): Leute steckten in den Bänken. Sitz niedriger, Leute weiter vorn (`mensch.gd` „sitzen“, `moebel.gd` `bank`).
 - [x] Feinschliff 4, Altstadt: Rückseiten mit Türen, Fensterläden, Fachwerk, Holzgalerien, Schuppen, Efeu; Höfe mit Brunnen, Gemüse, Wäsche, Weinlaube, Holzplatz, Stall (`stadt/althof.gd`). Wartet auf Test. Stand davor: `8311c53`.
-- Auf seinen Bildern stand „Hänger 2792 ms“, Ursache unbekannt (vielleicht das Bildschirmfoto). „Freie Sicht“ wird jetzt beim Laden gründlicher vorbereitet. Ihn fragen, ob es kurz stehen blieb.
-- Für den Feinschliff noch offen (ihm vorgeschlagen): Wohnviertel: Gärten leer, Zäune gleich.
+- [x] Kritik (Bild 31.12.): hing auf dem Tisch unter der Weinlaube fest. Lauben höher, Bänke einzeln fest; steckt er doch einmal, setzt ihn `_loesen()` (`spieler.gd`) nach kurzem Drücken ins Freie. Sonst keine Kritik an der Altstadt.
+- [x] Feinschliff 5, Wohnviertel: 7 Zaunarten, Vorgärten, Terrassen, 8 große und 6 kleine Gartenthemen (`stadt/wohngarten.gd`), Häuser mit Läden, Erker, Gauben, Hintertür, Solarplatten (`wohnblock.gd` `_details`); Becken platscht, Trampolin federt (`kern/garten.gd`), Gartenzwerg und Ball zum Werfen mit eigenen Tönen. Wartet auf Test. Stand davor: `839089c`.
 - [x] Blut: Tropfen beim Treffer, Flecken an Boden und Wand, Lache unter Liegenden, Flecken auf Haut und Kleidung, Tropfspur beim Fliehen; trocknet und verschwindet nach 90 s. Wartet auf Test. Stand davor: `5fb9317`.
 - [x] Ladebalken dauerte auf seinem iPhone 1–3 Minuten (Video 30.12.): Stadt liegt jetzt fertig gerechnet in `gebacken/` (24 MB). („Perfekt“)
 - [x] Töne (30.12.): Springen, Landen, Faust, Greifarm, Werfen (je Material) und Unfall klingen verschieden; Menschen schreien mit eigener Stimme (Mann/Frau). Kritik 31.12.: Stimmen verstimmt, Männer mit Frauenschrei → neue Aufnahmen (8 Männer, u. a. Medieval Underground, 9 Frauen), nicht mehr verzerrt. Wartet auf Test. Stand davor: `b60417f`.
 - [x] Feinschliff 1, freie Sicht: Masten, Stämme, Kisten, Bordwände zwischen Kamera und Figur lösen sich auf (danach „weiter“). Stand davor: `ece3148`.
-- [ ] Weiter mit dem Feinschliff (Vorschläge stehen oben unter „noch offen“, er wählt), keine neuen Viertel.
+- [ ] Weiter mit dem Feinschliff (er wählt), keine neuen Viertel.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 
 - [ ] Seine Wünsche dazu: in Läden hineingehen; Autos bekommen Schaden (Würfe, Draufspringen); Boden bricht auf bei Sprung aus großer Höhe; andere Outfits; Menschen und Verkehr müssen Sinn ergeben, nicht nur dastehen.

@@ -16,6 +16,7 @@ var idx := PackedInt32Array()
 var kisten: Array = []  # Kollision: [Mitte, Groesse, Drehung um Y]
 var basis := Transform3D()
 var klein: RefCounted       # Ziel fuer Kleinteile (nur in der Naehe sichtbar); leer = dieses Netz
+var mittel: RefCounted      # Ziel fuer Gartenmoebel und Aehnliches: mit Schatten, aber nur bis etwa 90 m
 var grob := false           # Kleinkram: weniger Seiten an runden Formen
 var mit_lod := false
 var duenn: Array = []    # Kollision fuer Schmales (Masten, Zaeune): haelt die Figur auf, nicht die Kamera
@@ -131,6 +132,23 @@ func fuer_klein() -> RefCounted:
 
 
 ## Dreieck; dreht sich selbst so, dass es zur Normalen zeigt.
+## Netz fuer Mittelgrosses. Koerper, Dinge und Baeume darin holt nimm_mittel() am Ende zurueck.
+func fuer_mittel() -> RefCounted:
+	if mittel == null:
+		mittel = get_script().new()
+		mittel.klein = klein if klein != null else self
+	mittel.basis = basis
+	return mittel
+
+
+func nimm_mittel() -> void:
+	if mittel == null:
+		return
+	for l in ["kisten", "duenn", "dinge", "huelle", "daecher", "plaetze", "ampeln", "baeume"]:
+		get(l).append_array(mittel.get(l))
+		mittel.get(l).clear()
+
+
 func tri(a: int, b: int, d: int) -> void:
 	var g := (v[b] - v[a]).cross(v[d] - v[a])
 	if g.dot(n[a] + n[b] + n[d]) > 0.0:

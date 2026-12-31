@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 330], [_unfall, 90], [_stimmen, 5]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_stimmen, 5]]
 
 
 func _process(d: float) -> bool:

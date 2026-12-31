@@ -101,6 +101,7 @@ static func schreibe_zelle(z: Vector2i, n: RefCounted) -> int:
 		for l in LISTEN:
 			e[l] = q.get(l)
 		d[wer[0]] = e
+	d.mittel = n.mittel.teile.map(_packe)
 	return _schreibe(_name(z), d)
 
 
@@ -109,12 +110,15 @@ static func zelle(z: Vector2i) -> RefCounted:
 	var d: Dictionary = _lies(_name(z))
 	var n := Netz.new()
 	n.klein = Netz.new()
+	n.mittel = Netz.new()
 	for wer in [["gross", n], ["klein", n.klein]]:
 		var e: Dictionary = d[wer[0]]
 		for l in LISTEN:
 			wer[1].set(l, e[l])
 		for t in e.teile:
 			wer[1].teile.append(_entpacke(t, Material_.welt))
+	for t in d.mittel:
+		n.mittel.teile.append(_entpacke(t, Material_.welt))
 	return n
 
 

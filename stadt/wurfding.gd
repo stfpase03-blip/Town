@@ -80,7 +80,7 @@ func _physics_process(delta: float) -> void:
 		if tempo > 6.0:
 			_mitreissen(h.position)
 		q = h.position + h.normal * (halb + 0.02)
-		_v = _v.bounce(h.normal) * (0.38 if tempo > 5.0 else 0.2)
+		_v = _v.bounce(h.normal) * (0.68 if art == "ball" else 0.38 if tempo > 5.0 else 0.2)
 		_dreh = _dreh * 0.6 + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)) * minf(tempo / 15.0, 1.0)
 		if h.collider.is_in_group("auto"):       # verbeult es und rutscht herunter
 			if tempo > 5.0:

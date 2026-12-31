@@ -13,6 +13,6 @@ Alles ist frei nutzbar (CC0 oder gemeinfrei).
 | `stimme_f2` bis `f5`, `f7`, `f9` | Freesound 319258, 796094, 169810, 169811, 351333, 208893, 219666, 475296, 400183 (CC0); kurze Laute: OpenGameArt „Female RPG voice starter pack“ (CC0) |
 | `stimme_f6` | OpenGameArt „Please help somebody“, „Female distressed no no no“ (CC0) |
 | (Stimmen geschnitten mit `tools/ton/stimmen.py`) | |
-| `arm`, `greif`, `aufsetzen`, `platsch` | selbst gerechnet (`tools/ton/bauen.py`) |
+| `arm`, `greif`, `aufsetzen`, `platsch`, `scherben`, `ball`, `federn` | selbst gerechnet (`tools/ton/bauen.py`) |
 | `schritt_*`, `um_stadt`, `glas_*` | Trailerpark (Kenney, OpenGameArt; CC0) |
 | `motor`, `hupe` | Trailerpark (Wikimedia, gemeinfrei; CC0) |

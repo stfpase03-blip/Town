@@ -212,7 +212,7 @@ static func _beet(n: RefCounted, x0: float, x1: float, z0: float, z1: float, rng
 	var k: RefCounted = n.fuer_klein()
 	Haus._k(n, x0, x1, 0.0, 0.1, z0, z1, ERDE, Netz.KIES)
 	var x := x0 + 0.25
-	var ton := rng.randf()
+	var ton := rng.randf_range(-0.28, 0.16)      # rot bis gelb, lila
 	while x < x1 - 0.1:
 		var z := rng.randf_range(z0 + 0.2, z1 - 0.2)
 		if rng.randf() < 0.45:
@@ -283,7 +283,7 @@ static func hof(n: RefCounted, innen: Array[Vector2], rng: RandomNumberGenerator
 		n.fest_duenn(Vector3(0, 1.6, 0), Vector3(0.2, 2.6, 0.2))
 		k.rolle(Vector3(0, 2.65, 0), 0.11, 0.17, 0.34, Color(1.0, 0.85, 0.55), Netz.GLATT, Netz.LEUCHT, 6)
 		k.rolle(Vector3(0, 2.99, 0), 0.22, 0.03, 0.16, Haus.EISEN, Netz.GLATT, Netz.METALL, 6)
-		var ton := rng.randf()
+		var ton := rng.randf_range(-0.28, 0.16)      # rot bis gelb, lila
 		for i in 12:
 			var w := TAU * i / 12.0
 			_blume(k, Vector3(cos(w) * 0.48, 0.45, sin(w) * 0.48), Color.from_hsv(fposmod(ton + (i % 2) * 0.12, 1.0), 0.7, 0.95), 0.28 + 0.1 * (i % 3))
@@ -346,25 +346,27 @@ static func _teil(n: RefCounted, art: String, a: float, b: float, rng: RandomNum
 				for d in [-0.7, 0.7]:
 					Haus._k(k, d - 0.04, d + 0.04, 0.03, 0.42, s * 0.8 - 0.14, s * 0.8 + 0.14, BRETT, Netz.BRETTER)
 			Haus._k(n, -1.0, 1.0, 0.7, 0.78, -0.42, 0.42, BRETT, Netz.BRETTER)
-			n.fest_duenn(Vector3(0, 0.4, 0), Vector3(1.9, 0.8, 1.9))
+			n.fest_duenn(Vector3(0, 0.39, 0), Vector3(2.0, 0.78, 0.84))
+			for s in [-1.0, 1.0]:
+				n.fest_duenn(Vector3(0, 0.24, s * 0.8), Vector3(1.9, 0.48, 0.34))
 			k.rolle(Vector3(0.3, 0.78, 0.05), 0.09, 0.11, 0.22, Color(0.75, 0.42, 0.26), Netz.GLATT, Netz.LACK, 8)
 			for s in [-0.5, 0.05, 0.7]:
 				k.rolle(Vector3(s, 0.78, -0.2), 0.05, 0.05, 0.13, Color(0.85, 0.8, 0.65), Netz.GLATT, Netz.LACK, 6)
-			# Weinlaube darueber: vier Pfosten, Latten, Ranken
+			# Weinlaube darueber (so hoch, dass man auf dem Tisch stehen kann): vier Pfosten, Latten, Ranken
 			var px := 1.55
 			var pz := minf(b - 0.2, 1.45)
 			for x in [-px, px]:
 				for z in [-pz, pz]:
-					Haus._k(n, x - 0.06, x + 0.06, 0.0, 2.45, z - 0.06, z + 0.06, GRAU, Netz.BRETTER)
-					n.fest_duenn(Vector3(x, 1.2, z), Vector3(0.14, 2.4, 0.14))
-				Haus._k(n, x - 0.07, x + 0.07, 2.42, 2.56, -pz - 0.3, pz + 0.3, GRAU, Netz.BRETTER)
+					Haus._k(n, x - 0.06, x + 0.06, 0.0, 2.95, z - 0.06, z + 0.06, GRAU, Netz.BRETTER)
+					n.fest_duenn(Vector3(x, 1.45, z), Vector3(0.14, 2.9, 0.14))
+				Haus._k(n, x - 0.07, x + 0.07, 2.92, 3.06, -pz - 0.3, pz + 0.3, GRAU, Netz.BRETTER)
 			for i in 6:
 				var z := lerpf(-pz - 0.15, pz + 0.15, i / 5.0)
-				Haus._k(k, -px - 0.3, px + 0.3, 2.53, 2.61, z - 0.04, z + 0.04, GRAU, Netz.BRETTER)
-				Baum.busch(n, Vector3(rng.randf_range(-px, px), 2.35, z), rng.randf_range(0.4, 0.6), rng)
-				Baum.busch(n, Vector3([-px, px][i % 2], [0.2, 0.8, 1.4, 1.9][i % 4], pz * [1, -1][i / 3]), 0.28, rng)
-			n.fest_kiste(Vector3(0, 2.52, 0), Vector3(px * 2.0 + 0.6, 0.18, pz * 2.0 + 0.5))
-			n.fest_huelle(Vector3(0, 2.52, 0), Vector3(px * 2.0 + 0.6, 0.3, pz * 2.0 + 0.6))
+				Haus._k(k, -px - 0.3, px + 0.3, 3.03, 3.11, z - 0.04, z + 0.04, GRAU, Netz.BRETTER)
+				Baum.busch(n, Vector3(rng.randf_range(-px, px), 2.85, z), rng.randf_range(0.4, 0.6), rng)
+				Baum.busch(n, Vector3([-px, px][i % 2], [0.3, 1.0, 1.7, 2.35][i % 4], pz * [1, -1][i / 3]), 0.28, rng)
+			n.fest_kiste(Vector3(0, 3.02, 0), Vector3(px * 2.0 + 0.6, 0.18, pz * 2.0 + 0.5))
+			n.fest_huelle(Vector3(0, 3.02, 0), Vector3(px * 2.0 + 0.6, 0.3, pz * 2.0 + 0.6))
 		"waesche":
 			_flaeche(n, a, b, WIESE, Netz.GRAS)
 			for z in [-b * 0.45, b * 0.45]:

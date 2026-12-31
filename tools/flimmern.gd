@@ -10,7 +10,7 @@ func _initialize() -> void:
 		var gross = Netz.new()
 		gross.klein = Netz.new()
 		Block.baue(z, gross)
-		for n in [gross, gross.klein]:
+		for n in [gross, gross.klein] + ([gross.mittel] if gross.mittel else []):
 			for i in range(0, n.idx.size() - 5, 6):
 				var p: Array = []
 				for k in 6:

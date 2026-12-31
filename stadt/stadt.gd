@@ -18,6 +18,7 @@ const SOFORT := 210.0   # beim Start gleich, der Rest kommt im Nebenfaden nach
 const GANZ := 70         # bis zu so vielen Zellen bleibt die ganze Stadt im Speicher
 const WEG := 520.0      # ab hier wieder entfernt
 const KLEIN_WEIT := 115.0   # greifbare Dinge bis zu diesem Abstand (Mitte der Zelle)
+const MITTEL_WEIT := 75.0   # Gartenmoebel und Aehnliches
 const TEIL_WEIT := 48.0     # Kleinteile (in Feldern): so weit ueber den Rand des Stuecks hinaus
 
 var _zellen := {}       # Vector2i -> Node3D
@@ -53,6 +54,8 @@ func sofort(pos: Vector3) -> void:
 func _neues_netz() -> RefCounted:
 	var n := Netz.new()
 	n.klein = Netz.new()
+	n.mittel = Netz.new()
+	n.mittel.klein = n.klein
 	return n
 
 
@@ -63,6 +66,7 @@ static func _lies(z: Vector2i, n: RefCounted) -> void:
 		paar[0].teile = paar[1].teile
 		for l in Gebacken.LISTEN:
 			paar[0].set(l, paar[1].get(l))
+	n.mittel.teile = g.mittel.teile
 
 
 ## Im Nebenfaden: rechnen und in Felder teilen.
@@ -72,8 +76,12 @@ static func _baue(z: Vector2i, n: RefCounted) -> void:
 	n.felder(m, 2, Plan.RASTER)
 	for t in n.teile:
 		t.schatten_waehlen(0.6)
+	if not n.mittel.leer():
+		n.mittel.felder(m, 4, Plan.RASTER)
+		for t in n.mittel.teile:
+			t.schatten_waehlen(0.8)
 	if n.klein.teile.is_empty():
-		n.klein.felder(m, 3, Plan.RASTER)
+		n.klein.felder(m, 3 if n.mittel.leer() else 5, Plan.RASTER)
 
 
 ## Ladebild: baut die ganze Stadt mit mehreren Faeden. Gibt zurueck, wie weit es ist (1 = fertig).
@@ -180,6 +188,8 @@ func _schritte(z: Vector2i, n: RefCounted, knoten: Node3D) -> Array:
 	var aus: Array = []
 	for t in (n.teile if not n.teile.is_empty() else [n]):
 		aus.append(_gross.bind(t, knoten))
+	for t in n.mittel.teile:
+		aus.append(_gross.bind(t, knoten, MITTEL_WEIT))
 	for t in (n.klein.teile if not n.klein.teile.is_empty() else [n.klein]):
 		aus.append(_fein.bind(t, knoten))
 	# Ebenen: 1 = Haeuser und Boden, 8 = Schmales (Masten), 16 = Niedriges (die Arme tragen mich
@@ -204,9 +214,11 @@ func _schritte(z: Vector2i, n: RefCounted, knoten: Node3D) -> Array:
 	return aus
 
 
-func _gross(t: RefCounted, knoten: Node3D) -> void:
+func _gross(t: RefCounted, knoten: Node3D, weit := 0.0) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = t if t is ArrayMesh else t.netz(Material_.welt)
+	if weit > 0.0:
+		mi.visibility_range_end = weit + mi.mesh.get_aabb().size.length() * 0.5
 	knoten.add_child(mi)
 
 
