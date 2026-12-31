@@ -2,7 +2,7 @@ shader_type spatial;
 // Brennendes Auto (kern/explosion.gd): breite, zerrissene Flammen auf drei gekreuzten Flaechen.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
-varying float wer;
+uniform float wer = 0.0;       // jedes Feuer anders; nie vom Ort abhaengig, sonst zappelt es beim Tragen
 
 float zz(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -11,10 +11,6 @@ float wolke(vec2 p) {
 	vec2 f = p - i;
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(zz(i), zz(i + vec2(1, 0)), f.x), mix(zz(i + vec2(0, 1)), zz(i + vec2(1, 1)), f.x), f.y);
-}
-
-void vertex() {
-	wer = fract(MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.71) * 20.0;
 }
 
 void fragment() {

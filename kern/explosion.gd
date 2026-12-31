@@ -23,6 +23,7 @@ var _ton: AudioStreamPlayer
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	process_priority = 11            # nach den Greifarmen: Flammen kleben am getragenen Auto
 	var flamme := ShaderMaterial.new()
 	flamme.shader = load("res://shader/autofeuer.gdshader")
 	var st := SurfaceTool.new()
@@ -35,10 +36,12 @@ func _ready() -> void:
 			st.set_uv2(Vector2(w * 7.0, 0))
 			st.add_vertex(p[0])
 	var netz := st.commit()
-	netz.surface_set_material(0, flamme)
 	for i in FEUER:
 		var m := MeshInstance3D.new()
 		m.mesh = netz
+		var eigen: ShaderMaterial = flamme.duplicate()
+		eigen.set_shader_parameter("wer", i * 4.3)
+		m.material_override = eigen
 		m.visible = false
 		m.visibility_range_end = 160.0
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -208,6 +211,18 @@ func _loesche(e: Dictionary) -> void:
 	_rauch[e.nr].emitting = false
 
 
+## Flammen und Rauch jedes Bild an ihr Auto setzen.
+func _process(_delta: float) -> void:
+	for e in _brand:
+		var w: Node3D = e.w
+		if not is_instance_valid(w) or w.is_queued_for_deletion():
+			continue
+		# erst aus der Haube, das Wrack brennt in der Mitte (egal, wie herum es liegt)
+		var ort: Vector3 = w.global_position + Vector3.UP * 0.4 if e.aus else w.bild.global_transform * Vector3(0, 0.95, Auto.ARTEN[w.art].lang * 0.62)
+		_feuer[e.nr].global_position = ort - Vector3.UP * 0.25
+		_rauch[e.nr].global_position = ort + Vector3.UP * 1.2
+
+
 func _physics_process(delta: float) -> void:
 	_pause -= delta
 	if _blitz[1] > 0.0:
@@ -228,12 +243,7 @@ func _physics_process(delta: float) -> void:
 			_loesche(e)
 			continue
 		e.t += delta
-		var t: Transform3D = w.bild.global_transform
-		# erst aus der Haube, das Wrack brennt in der Mitte (egal, wie herum es liegt)
-		var ort: Vector3 = w.global_position + Vector3.UP * 0.4 if e.aus else t * Vector3(0, 0.95, Auto.ARTEN[w.art].lang * 0.62)
-		_feuer[e.nr].global_position = ort - Vector3.UP * 0.25
-		_rauch[e.nr].global_position = ort + Vector3.UP * 1.2
-		nah = minf(nah, ort.distance_to(ich))
+		nah = minf(nah, w.global_position.distance_to(ich))
 		# faengt klein an; das ausgebrannte Wrack brennt langsam herunter
 		var gr := lerpf(0.35, 1.0, minf(1.0, e.t / 2.5)) if not e.aus else lerpf(1.35, 0.3, clampf((e.t - 5.0) / 14.0, 0.0, 1.0))
 		_feuer[e.nr].scale = Vector3(gr, gr, gr)

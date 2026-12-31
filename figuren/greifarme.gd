@@ -38,6 +38,8 @@ var an := false                 # sollen sie draussen sein?
 var aus := 0.0                  # 0 = eingefahren, 1 = ganz draussen
 var normale := Vector3.ZERO     # Wand beim Klettern
 var traegt: Node3D              # gepackter Gegenstand
+var _trag_wen: Node3D
+var _trag_lage := Transform3D()   # so wird er gezeichnet
 
 var _sk: Skeleton3D
 var _knochen := -1
@@ -264,6 +266,7 @@ func greif_knopf() -> void:
 		else:
 			traegt = _ziel.w if _ziel.has("w") else welt.stadt.nimm(_ziel, welt)
 		traegt.gepackt()
+		_trag_wen = null
 		if traegt is Mensch:
 			welt.menschen.schreck(traegt.global_position, 9.0)
 		elif traegt is Wagen:
@@ -958,8 +961,13 @@ func _trage(delta: float, k: Transform3D) -> void:
 	if _pack_t < 0.12:
 		return              # erst zupacken, dann heben
 	var u := minf(1.0, delta * lerpf(5.0, 22.0, clampf((_pack_t - 0.12) / 0.35, 0.0, 1.0)))
-	traegt.global_position = traegt.global_position.lerp(ziel, u)
-	traegt.global_basis = Basis(traegt.global_basis.get_rotation_quaternion().slerp(lage.get_rotation_quaternion(), u * 0.6))
+	# von der gemerkten Lage aus: die Physik schiebt festgehaltene Koerper zwischen den Bildern zurueck, das zappelt
+	if _trag_wen != traegt:
+		_trag_wen = traegt
+		_trag_lage = traegt.global_transform
+	_trag_lage.origin = _trag_lage.origin.lerp(ziel, u)
+	_trag_lage.basis = Basis(_trag_lage.basis.get_rotation_quaternion().slerp(lage.get_rotation_quaternion(), u * 0.6))
+	traegt.global_transform = _trag_lage
 
 
 ## Wo ich etwas trage: ueber mir, unter niedrigen Decken vor mir, und nie durch eine Wand.

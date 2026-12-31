@@ -131,7 +131,7 @@ func fleck(ort: Vector3, n: Vector3, gr: float, art: String, wachse := 0.0) -> v
 			if welt.menschen.strahl(a + n * 0.1, a - n * 0.1, 1).is_empty():
 				gr = 0.35
 				break
-	_setze(ort + n * 0.012, n, gr, art, wachse)
+	_setze(ort + n * 0.018, n, gr, art, wachse)
 
 
 func _lage(n: Vector3, dreh: float) -> Basis:

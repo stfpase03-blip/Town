@@ -25,8 +25,10 @@ void vertex() {
 	ort = VERTEX;
 	nor = NORMAL;
 	// ein wenig zur Kamera, damit es nie mit der Flaeche flimmert
-	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	v.xyz *= 0.997;
+	// an Waenden liegt es vor dem Blut (im Loch haengt kein Blut), am Boden darunter
+	bool steil = abs(NORMAL.y) < 0.5;
+	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX + (steil ? NORMAL * 0.012 : vec3(0.0)), 1.0);
+	v.xyz *= steil ? 0.9945 : 0.997;
 	POSITION = PROJECTION_MATRIX * v;
 }
 

@@ -12,9 +12,10 @@ varying vec2 p;
 void vertex() {
 	was = INSTANCE_CUSTOM;
 	p = VERTEX.xz * 2.0;
-	// ein wenig zur Kamera, damit er nie mit dem Boden flimmert
+	// ein wenig zur Kamera, damit er nie mit dem Boden flimmert; jeder Fleck anders, sonst flimmern sie
+	// untereinander. Reihenfolge: Krater im Boden < Blut < Loch in Scheibe und Wand (schaden.gdshader)
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	v.xyz *= 0.997;
+	v.xyz *= 0.9965 - 0.00001 * float(INSTANCE_ID);
 	POSITION = PROJECTION_MATRIX * v;
 }
 
