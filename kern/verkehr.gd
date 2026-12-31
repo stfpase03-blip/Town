@@ -119,14 +119,42 @@ func darf_queren(a: Vector3, b: Vector3) -> bool:
 	if Plan.hat_ampel(k):
 		# die Strasse hat eben Rot bekommen: genug Zeit
 		var t := fposmod(_uhr(k) - achse * HALB, HALB * 2.0) - GRUEN - GELB
-		return t > 0.6 and t < 6.5
+		if t < 0.6 or t > 5.0:
+			return false
+	for e in autos:
+		# steht eins auf dem Streifen?
+		var d: Vector3 = m - e.ort
+		if absf(d.x) + absf(d.z) < 14.0 and e.v < 1.5:
+			var auf: Vector3 = a - e.ort
+			var bis_: Vector3 = b - e.ort
+			var q := rechts(e.h)
+			if (absf(d.dot(e.h)) < e.lang + 0.5 and signf(auf.dot(q)) != signf(bis_.dot(q))) or (absf(d.dot(q)) < 1.4 and signf(auf.dot(e.h)) != signf(bis_.dot(e.h))):
+				return false
+	if Plan.hat_ampel(k):
+		return true
 	for e in autos:
 		if (e.r % 2) == achse or e.kurve:
 			var w: Vector3 = m - e.ort
 			var vor: float = w.dot(e.h)
-			if vor > -1.0 and vor < 26.0 and absf(w.cross(e.h).y) < 9.0 and e.v > 1.5:
+			if vor > -1.0 and vor < 26.0 and absf(w.cross(e.h).y) < 9.0 and (e.v > 1.5 or e.frei or e.kurve):
 				return false
 	return true
+
+
+## Laeuft jemand von p in Richtung r gleich in ein Auto hinein?
+func versperrt(p: Vector3, r: Vector3) -> bool:
+	if not visible or p.y > 1.0:
+		return false
+	for e in autos:
+		var w: Vector3 = p - e.ort
+		if absf(w.x) + absf(w.z) > 7.0:
+			continue
+		var q := rechts(e.h)
+		var n := w + r * 0.6
+		# nur wenn er naeher herankaeme (wer schon daran klebt, darf weg)
+		if absf(n.dot(e.h)) < e.lang + 0.25 and absf(n.dot(q)) < 1.2 and w.dot(r) < 0.0:
+			return true
+	return false
 
 
 func _zeige_ampeln() -> void:
@@ -188,7 +216,7 @@ func _neues(am_anfang := false) -> void:
 	var e := {"k": k, "mi": mi, "art": art, "lang": masse.lang, "hoch": masse.hoch, "licht": masse.licht,
 		"kn": Vector2i.ZERO, "r": 0, "l": 0, "s": 50.0, "v": 0.0, "will": 10.0, "nr": randi() % 6,
 		"kurve": false, "p0": Vector3.ZERO, "p1": Vector3.ZERO, "p2": Vector3.ZERO, "u": 0.0, "nach": 0, "frei": false,
-		"ort": Vector3.ZERO, "h": Vector3.FORWARD, "ziel_v": 0.0, "bremst": false, "dreh": 0.0, "halt_t": 0.0, "steht": 0.0, "geist": 0.0, "ungeduld": 0.0, "sperrt": false, "hinter": null,
+		"ort": Vector3.ZERO, "h": Vector3.FORWARD, "ziel_v": 0.0, "bremst": false, "dreh": 0.0, "halt_t": 0.0, "steht": 0.0, "geist": 0.0, "ungeduld": 0.0, "sperrt": false, "zu": false, "hinter": null,
 		"bild": null, "farbe": Color.html(Auto.farbe(art, farbe)), "seit": 0.0, "wrack": false}
 	autos.append(e)
 	if not _stelle(e, am_anfang):
@@ -341,17 +369,31 @@ func _denke(e: Dictionary, dt: float) -> void:
 			v = minf(v, sqrt(5.2 * 5.2 + maxf(0.0, bis + 6.0) * 5.0))
 		if e.frei and bis > 0.0 and Plan.hat_ampel(e.kn + SCHRITT[e.r]) and ampel(e.kn + SCHRITT[e.r], e.r % 2) == 0:
 			e.frei = false       # aufgehalten worden, inzwischen ist Rot
+		if e.frei and e.sperrt and e.steht > 2.0:
+			e.frei = false       # jemand steht vor mir: die anderen duerfen solange fahren
 		if not e.frei and bis < 40.0:
-			if bis < -1.5 or _darf(e, bis, dt):
+			if bis < -1.5 and e.steht < 1.0 or _darf(e, bis, dt):
 				e.frei = bis < 1.5 or bis < e.v * e.v / 9.0
 			else:
 				v = minf(v, _bremsweg(bis))
 	# --- andere Autos
 	var wartet_auf := 60.0
 	var hinter: Variant = null
+	# beim Abbiegen zaehlt der Weg im Bogen: dahinter kann schon einer stehen
+	var ecke: Vector2i = e.kn + SCHRITT[e.r]
+	var im_bogen := 99.0
+	if e.kurve or e.frei:
+		var bogen: float = (_ort(ecke, e.nach, e.l, INNEN) - _ort(e.kn, e.r, e.l, Plan.RASTER - INNEN)).length() * 1.1
+		im_bogen = bogen * (1.0 - e.u) if e.kurve else bogen + Plan.RASTER - INNEN - e.s
 	if e.geist <= 0.0:
 		for a in autos:
 			if is_same(a, e):
+				continue
+			if im_bogen < 40.0 and not a.kurve and a.kn == ecke and a.r == e.nach and a.l == e.l and a.s < 30.0:
+				var frei_: float = im_bogen + a.s - INNEN - halb - a.lang - 1.6
+				if frei_ < wartet_auf:
+					wartet_auf = frei_
+					hinter = a
 				continue
 			var w: Vector3 = a.ort - o
 			if absf(w.x) + absf(w.z) > 45.0:
@@ -364,6 +406,10 @@ func _denke(e: Dictionary, dt: float) -> void:
 				wartet_auf = platz
 				hinter = a
 		v = minf(v, _bremsweg(wartet_auf))
+		# vorn haelt jemand den Verkehr auf (ich stehe auf der Strasse): rechtzeitig auf die andere Spur
+		if hinter != null and hinter.sperrt and hinter.steht > 3.0 and wartet_auf > 5.0 and wartet_auf < 25.0 \
+				and not e.kurve and not e.frei and absf(e.seit) < 0.01:
+			_andere_spur(e)
 	# --- Wracks: anhalten oder auf die andere Spur
 	var wrack: float = welt.wracks.im_weg(o, RICHTUNG[e.r] if not e.kurve else h) - halb - 5.0 if absf(e.seit) < 0.4 else 60.0
 	if wrack < 20.0 and not e.kurve and not e.frei and absf(e.seit) < 0.01 and _andere_spur(e):
@@ -375,7 +421,7 @@ func _denke(e: Dictionary, dt: float) -> void:
 	for m in welt.menschen.liste:
 		if m.gehalten or m.position.y > 1.4 or not m.visible:
 			continue
-		var f := _im_weg(e, m.position, m.v if m.was == "fliegt" else Vector3.ZERO)
+		var f := _im_weg(e, m.position, m.v if m.was == "fliegt" else m.laufweg() * (1.4 if e.v < 3.0 else 1.0) / 0.6)
 		mensch = minf(mensch, f)
 	var sp: CharacterBody3D = welt.spieler
 	if sp.position.y < 1.0 and sp.position.y > -1.0 and sp.hoch < 0.8 and not welt.arme.steuert():
@@ -451,7 +497,9 @@ func _im_weg(e: Dictionary, p: Vector3, tempo: Vector3) -> float:
 ## Darf das Auto in die Kreuzung? bis = Meter bis zur Haltelinie
 func _darf(e: Dictionary, bis: float, dt: float) -> bool:
 	var k: Vector2i = e.kn + SCHRITT[e.r]
-	if Plan.hat_ampel(k):
+	var schild := not Plan.hat_ampel(k)
+	e.zu = false
+	if not schild:
 		var f := ampel(k, e.r % 2)
 		# bei Gelb nur noch, wer nicht mehr gut halten kann und es bis Rot schafft
 		var rest := GRUEN + GELB - fposmod(_uhr(k) - (e.r % 2) * HALB, HALB * 2.0)
@@ -468,6 +516,7 @@ func _darf(e: Dictionary, bis: float, dt: float) -> bool:
 		return true
 	var links: bool = posmod(e.r + 1, 4) == e.nach
 	var raus := _ort(k, e.nach, e.l, INNEN + 8.0)
+	var gegen := posmod(e.r + 2, 4)
 	for a in autos:
 		if is_same(a, e):
 			continue
@@ -476,14 +525,21 @@ func _darf(e: Dictionary, bis: float, dt: float) -> bool:
 			# von der Seite kommend, oder am Stoppschild ueberhaupt
 			if a.r % 2 != e.r % 2 or not Plan.hat_ampel(k) and a.r != e.r:
 				return false
-			if links and a.r != e.r and a.nach != posmod(a.r + 1, 4):
-				return false
+			# Linksabbieger und Gegenverkehr nie zugleich, egal wer zuerst da war
+			if a.r == gegen and links != (a.nach == posmod(a.r + 1, 4)) and not (a.kurve and a.u > 0.85):
+				if links or a.nach == posmod(a.r + 1, 4) and a.nach != a.r:
+					return false
 		# Linksabbieger lassen den Gegenverkehr durch
-		if links and not a.kurve and a.r == posmod(e.r + 2, 4) and a.kn + SCHRITT[a.r] == k and a.nach != posmod(a.r + 1, 4) \
+		if links and not a.kurve and a.r == gegen and a.kn + SCHRITT[a.r] == k and a.nach != posmod(a.r + 1, 4) \
 				and Plan.hat_ampel(k) and a.v > 1.0 and Plan.RASTER - INNEN - a.s < maxf(a.v, a.ziel_v) * 5.5:
 			return false
 		# Kreuzung nicht zustellen: dahinter muss Platz sein
-		if a.v < 2.0 and a.ort.distance_to(raus) < a.lang + e.lang + 1.0 and a.h.dot(RICHTUNG[e.nach]) > 0.7:
+		if a.v < 2.0 and a.h.dot(RICHTUNG[e.nach]) > 0.7 and (a.ort.distance_to(raus) < a.lang + e.lang + 1.0 \
+				or not a.kurve and a.kn == k and a.r == e.nach and a.l == e.l and a.s < INNEN + 8.0):
+			e.zu = true
+			return false
+		# Stoppschild: wer deutlich laenger wartet, kommt zuerst (ausser er kann gerade nicht)
+		if schild and not a.frei and not a.kurve and not a.zu and not a.sperrt and a.kn + SCHRITT[a.r] == k and a.halt_t > e.halt_t + 3.0 and a.r != e.r:
 			return false
 	return true
 

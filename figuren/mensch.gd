@@ -29,6 +29,8 @@ var _ziel_ort := Vector3.ZERO
 var _tempo := 1.4
 var _gang := 1.4
 var _richt := Vector3.FORWARD
+var _quert := false              # geht gerade ueber die Strasse
+var _auto_t := 0.0               # so lange steht schon ein Auto im Weg
 var _zebra := Vector3.INF        # wartet, bis er dorthin ueber die Strasse darf
 var _seit := 0.0                 # weicht gerade zur Seite aus
 var _dreh := 0.0                 # Ueberschlag im Flug
@@ -305,6 +307,19 @@ func _gehe(dt: float) -> void:
 	if _seit != 0.0:
 		r = (r + Vector3(-r.z, 0, r.x) * 0.75 * signf(_seit)).normalized()
 		_seit = move_toward(_seit, 0.0, dt)
+	# ein Auto steht im Weg: kurz warten, dann umkehren
+	if _quert and was == "geht" and welt.verkehr.versperrt(position, r):
+		_auto_t += dt
+		if _auto_t > 1.5 and _von >= 0:
+			_auto_t = -4.0
+			var z := _von
+			_von = _ziel
+			_ziel = z
+			_ziel_ort = wege.orte[z]
+		if _auto_t >= 0.0:
+			return
+	else:
+		_auto_t = move_toward(_auto_t, 0.0, dt)
 	# Bogen statt Ecke
 	_richt = _richt.lerp(r, minf(1.0, dt * (7.0 if was == "geht" else 11.0)))
 	_richt.y = 0.0
@@ -327,6 +342,11 @@ func _gehe(dt: float) -> void:
 		_fest_t = 0.0
 		if not _heim():
 			_weiter()
+
+
+## Wohin er gerade laeuft (m/s), fuer die Autos.
+func laufweg() -> Vector3:
+	return _richt * _tempo if _warte <= 0.0 and was in ["geht", "flieht"] else Vector3.ZERO
 
 
 func _naechster() -> void:
@@ -361,6 +381,7 @@ func _naechster() -> void:
 		x -= werte[k - a]
 		k += 1
 	var zebra: bool = wege.zebra[k] == 1
+	_quert = zebra
 	_von = i
 	_ziel = wege.nach[k]
 	_ziel_ort = _neben(_ziel) if not zebra else wege.orte[_ziel] + (position - wege.orte[i]).limit_length(0.8)

@@ -47,11 +47,12 @@ Fertig und im Spiel.
 - [x] Kritik (Bild): alle Menschen stehen komisch, vorderes Bein zappelt. Ursache: die Stand-Korrektur rechnete mit veralteten Knochen und tat nichts. Neu: `posen.gd` `ruhig()` (Füße flach unter der Hüfte), Schläge behalten den breiten Stand (`_kampf`), Füße setzen beim Anhalten weich auf (`fuesse.gd` `_hub`). Wartet auf Test. Stand davor: `6f3207f`.
 - [x] Autos packen, werfen, kaputt machen: mit den Greifarmen packen (auch fahrende), tragen, damit klettern, werfen; Greifarm-Schlag schiebt sie weg, Faust macht eine Beule, Sprung aufs Dach drückt es ein, geworfene Müllcontainer auch. Dellen, Glasbruch, Haube und Türen springen auf, Stoßstangen und Räder fallen ab, Rauch. Verkehr wechselt vor Wracks die Spur. Wartet auf Test. Stand davor: `a86cba5`.
 - [x] Starkes Hängen (Video 30.12., 18–40 Bilder/s beim Rennen): Es wurde beim Spielen dauernd nachgeladen. Jetzt Ladebalken am Anfang, danach nichts mehr. Rauch dicht vor der Kamera durchsichtig. Wartet auf Test. Stand davor: `65278db`. Falls es weiter hängt: im Video auf Rechnen/Zeichnen/Grafik schauen.
-- Für den Feinschliff noch offen: Selten streifen sich Autos beim Abbiegen oder jemand wird am Zebrastreifen angefahren (`tools/verkehr.gd` TEIL=b, SAAT=3).
+- [x] Feinschliff 2, Verkehr: Linksabbieger und Gegenverkehr fahren nie zugleich, am Stoppschild kommt der Längste zuerst, Autos sehen Fußgänger früher, Menschen laufen nicht in Autos, Autos weichen aus, wenn er auf der Straße steht. Wartet auf Test. Stand davor: `9d31254`.
+- Für den Feinschliff noch offen (ihm vorgeschlagen): Menschen laufen durch Bänke; Altstadt-Rückseiten und Höfe kahl; Gärten leer, Zäune gleich.
 - [x] Blut: Tropfen beim Treffer, Flecken an Boden und Wand, Lache unter Liegenden, Flecken auf Haut und Kleidung, Tropfspur beim Fliehen; trocknet und verschwindet nach 90 s. Wartet auf Test. Stand davor: `5fb9317`.
 - [x] Ladebalken dauerte auf seinem iPhone 1–3 Minuten (Video 30.12.): Stadt liegt jetzt fertig gerechnet in `gebacken/` (24 MB). („Perfekt“)
 - [x] Töne (30.12.): Springen, Landen, Faust, Greifarm, Werfen (je Material) und Unfall klingen verschieden; Menschen schreien mit eigener Stimme (Mann/Frau). Kritik 31.12.: Stimmen verstimmt, Männer mit Frauenschrei → neue Aufnahmen (8 Männer, u. a. Medieval Underground, 9 Frauen), nicht mehr verzerrt. Wartet auf Test. Stand davor: `b60417f`.
-- [x] Feinschliff 1, freie Sicht: Masten, Stämme, Kisten, Bordwände zwischen Kamera und Figur lösen sich auf. Wartet auf Test. Stand davor: `ece3148`.
+- [x] Feinschliff 1, freie Sicht: Masten, Stämme, Kisten, Bordwände zwischen Kamera und Figur lösen sich auf (danach „weiter“). Stand davor: `ece3148`.
 - [ ] Weiter mit dem Feinschliff (Vorschläge stehen oben unter „noch offen“, er wählt), keine neuen Viertel.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 
