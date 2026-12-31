@@ -541,3 +541,26 @@ for a_ in np.arange(0.1, 10.8, 0.42):
 muenz = lies(G + "/casino-audio/" + sorted(f for f in os.listdir(G + "/casino-audio") if f.startswith("chips"))[0])
 teile_ = [(band(tempo(muenz, 0.8), 240, 2200), 0.5, w_) for w_ in (1.7, 4.9, 8.3)]
 schreibe("automaten_1", rund(band(mix(12.0, (halle, 1.0, 0.0), (band(kuehl[:n_], 210, 700), 0.15, 0.0), *teile_), 210, 1700), 10.4, 1.0), 0.45, 0.0005)
+
+# Villen: schwere Holztuer (satt, weich), Glastuer rollt in ihrer Schiene, Kamin knistert (dichter und waermer als die Tonne)
+zv = np.random.default_rng(120)
+holzt = band(tempo(lies(RP + "doorClose_2.mp3"), 0.8), 210, 1300)
+klick = band(tempo(lies(RP + "metalLatch.mp3"), 1.1), 300, 2400)[:int(R * 0.18)]
+schreibe("villentuer_auf_1", mix(1.0, (klick, 0.7, 0.0), (band(luft(0.6, 380, 300, 0.4, zv), 210, 900), 0.45, 0.08)), 0.5, 0.35)
+schreibe("villentuer_zu_1", mix(1.0, (raum(holzt, 0.25), 1.0, 0.0), (klick, 0.35, 0.09)), 0.62, 0.3)
+def rollt(dauer):
+    m_ = int(R * dauer)
+    u = np.arange(m_) / m_
+    x = band(zv.standard_normal(m_), 260, 1500, (620, 0.5, 2.2)) * np.sin(np.pi * u) ** 0.6
+    return x * (1 + 0.35 * np.sin(2 * np.pi * 23 * dauer * u))
+stopp = band(tempo(lies(I + "Glass_medium_001.mp3"), 0.55), 230, 1500)[:int(R * 0.3)]
+schreibe("schiebetuer_auf_1", mix(0.75, (rollt(0.5), 0.8, 0.0), (stopp, 0.35, 0.44)), 0.5, 0.3)
+schreibe("schiebetuer_zu_1", mix(0.85, (rollt(0.45), 0.7, 0.0), (stopp, 0.6, 0.4), (klick, 0.35, 0.45)), 0.55, 0.3)
+n_ = int(R * 9)
+glut = band(zv.standard_normal(n_), 210, 520) * (1 + 0.3 * np.interp(np.arange(n_), np.linspace(0, n_, 40), zv.standard_normal(40)))
+knack = np.zeros(n_)
+for _ in range(46):
+    a_ = zv.integers(0, n_ - 4000)
+    l_ = zv.integers(200, 1500)
+    knack[a_:a_ + l_] += zv.standard_normal(l_) * np.exp(-np.arange(l_) / (l_ * 0.18)) * zv.uniform(0.2, 1.0) ** 2
+schreibe("kamin_1", rund(mix(9.0, (glut, 0.45, 0.0), (band(knack, 350, 2300), 0.9, 0.0)), 7.6, 1.0), 0.45, 0.0005)

@@ -285,10 +285,10 @@ static func _grundstueck(n: RefCounted, zelle: Vector2i, seite: float, art: Stri
 	var alt := Kram.ein(n, Vector3(mx, P, hz))
 	match art:
 		"kubus": Villa.kubus(n, rng, seite)
-		"kubus2": Villa.kubus(n, rng, seite, Color(0.24, 0.23, 0.22), Color(0.86, 0.8, 0.7))
+		"kubus2": Villa.kubus(n, rng, seite, Color(0.24, 0.23, 0.22), Color(0.86, 0.8, 0.7), "villa_block")
 		"spanisch": Villa.spanisch(n, rng, seite)
-		"spanisch2": Villa.spanisch(n, rng, -seite, Color(0.88, 0.62, 0.45))
-		"pavillon": Villa.pavillon(n, rng, seite)
+		"spanisch2": Villa.spanisch(n, rng, -seite, Color(0.88, 0.62, 0.45), "villa_palma")
+		"pavillon": Villa.pavillon(n, rng, seite, "villa_party" if zelle == Vector2i(-1, -3) else "villa_glas")
 		"riegel": Villa.riegel(n, rng, seite)
 		"riegel2": Villa.riegel(n, rng, -seite, Color(0.32, 0.24, 0.19))
 		"rund": Villa.rundhaus(n, rng)
@@ -361,7 +361,7 @@ static func _club(n: RefCounted, T: Transform3D, loecher: Array, rng: RandomNumb
 		Auto.parke(n, Vector3(x, P + 0.05, -17.0), rng.randf_range(-0.05, 0.05), art, Color.html(SPORT[(i * 3 + 1) % SPORT.size()] if art == "sport" else NOBEL[i % NOBEL.size()]))
 	# Clubhaus
 	var alt := Kram.ein(n, Vector3(0, P, 2.0))
-	Villa.pavillon(n, rng)
+	Villa.pavillon(n, rng, 1.0, "villa_club")
 	Kram.setze(n, alt)
 	alt = Kram.ein(n, Vector3(0, P + 4.7, 10.2))
 	Schrift.schreibe(n, Vector3(6.0, 0.0, -2.4), "HILLSIDE CLUB", 1.0, Villa.GOLD, Netz.METALL, 0.12)

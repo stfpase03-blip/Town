@@ -2,12 +2,14 @@ extends Node3D
 ## Begehbare Haeuser: Haustuer, Treppenhaus bis aufs Dach, auf jedem Stock Wohnungen. Die Bausteine (Netze, Koerper)
 ## sind fertig gerechnet (stadt/innen.gd, gebacken/innen.bin) und werden nur dort aufgestellt, wo ich gerade bin.
 ## Die Tueren stehen in stadt.tueren: [Lage (Mitte der Haustuer, y = Hochparterre), Hoehe des Hochparterres, Stockwerke,
-## links Wohnung?, rechts?, Zahl]. Haustuer und Dachtuer gehen von selbst auf, Wohnungen mit dem Knopf oder mit einem Schlag.
+## links Wohnung?, rechts?, Zahl], Laeden: [Lage, Art], Villen: [Lage, Baustein, 1 oder -1 = gespiegelt]. Haustuer und Dachtuer gehen von selbst auf, Wohnungen mit dem Knopf oder mit einem Schlag.
 
 const Innen := preload("res://stadt/innen.gd")
+const VI := preload("res://stadt/villa_innen.gd")
 const Gebacken := preload("res://stadt/gebacken.gd")
 const STOCK := 3.0
-const TOENE := {"fernseher": -17.0, "luefter": -16.0, "beat": -9.0, "tropfen": -12.0, "kuehlschrank": -15.0, "automaten": -10.0}
+const TOENE := {"fernseher": -17.0, "luefter": -16.0, "beat": -9.0, "tropfen": -12.0, "kuehlschrank": -15.0, "automaten": -10.0,
+	"kamin": -13.0, "klavier": -13.0, "musik": -8.0}
 
 var welt: Node3D
 var drin := false               # bin ich in einem Haus? (Kamera naeher, kein Klettern)
@@ -16,6 +18,7 @@ var _teile := {}                # Name -> Baustein
 var _haeuser: Array = []
 var _zellen := {}               # Zellen, deren Tueren schon hier sind
 var _laeden: Array = []
+var _villen: Array = []         # wie Laeden: EIN Baustein, mehrere Tueren (stadt/villa_innen.gd)
 var _zu := {}                   # "haus"/"dach" -> MultiMesh: alle geschlossenen Tueren der Stadt
 var _hier: Dictionary = {}      # das Haus, in dem ich bin
 var _hand: Dictionary = {}      # Tuer in Reichweite
@@ -76,13 +79,14 @@ func _sammle() -> void:
 			_haeuser.erase(h)
 			_zellen.erase(h.zelle)
 			neu = true
-	for l in _laeden.duplicate():
+	for l in _laeden + _villen:
 		if not welt.stadt.tueren.has(l.zelle):
 			_entlasse(l, func(_m): return true)
 			l.wurzel.queue_free()
 			if l.k != null:
 				l.k.queue_free()
 			_laeden.erase(l)
+			_villen.erase(l)
 			_zellen.erase(l.zelle)
 	for z in welt.stadt.tueren:
 		if _zellen.has(z):
@@ -91,6 +95,9 @@ func _sammle() -> void:
 		for e: Array in welt.stadt.tueren[z]:
 			if e.size() == 2:
 				_laden_neu(z, e)
+				continue
+			if e.size() == 3:
+				_villa_neu(z, e)
 				continue
 			neu = true
 			var t: Transform3D = e[0]
@@ -108,13 +115,53 @@ func _sammle() -> void:
 ## Laden: Tuer haengt immer, Einrichtung nur, wenn ich nah bin
 func _laden_neu(zelle: Vector2i, e: Array) -> void:
 	var t: Transform3D = e[0]
-	var l := {"zelle": zelle, "t": t, "inv": t.affine_inverse(), "art": e[1], "k": null, "leute": [], "wohnungen": {}, "tief": 0.0, "stock": 1}
+	var l := {"zelle": zelle, "t": t, "inv": t.affine_inverse(), "art": e[1], "teil": "laden_" + e[1], "seite": 0, "k": null, "leute": [], "wohnungen": {}, "tief": 0.0, "stock": 1}
 	var k := Node3D.new()
 	k.transform = t
 	add_child(k)
 	_tuer(l, "laden", 0, 0, k)
 	l.wurzel = k
 	_laeden.append(l)
+
+
+func _villa_neu(zelle: Vector2i, e: Array) -> void:
+	var t: Transform3D = e[0]
+	var s: float = e[2]
+	var l := {"zelle": zelle, "t": t, "inv": t.affine_inverse(), "art": e[1], "teil": e[1], "seite": int(s), "k": null, "leute": [], "wohnungen": {},
+		"tief": 0.0, "stock": 1, "raeume": VI.raeume(e[1], s), "blaetter": []}
+	l.kasten = l.raeume.reduce(func(a: AABB, b: AABB): return a.merge(b))
+	var k := Node3D.new()
+	k.transform = t
+	add_child(k)
+	var i := 0
+	for q: Array in VI.tueren(e[1], s):
+		_tuer(l, "villa", i, 0, k, q)
+		i += 1
+	l.wurzel = k
+	_villen.append(l)
+
+
+func _villa(l: Dictionary, p: Vector3) -> void:
+	var q: Vector3 = l.inv * p
+	var k: AABB = l.kasten
+	var weit := q.distance_to(q.clamp(k.position, k.end))
+	if l.k == null and weit < 11.0:
+		l.k = Node3D.new()
+		l.k.transform = l.t
+		add_child(l.k)
+		_netz(l.teil, l.k, Transform3D(Basis.from_scale(Vector3(l.seite, 1, 1)), Vector3.ZERO))
+		_fest(l.teil, l.k, l.seite < 0)
+		_besuch(l, 0, l.seite, _teile[l.teil].plaetze, VI.HAEUSER[l.teil][1], "villen")
+	elif l.k != null and weit > 17.0:
+		_entlasse(l, func(_m): return true)
+		l.k.queue_free()
+		l.k = null
+	if weit > 40.0:
+		return
+	if l.k != null and l.raeume.any(func(r: AABB): return r.has_point(q + Vector3.UP * 0.4)):
+		_hier = l
+	for d in l.blaetter:
+		_selbst(d, q)
 
 
 func _laden(l: Dictionary, p: Vector3) -> void:
@@ -149,6 +196,8 @@ func _lage(h: Dictionary, art: String, stock: int, seite: int, auf: float) -> Tr
 			return Transform3D(Basis(Vector3.UP, 1.62 * auf), Vector3(-Innen.TUER_B + 0.01, -h.tief, -0.14))
 		"dach":
 			return Transform3D(Basis(Vector3.UP, 1.75 * auf), Vector3(-Innen.DT_B + 0.01, (h.stock - 1) * STOCK + Innen.DACH, Innen.HINTEN - 0.1))
+		"villa":
+			return Transform3D()
 		"laden":
 			return Transform3D(Basis(Vector3.UP, 1.62 * auf), Vector3(Innen.LT0 + 0.01, 0.0, -0.14))
 	return Transform3D(Basis(Vector3.UP, -PI * 0.5 + 1.5 * auf * seite), Vector3(seite * 2.075, stock * STOCK, Innen.WT0 + 0.05))
@@ -273,19 +322,27 @@ func _etage_weg(h: Dictionary, stock: int) -> void:
 	h.etagen.erase(stock)
 
 
-func _tuer(h: Dictionary, art: String, stock: int, seite: int, wohin: Node3D) -> void:
+func _tuer(h: Dictionary, art: String, stock: int, seite: int, wohin: Node3D, villa := []) -> void:
 	var d := {"art": art, "stock": stock, "seite": seite, "ist": 0.0, "soll": 0.0, "k": Node3D.new(), "h": h, "kaputt": false}
 	wohin.add_child(d.k)
-	_netz("blatt_" + art if art != "wohnung" else ("blatt_wohnung_%d" % (_wuerfel(h, stock, seite, 3) % 4)), d.k)
-	var gr := Vector2(Innen.LT_B, Innen.LT_H) if art == "laden" else Vector2(Innen.TUER_B * 2.0, Innen.TUER_H) if art == "haus" else (Vector2(Innen.DT_B * 2.0, Innen.DT_H) if art == "dach" else Vector2(Innen.WT1 - Innen.WT0, Innen.WT_H))
+	if art == "villa":
+		d.lage = villa[0]
+		d.gr = Vector2(villa[1], villa[2])
+		d.schieb = villa[3] == VI.SCHIEBE
+	_netz("blatt_%s_%d" % [h.teil, stock] if art == "villa" else "blatt_" + art if art != "wohnung" else ("blatt_wohnung_%d" % (_wuerfel(h, stock, seite, 3) % 4)), d.k)
+	var gr: Vector2 = d.gr if art == "villa" else Vector2(Innen.LT_B, Innen.LT_H) if art == "laden" else Vector2(Innen.TUER_B * 2.0, Innen.TUER_H) if art == "haus" else (Vector2(Innen.DT_B * 2.0, Innen.DT_H) if art == "dach" else Vector2(Innen.WT1 - Innen.WT0, Innen.WT_H))
 	var fest := StaticBody3D.new()
 	fest.collision_mask = 0
 	d.form = CollisionShape3D.new()
 	d.form.shape = BoxShape3D.new()
 	d.form.shape.size = Vector3(gr.x, gr.y, 0.1)
-	d.form.position = Vector3(gr.x * 0.5, gr.y * 0.5, 0)
+	d.form.position = Vector3(gr.x * 0.5, gr.y * 0.5, -0.15 if art == "villa" else 0.0)
 	fest.add_child(d.form)
 	d.k.add_child(fest)
+	if art == "villa":
+		h.blaetter.append(d)
+		_schwenke(d)
+		return
 	if art == "laden":
 		h.tuer = {"blatt": d}
 		_schwenke(d)
@@ -300,7 +357,11 @@ func _tuer(h: Dictionary, art: String, stock: int, seite: int, wohin: Node3D) ->
 
 
 func _schwenke(d: Dictionary) -> void:
-	var t := _lage(d.h, d.art, d.stock, d.seite, smoothstep(0.0, 1.0, d.ist))
+	var auf := smoothstep(0.0, 1.0, d.ist)
+	if d.art == "villa":
+		d.k.transform = d.lage * (Transform3D(Basis(), Vector3(d.gr.x * 0.93 * auf, 0, 0)) if d.schieb else Transform3D(Basis(Vector3.UP, 1.62 * auf), Vector3(0.01, 0, 0)))
+		return
+	var t := _lage(d.h, d.art, d.stock, d.seite, auf)
 	if d.art == "wohnung":
 		t.origin.y = 0.0          # haengt am Stockwerk
 	d.k.transform = t
@@ -338,7 +399,7 @@ func _wohnung_weg(h: Dictionary, stock: int, seite: int) -> void:
 
 
 ## Bewohner: kommen aus der Ferne, wo ich sie nicht sehe
-func _besuch(h: Dictionary, stock: int, seite: int, orte: Array, hoechstens: int) -> void:
+func _besuch(h: Dictionary, stock: int, seite: int, orte: Array, hoechstens: int, kleider := "siedlung") -> void:
 	var leute: Node3D = welt.menschen
 	if not leute.visible:
 		return
@@ -357,7 +418,7 @@ func _besuch(h: Dictionary, stock: int, seite: int, orte: Array, hoechstens: int
 		if seite < 0:
 			p.x = -p.x
 			w = -w
-		leute._kleide(m, "siedlung")
+		leute._kleide(m, kleider)
 		m.setze_lage(o[0], h.t * (p + Vector3.UP * stock * STOCK), w + h.t.basis.get_euler().y)
 		h.leute.append([m, stock, seite])
 
@@ -368,6 +429,7 @@ func _besuch(h: Dictionary, stock: int, seite: int, orte: Array, hoechstens: int
 func _mitte(d: Dictionary) -> Vector3:
 	match d.art:
 		"haus": return Vector3(0, -d.h.tief + 1.0, -0.14)
+		"villa": return d.lage * Vector3(d.gr.x * 0.5, 1.0, -0.15)
 		"laden": return Vector3(Innen.LT0 + Innen.LT_B * 0.5, 1.0, -0.14)
 		"dach": return Vector3(0, (d.h.stock - 1) * STOCK + Innen.DACH + 1.0, Innen.HINTEN - 0.1)
 	return Vector3(d.seite * 2.075, d.stock * STOCK + 1.0, (Innen.WT0 + Innen.WT1) * 0.5)
@@ -390,6 +452,9 @@ func _bewege(d: Dictionary, auf: bool) -> void:
 	d.soll = 1.0 if auf else 0.0
 	if d.art == "laden" and auf:
 		welt.klang.kurz("ladenglocke", -9.0, randf_range(0.97, 1.03))
+	if d.art == "villa":
+		welt.klang.kurz(("schiebetuer" if d.schieb else "villentuer") + ("_auf" if auf else "_zu"), -8.0, randf_range(0.96, 1.04))
+		return
 	welt.klang.kurz(("tuer_auf" if auf else "tuer_zu") if d.art == "wohnung" else ("haustuer_auf" if auf else "haustuer_zu"), -8.0, randf_range(0.94, 1.06))
 
 
@@ -490,6 +555,8 @@ func schritt(delta: float) -> void:
 					_wohnung_weg(h, d.stock, d.seite)
 	for l in _laeden:
 		_laden(l, p)
+	for l in _villen:
+		_villa(l, p)
 	_t_delta = delta
 	drin = not _hier.is_empty()
 	if _schlag_t > 0.0:
@@ -504,6 +571,8 @@ func schritt(delta: float) -> void:
 ## Haustuer, Dachtuer, Ladentuer: gehen von selbst auf und zu
 func _selbst(d: Dictionary, q: Vector3) -> void:
 	var w := _mitte(d) - q - Vector3.UP
+	if d.art == "villa":
+		w = w * d.lage.basis          # quer zur Tuer messen
 	var waag := Vector2(w.x, w.z).length()
 	var tempo: float = welt.spieler.tempo_jetzt
 	if d.soll < 0.5 and waag < 1.9 + tempo * 0.22 and absf(w.x) < 1.5 and absf(w.y) < 1.6 and not welt.arme.steuert():
@@ -560,13 +629,15 @@ func _licht(delta: float, p: Vector3) -> void:
 				var d := o.distance_to(p + Vector3.UP * 1.2) + 1.5 * absf(o.y - p.y - 1.5)
 				if d < 13.0:
 					alle.append([d, str(h.nr, x[0], i), o, b.licht[i] if i < b.licht.size() else Color(1.0, 0.86, 0.66)])
-	for l in _laeden:
-		if l.k == null or l != _hier and l.tuer.blatt.ist == 0.0:
+	for l in _laeden + _villen:
+		if l.k == null or l != _hier and (l.tuer.blatt.ist == 0.0 if l.seite == 0 else l.blaetter.all(func(d): return d.ist == 0.0)):
 			continue
-		var b: Dictionary = _teile["laden_" + l.art]
+		var b: Dictionary = _teile[l.teil]
+		var spiegel := Vector3(-1.0 if l.seite < 0 else 1.0, 1, 1)
 		for i in b.lampen.size():
-			var o: Vector3 = l.t * b.lampen[i]
-			alle.append([o.distance_to(p), l.art + str(i), o, b.licht[i] if i < b.licht.size() else Color(1.0, 0.92, 0.78)])
+			var o: Vector3 = l.t * (b.lampen[i] * spiegel)
+			var d := o.distance_to(p) + (2.5 * absf(o.y - p.y - 2.2) if l.seite else 0.0)
+			alle.append([d, l.art + str(l.seite, i), o, b.licht[i] if i < b.licht.size() else Color(1.0, 0.92, 0.78)])
 	# wer schon brennt, bleibt eher an: sonst springt das Licht zwischen zwei gleich weiten Lampen hin und her
 	for a in alle:
 		if _lichter.any(func(s): return s.an and s.key == a[1]):
@@ -614,10 +685,12 @@ func _klang(delta: float, p: Vector3) -> void:
 						laut = l
 						art = o[0]
 	if drin and _hier.has("art"):
-		for o: Array in _teile["laden_" + _hier.art].plaetze:
+		for o: Array in _teile[_hier.teil].plaetze:
 			if TOENE.has(o[0]):
-				art = o[0]
-				laut = TOENE[art] - (_hier.t * o[1].origin as Vector3).distance_to(p) * 0.8
+				var l: float = TOENE[o[0]] - (_hier.t * (o[1].origin * Vector3(-1.0 if _hier.seite < 0 else 1.0, 1, 1)) as Vector3).distance_to(p) * 0.8
+				if l > laut:
+					laut = l
+					art = o[0]
 	if art != "" and art != _klang_art and (_quelle.volume_db < -45.0 or not _quelle.playing):
 		_klang_art = art
 		_quelle.stream = _ton(art)

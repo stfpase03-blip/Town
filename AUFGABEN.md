@@ -91,7 +91,7 @@ Fertig und im Spiel.
   - [ ] 6. Gebäude begehbar, Viertel für Viertel, zuerst das Armenviertel.
     - [x] Armenviertel und Koloss: 68 Treppenhäuser bis aufs Dach, auf jedem Stock Wohnungen (7 Arten), Türen auf, zu oder eintreten, Bewohner; Kiosk, Wettbüro, Spielhalle, Getränkeladen. Stand davor: `7a70705`. Getestet: „An sich ist es top“. Behoben: Leute steckten in den Sofas, Flackern an Stufen, Zetteln und Schmierereien, flackernder Sonnenstrich im Hof vom Koloss (offene Hausseiten).
     - **Seine Entscheidung (31.12.): nicht zu viel begehbar machen („unnötiger Schnickschnack“).** Nur noch:
-    - [ ] ein paar Häuser im Reichenviertel (vielleicht)
+    - [x] Häuser im Reichenviertel: 9 Villen begehbar (zwei Stockwerke, Küche, Kamin, Billard, Bad, Tresor; Partyhaus mit DJ, Clubhaus mit Bar und Fitness), Haustür und Glastüren gehen von selbst auf, eigene Töne. Wartet auf Test. Stand davor: `798bbfc`.
     - [ ] ein paar Hochhäuser, dann ist Aufgabe 6 fertig
   - Danach will er langsam **Gameplay, vielleicht Kämpfen**: vorher mit ihm besprechen.
   - [ ] 7. Neue Outfits.
@@ -118,6 +118,7 @@ Fertig und im Spiel.
 - `97caa11`: muskulöse Figur („Perfekt“), Stand vor dem Schaden an Boden und Wand
 - `2919f3b`: Schaden an Boden und Hauswand („Es ist perfekt“), Stand vor den Glasscheiben
 - `7a70705`: Verletzungen, Explosionen, Blut ohne Flimmern (danach „weiter mit den Gebäuden im Armenviertel“)
+- `798bbfc`: Sofas, Flackern und Schatten in den Häusern behoben (danach „Weiter“, keine Kritik)
 - `10e20a6`: Häuser im Armenviertel und Koloss begehbar („An sich ist es top“)
 
 ## Teile aus meinen anderen Projekten

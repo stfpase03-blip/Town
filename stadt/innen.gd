@@ -1205,4 +1205,5 @@ static func alle() -> Dictionary:
 			var w := worte(i, s)
 			if not w.is_empty():
 				aus["worte_%d_%d" % [i, s]] = w
+	aus.merge(load("res://stadt/villa_innen.gd").alle())
 	return aus

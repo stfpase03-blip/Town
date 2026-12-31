@@ -13,6 +13,8 @@ Alles ist frei nutzbar (CC0 oder gemeinfrei).
 | `heizwerk`, `bruzzeln`, `tropfen` (Koloss) | npm-Paket `game-sound-effects` 0.2.6, dort von Freesound (CC0) |
 | `haustuer_auf`, `haustuer_zu`, `tuer_auf`, `tuer_zu`, `tuer_tritt`, `luefter`, `fernseher`, `kuehlschrank`, `automaten` (Häuser und Läden) | npm-Paket `game-sound-effects` 0.2.6 (Kenney, OpenGameArt, Freesound; CC0), gemischt mit `tools/ton/echt.py` |
 | `hausflur`, `ladenglocke` | selbst gerechnet (`tools/ton/echt.py`) |
+| `villentuer_auf`, `villentuer_zu`, `schiebetuer_auf`, `schiebetuer_zu` (Villen) | npm-Paket `game-sound-effects` 0.2.6 (Kenney; CC0) und selbst gerechnet (`tools/ton/echt.py`) |
+| `kamin` (Villen) | selbst gerechnet (`tools/ton/echt.py`) |
 | `beat` (Koloss) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
 | `motor_sport` | aus `motor.wav` (Wikimedia „Rover-v8-rr79“, gemeinfrei) |
 | `wusch`, Luft in `sprung`, Rauschen in `bunker` (dazu Kenney-Triebwerk, CC0) | selbst gerechnet (`tools/ton/echt.py`) |

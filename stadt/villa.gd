@@ -5,8 +5,10 @@ extends RefCounted
 const Netz := preload("res://bau/netz.gd")
 const Schrift := preload("res://bau/schrift.gd")
 const Kram := preload("res://stadt/siedlung_kram.gd")
+const Innen := preload("res://stadt/innen.gd")
 const Wohnblock := preload("res://stadt/wohnblock.gd")
 const Garten := preload("res://stadt/wohngarten.gd")
+const VI := preload("res://stadt/villa_innen.gd")
 
 const WEISS := Color(0.93, 0.92, 0.89)
 const CREME := Color(0.9, 0.83, 0.7)
@@ -56,6 +58,58 @@ static func geschoss(n: RefCounted, x0: float, x1: float, z0: float, z1: float, 
 	n.fest_kiste(Vector3((x0 + x1) * 0.5, y + hoch * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, hoch, z1 - z0))
 
 
+## Begehbares Geschoss e eines Hauses aus villa_innen.gd (PLAN): Waende mit Loechern, fester Mantel, innen leer
+static func hohl(n: RefCounted, plan: String, e: int, s: float, farbe: Color, rng: RandomNumberGenerator, schicht := Netz.PUTZ, rahmen := DUNKEL) -> void:
+	var T: Transform3D = n.basis
+	var g: Dictionary = VI.PLAN[plan].etagen[e]
+	var bogen: bool = VI.PLAN[plan].has("bogen")
+	var x0: float = g.x0 if s > 0.0 else -g.x1
+	var x1: float = g.x1 if s > 0.0 else -g.x0
+	var hoch: float = g.hoch
+	for i in 4:
+		var L := _wand(n, T, x0, g.z0, x1, g.z1, g.y, i)
+		var liste := VI.loecher(plan, e, i, s)
+		for t: Array in Innen.stuecke(0.0, L, 0.0, hoch, liste.map(func(l): return [l[0], l[1], l[3], l[4]])):
+			_platte(n, t[0], t[1], t[2], t[3], 0.0, farbe, schicht)
+		for l: Array in liste:
+			var tuer_: bool = l[2] in [VI.SCHIEBE, VI.TUER]
+			if not tuer_ and not bogen:
+				_front(n, l[0], l[1], l[3], l[4], rahmen, rng)
+			_laibung(n, l[0], l[1], l[3], l[4], 0.0 if tuer_ or bogen else -0.2, farbe if bogen and not tuer_ else rahmen)
+			if l[2] == VI.TUER:
+				# Anschlag vor dem Blatt: kein heller Spalt ringsum
+				for q: Array in [[l[0], l[0] + 0.05, l[3], l[4]], [l[1] - 0.05, l[1], l[3], l[4]], [l[0] + 0.05, l[1] - 0.05, l[4] - 0.05, l[4]]]:
+					_k(n, q[0], q[1], q[2], q[3], -0.028, -0.006, rahmen, Netz.GLATT)
+		for t: Array in Innen.stuecke(0.0, L, 0.0, hoch, liste.filter(func(l): return l[2] in [VI.SCHIEBE, VI.TUER]).map(func(l): return [l[0], l[1], 0.0, l[4]])):
+			if t[1] - t[0] > 0.01:
+				n.fest_kiste(Vector3((t[0] + t[1]) * 0.5, (t[2] + t[3]) * 0.5, -VI.DICK * 0.5), Vector3(t[1] - t[0], t[3] - t[2], VI.DICK))
+	Kram.setze(n, T)
+	var boden: float = g.boden
+	for r: Rect2 in VI.ohne(Rect2(x0, g.z0, x1 - x0, g.z1 - g.z0), VI.boden_loch(plan, e, s)):
+		n.fest_kiste(Vector3(r.get_center().x, g.y + (boden - 0.3) * 0.5, r.get_center().y), Vector3(r.size.x, boden + 0.3, r.size.y))
+		if e > 0:
+			n.platte(Vector3(r.position.x, g.y, r.position.y), Vector3(r.end.x, g.y, r.position.y), Vector3(r.end.x, g.y, r.end.y), Vector3(r.position.x, g.y, r.end.y), farbe, Netz.PUTZ)
+
+
+## Seiten einer Oeffnung von der Tiefe t bis zur Innenwand
+static func _laibung(n: RefCounted, a: float, b: float, y0: float, y1: float, t: float, f: Color) -> void:
+	var u := -VI.DICK
+	n.platte(Vector3(a, y0, t), Vector3(b, y0, t), Vector3(b, y0, u), Vector3(a, y0, u), f, Netz.GLATT)
+	n.platte(Vector3(a, y1, u), Vector3(b, y1, u), Vector3(b, y1, t), Vector3(a, y1, t), f, Netz.GLATT)
+	n.platte(Vector3(a, y0, t), Vector3(a, y0, u), Vector3(a, y1, u), Vector3(a, y1, t), f, Netz.GLATT)
+	n.platte(Vector3(b, y0, u), Vector3(b, y0, t), Vector3(b, y1, t), Vector3(b, y1, u), f, Netz.GLATT)
+
+
+## Vor einer echten Haustuer: Podest und Lichtstreifen; die Tuer selbst haengt kern/haeuser.gd ein
+static func eingang(n: RefCounted, x: float, z: float, podest := STEIN) -> void:
+	var alt := Kram.ein(n, Vector3(x, 0, z), PI)
+	_k(n, -1.08, -0.9, 0.12, 3.0, 0.0, 0.1, LICHT, Netz.GLATT, Netz.LEUCHT)
+	_k(n, -2.2, 2.2, 0.0, 0.12, 0.0, 2.2, podest, Netz.BETON)
+	n.fest_kiste(Vector3(0, 0.06, 1.1), Vector3(4.4, 0.12, 2.2))
+	Kram.setze(n, alt)
+	n.platz("handy", Vector3(x - 1.6, 0.12, z - 1.5), PI)
+
+
 ## Glasfront von a bis b, etwas zurueckgesetzt, mit schmalen Pfosten (der Raum dahinter kommt vom Shader)
 static func _front(n: RefCounted, a: float, b: float, y0: float, y1: float, rahmen: Color, rng: RandomNumberGenerator) -> void:
 	var t := -0.2
@@ -75,16 +129,32 @@ static func _front(n: RefCounted, a: float, b: float, y0: float, y1: float, rahm
 
 
 ## Flachdach mit Ueberstand; ueber = [vorn, rechts, hinten, links]
-static func dach(n: RefCounted, x0: float, x1: float, z0: float, z1: float, y: float, farbe: Color, ueber: Array, dick := 0.36) -> void:
+static func dach(n: RefCounted, x0: float, x1: float, z0: float, z1: float, y: float, farbe: Color, ueber: Array, dick := 0.36, loch := []) -> void:
 	var a := x0 - float(ueber[3])
 	var b := x1 + float(ueber[1])
 	var c := z0 - float(ueber[2])
 	var d := z1 + float(ueber[0])
-	_k(n, a, b, y, y + dick, c, d, farbe, Netz.GLATT)
-	n.fest_kiste(Vector3((a + b) * 0.5, y + dick * 0.5, (c + d) * 0.5), Vector3(b - a, dick, d - c))
+	if loch.is_empty():
+		_k(n, a, b, y, y + dick, c, d, farbe, Netz.GLATT)
+		n.fest_kiste(Vector3((a + b) * 0.5, y + dick * 0.5, (c + d) * 0.5), Vector3(b - a, dick, d - c))
+	else:
+		# Treppe geht hindurch: Raender, Ober- und Unterseite in Stuecken
+		var o := y + dick
+		n.platte(Vector3(a, y, d), Vector3(b, y, d), Vector3(b, o, d), Vector3(a, o, d), farbe)
+		n.platte(Vector3(b, y, c), Vector3(a, y, c), Vector3(a, o, c), Vector3(b, o, c), farbe)
+		n.platte(Vector3(a, y, c), Vector3(a, y, d), Vector3(a, o, d), Vector3(a, o, c), farbe)
+		n.platte(Vector3(b, y, d), Vector3(b, y, c), Vector3(b, o, c), Vector3(b, o, d), farbe)
+		for r: Rect2 in VI.ohne(Rect2(a, c, b - a, d - c), loch):
+			var p := r.position
+			var q := r.end
+			n.platte(Vector3(p.x, o, q.y), Vector3(q.x, o, q.y), Vector3(q.x, o, p.y), Vector3(p.x, o, p.y), farbe)
+			n.platte(Vector3(p.x, y, p.y), Vector3(q.x, y, p.y), Vector3(q.x, y, q.y), Vector3(p.x, y, q.y), farbe)
+			n.fest_kiste(Vector3(r.get_center().x, y + dick * 0.5, r.get_center().y), Vector3(r.size.x, dick, r.size.y))
 	n.fest_huelle(Vector3((a + b) * 0.5, y + dick * 0.5, (c + d) * 0.5), Vector3(b - a, dick, d - c))
 	# Kies in der Mitte
-	n.platte(Vector3(a + 0.5, y + dick + 0.05, d - 0.5), Vector3(b - 0.5, y + dick + 0.05, d - 0.5), Vector3(b - 0.5, y + dick + 0.05, c + 0.5), Vector3(a + 0.5, y + dick + 0.05, c + 0.5), Color(0.6, 0.58, 0.54), Netz.KIES)
+	for r: Rect2 in VI.ohne(Rect2(a + 0.5, c + 0.5, b - a - 1.0, d - c - 1.0), loch):
+		var k := y + dick + 0.05
+		n.platte(Vector3(r.position.x, k, r.end.y), Vector3(r.end.x, k, r.end.y), Vector3(r.end.x, k, r.position.y), Vector3(r.position.x, k, r.position.y), Color(0.6, 0.58, 0.54), Netz.KIES)
 
 
 ## Lichtband unter einer Kante, entlang x
@@ -134,15 +204,14 @@ static func lamellen(n: RefCounted, x0: float, x1: float, y0: float, y1: float, 
 
 # ---------------------------------------------------------------- 1: weisse Wuerfel, der obere schwebt vor
 
-static func kubus(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, unten := STEIN, oben := WEISS) -> void:
+static func kubus(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, unten := STEIN, oben := WEISS, innen := "villa_kubus") -> void:
 	var T: Transform3D = n.basis
 	var f := func(a: float, b: float) -> Array: return [a, b] if s > 0.0 else [-b, -a]
 	var x: Array = f.call(-13.0, 8.0)
-	var sr := [[[0.05, 0.95]], [[0.12, 0.88]], [[0.5, 0.62]], [[0.12, 0.88]]]
-	geschoss(n, x[0], x[1], -5.5, 5.0, 0.0, 3.5, unten, sr, rng, Netz.STEINE)
-	dach(n, x[0], x[1], -5.5, 5.0, 3.5, oben, [0.6, 0.6, 0.6, 0.6])
+	hohl(n, "kubus", 0, s, unten, rng, Netz.STEINE)
+	dach(n, x[0], x[1], -5.5, 5.0, 3.5, oben, [0.6, 0.6, 0.6, 0.6], 0.36, VI.boden_loch("kubus", 1, s))
 	var u: Array = f.call(-4.0, 14.0)
-	geschoss(n, u[0], u[1], -4.0, 8.5, 3.86, 3.3, oben, [[[0.04, 0.96]], [[0.35, 0.94]], [[0.1, 0.3], [0.5, 0.62]], [[0.06, 0.65]]], rng)
+	hohl(n, "kubus", 1, s, oben, rng)
 	_k(n, u[0], u[1], 3.6, 3.88, 5.7, 8.5, oben, Netz.PUTZ)
 	dach(n, u[0], u[1], -4.0, 8.5, 7.16, oben, [0.9, 0.5, 0.3, 0.5])
 	band(n, u[0] + 0.3, u[1] - 0.3, 3.56, 8.2)
@@ -159,30 +228,32 @@ static func kubus(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, unten := 
 		Garten.sitz(n, Vector3(q * s, 3.92, 0.5), PI * 0.5 if q * s < -9.0 * s else -PI * 0.5, 0.8, HOLZ)
 	var l: Array = f.call(-12.0, -6.0)
 	lamellen(n, l[0], l[1], 0.0, 3.5, -5.6)
-	tuer(n, 0.0, -5.5)
+	eingang(n, 0.0, -5.5)
+	n.tueren.append([n.basis, innen, s])
 	Kram.setze(n, T)
 
 
 # ---------------------------------------------------------------- 2: langer Glaspavillon mit Kamin
 
-static func pavillon(n: RefCounted, rng: RandomNumberGenerator, s := 1.0) -> void:
+static func pavillon(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, innen := "villa_glas") -> void:
 	var T: Transform3D = n.basis
-	geschoss(n, -14.0, 14.0, -5.0, 5.0, 0.0, 3.5, HOLZ, [[[0.01, 0.99]], [[0.03, 0.97]], [[0.06, 0.4], [0.62, 0.94]], [[0.03, 0.97]]], rng, Netz.BRETTER)
-	dach(n, -14.0, 14.0, -5.0, 5.0, 3.5, WEISS, [2.6, 1.8, 1.2, 1.8], 0.42)
+	hohl(n, "pavillon", 0, s, HOLZ, rng, Netz.BRETTER)
+	dach(n, -14.0, 14.0, -5.0, 5.0, 3.5, WEISS, [2.6, 1.8, 1.2, 1.8], 0.42, VI.boden_loch("pavillon", 1, s))
 	band(n, -15.0, 15.0, 3.46, 7.2)
 	for i in 5:
 		var x := -14.6 + i * 7.3
 		_k(n, x - 0.09, x + 0.09, 0.0, 3.5, 6.9, 7.08, DUNKEL, Netz.GLATT, Netz.METALL)
 		n.fest_duenn(Vector3(x, 1.75, 7.0), Vector3(0.18, 3.5, 0.18))
 	# Kamin aus Naturstein, quer durch das Dach
-	_k(n, 5.0 * s - 1.1, 5.0 * s + 1.1, 0.0, 6.4, -6.2, -4.6, Color(0.62, 0.55, 0.46), Netz.STEINE)
-	n.fest_kiste(Vector3(5.0 * s, 3.2, -5.4), Vector3(2.2, 6.4, 1.6))
+	_k(n, 5.0 * s - 1.1, 5.0 * s + 1.1, 0.0, 6.4, -6.2, -4.8, Color(0.62, 0.55, 0.46), Netz.STEINE)
+	n.fest_kiste(Vector3(5.0 * s, 3.2, -5.5), Vector3(2.2, 6.4, 1.4))
 	# aufgesetztes Schlafzimmer
 	var a := -11.0 if s > 0.0 else 1.0
-	geschoss(n, a, a + 10.0, -4.2, 3.4, 3.9, 3.1, DUNKEL, [[[0.05, 0.95]], [[0.4, 0.95]], [[0.2, 0.45]], [[0.05, 0.6]]], rng, Netz.BLECH)
+	hohl(n, "pavillon", 1, s, DUNKEL, rng, Netz.BLECH)
 	dach(n, a, a + 10.0, -4.2, 3.4, 7.0, DUNKEL, [1.4, 0.5, 0.4, 0.5], 0.3)
 	gelaender(n, Vector3(a - 0.4, 3.98, 6.6), Vector3(a + 10.4, 3.98, 6.6))
-	tuer(n, -1.6 * s, -5.0, Color(0.62, 0.2, 0.12))
+	eingang(n, -1.6 * s, -5.0)
+	n.tueren.append([n.basis, innen, s])
 	Kram.setze(n, T)
 
 
@@ -317,9 +388,10 @@ static func arkade(n: RefCounted, x0: float, x1: float, z0: float, z1: float, za
 	n.fest_huelle(Vector3((x0 + x1) * 0.5, 4.1, (z0 + z1 + 0.4) * 0.5), Vector3(x1 - x0 + 1.0, 0.7, z1 - z0 + 0.4))
 
 
-static func spanisch(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, farbe := CREME) -> void:
+static func spanisch(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, farbe := CREME, innen := "villa_casa") -> void:
 	var T: Transform3D = n.basis
-	_mauer(n, -8.0, 8.0, -5.5, 4.5, 7.15, farbe)
+	hohl(n, "spanisch", 0, s, farbe, rng)
+	hohl(n, "spanisch", 1, s, farbe, rng)
 	walm(n, -8.0, 8.0, -5.5, 4.5, 7.15, 2.4, ZIEGEL)
 	# niedriger Fluegel und Turm
 	var a := 8.0 * s
@@ -336,7 +408,7 @@ static func spanisch(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, farbe 
 			for k in 5:
 				var x := 1.7 + k * (L - 3.4) / 4.0
 				bogenfenster(n, x, 5.0 if i == 0 else 4.3, 1.1, 1.0 if i == 0 else 1.3, rng)
-				if not (i == 2 and k == 2):
+				if k != 2:
 					bogenfenster(n, x, 0.3 if i == 0 else 1.0, 1.4, 1.9 if i == 0 else 1.3, rng)
 		else:
 			for k in 2:
@@ -351,8 +423,8 @@ static func spanisch(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, farbe 
 		for k in 2:
 			bogenfenster(n, L * (0.27 + 0.46 * k), 0.9, 1.3, 1.2, rng)
 	Kram.setze(n, T)
-	tuer(n, 0.0, -5.5, Color(0.36, 0.2, 0.11))
-	# kleiner Balkon auf der Vorfahrtseite
+	eingang(n, 0.0, -5.5)
+	n.tueren.append([n.basis, innen, s])
 	Kram.setze(n, T)
 
 

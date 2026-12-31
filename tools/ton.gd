@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60], [_verletzt, 90], [_knall, 420], [_haeuser, 420]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60], [_verletzt, 90], [_knall, 420], [_haeuser, 620]]
 
 
 func _process(d: float) -> bool:
@@ -193,7 +193,7 @@ func _villen(b: int) -> void:
 			spiel.set_meta("sport", V._motoren.map(func(m): return m.stream.resource_path.get_file()))
 		if b == 190:
 			var da: Array = V._motoren.map(func(m): return m.stream.resource_path.get_file())
-			_pruef("Sportwagen brummt anders", spiel.get_meta("sport")[0] == "motor_sport_1.ogg" and da[0] == "motor.wav", [spiel.get_meta("sport"), da])
+			_pruef("Sportwagen brummt anders", spiel.get_meta("sport")[0] == "motor_sport_1.ogg" and da[0] == "motor.wav", [spiel.get_meta("sport"), da, V.autos.map(func(q): return [q.art, snappedf(q.ort.distance_to(spiel.spieler.position), 0.1), q.ort])])
 
 
 ## Am Strand: Brandung, Moewen, am Riesenrad die Drehorgel
@@ -318,3 +318,21 @@ func _haeuser(b: int) -> void:
 		_hin(g._laeden[2].t * Vector3(6.0, 0.1, -3.0), 0.0)
 	if b == 400:
 		_pruef("Automaten in der Spielhalle", g._quelle.playing and g._klang_art == "automaten" and g._quelle.volume_db > -30.0 and not g._flur.playing, [g._klang_art, g._quelle.volume_db])
+		_still()
+		_hin(Vector3(-1, 0, -3) * preload("res://stadt/plan.gd").RASTER + Vector3(0, 60, 0), 0.0)
+	if b == 410:
+		merk.v = g._villen.filter(func(q): return q.teil == "villa_party")[0]
+		_hin(merk.v.t * Vector3(-1.6 * merk.v.seite, 0.1, -9.0), 0.0)
+	if b == 440:
+		_still()
+		_hin(merk.v.t * Vector3(-1.6 * merk.v.seite, 0.2, -4.0), 0.0)
+	if b == 470:
+		_pruef("Villa: Haustuer auf", _hat("villentuer_auf"), gehoert)
+		_hin(merk.v.t * Vector3(1.9 * merk.v.seite, 0.2, 3.6), 0.0)
+	if b == 500:
+		_pruef("Villa: Glastuer rollt auf", _hat("schiebetuer_auf"), gehoert)
+		_pruef("Villa: Haustuer faellt zu", _hat("villentuer_zu"), gehoert)
+		_hin(merk.v.t * Vector3(9.0 * merk.v.seite, 0.2, 0.0), 0.0)
+	if b == 580:
+		_pruef("Villa: Musik auf der Party, Glastuer zu", g._klang_art == "musik" and g._quelle.volume_db > -30.0 and _hat("schiebetuer_zu"), [g._klang_art, g._quelle.volume_db, gehoert])
+		_hin(merk.v.t * Vector3(5.0 * merk.v.seite, 0.2, -3.2), 0.0)

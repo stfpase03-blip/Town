@@ -19,6 +19,7 @@ extends Node
 ## Haeuser (kern/haeuser.gd): haustuer_auf/_zu = schwere Blechtuer, tuer_auf/_zu = Wohnung, tuer_tritt = eingetreten;
 ## im Kreis: hausflur = Summen im Treppenhaus, luefter = Pflanzenzimmer, fernseher = laeuft in der Wohnung.
 ## Laeden: ladenglocke = Tuer geht auf; kuehlschrank, automaten = Spielhalle (im Kreis).
+## Villen: villentuer_auf/_zu = schwere Holztuer, schiebetuer_auf/_zu = Glastuer rollt, kamin = Feuer im Kamin (im Kreis).
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const SCHRITT := 1.45            # Meter je Schritt
@@ -28,7 +29,8 @@ const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_s
 	"bellen": 3, "ruelps": 3, "schluck": 2, "feuerzeug": 2,
 	"schloss": 2, "tor_auf": 1, "tor_zu": 1, "aufzug_halt": 1, "vogel": 3, "moewe": 3, "schiffshorn": 2, "boje": 2,
 	"knochen": 3, "platzen": 3, "fetzen": 3, "abriss": 2, "zuendet": 1, "explosion": 3,
-	"haustuer_auf": 1, "haustuer_zu": 1, "tuer_auf": 2, "tuer_zu": 2, "tuer_tritt": 2, "ladenglocke": 1}
+	"haustuer_auf": 1, "haustuer_zu": 1, "tuer_auf": 2, "tuer_zu": 2, "tuer_tritt": 2, "ladenglocke": 1,
+	"schiebetuer_auf": 1, "schiebetuer_zu": 1, "villentuer_auf": 1, "villentuer_zu": 1}
 
 # Sprecher -> [Schreie, kurze Laute]
 const SPRECHER := {
