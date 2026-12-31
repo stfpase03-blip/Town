@@ -44,6 +44,11 @@ func vorwaerts() -> Vector3:
 	return Vector3(sin(gier), 0, cos(gier))
 
 
+## Worauf die Kamera schaut (Kopf der Figur)
+func kopf() -> Vector3:
+	return _ziel
+
+
 func rechts() -> Vector3:
 	return Vector3(-cos(gier), 0, sin(gier))
 

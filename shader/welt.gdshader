@@ -5,6 +5,12 @@ render_mode cull_back;
 
 uniform sampler2DArray tex : filter_linear_mipmap_anisotropic, repeat_enable;
 
+#ifdef DURCHBLICK
+// kern/durchblick.gd: was zwischen Kamera und Figur steht, loest sich in feine Punkte auf
+uniform vec4 ich = vec4(0.0);     // Kopf der Figur; w: nur was hoeher liegt (der Boden bleibt)
+uniform float frei = 0.0;
+#endif
+
 varying vec3 mp;
 varying vec3 mn;
 varying flat int schicht;
@@ -78,6 +84,20 @@ vec3 zimmer(vec2 o, vec3 d, float halb, float hoch, float z) {
 }
 
 void fragment() {
+#ifdef DURCHBLICK
+	if (!IN_SHADOW_PASS && frei > 0.0) {
+		vec3 hier = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 kopf = (VIEW_MATRIX * vec4(ich.xyz, 1.0)).xyz;
+		float weit = length(kopf);
+		vec3 zu = kopf / max(weit, 0.01);
+		float vor = dot(VERTEX, zu);
+		// Kegel um die Blicklinie, dicht vor der Kamera fast das ganze Bild
+		float neben = length(VERTEX - zu * vor) / (0.55 + 0.16 * vor);
+		float weg = (1.0 - smoothstep(0.75, 1.25, neben)) * (1.0 - smoothstep(weit - 0.75, weit - 0.45, vor)) * smoothstep(ich.w, ich.w + 0.3, hier.y);
+		float p = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		if (p < weg * frei * 0.88) discard;
+	}
+#endif
 	vec3 an = abs(mn);
 	vec2 uv = an.y > 0.6 ? mp.xz : (an.x > an.z ? vec2(mp.z, -mp.y) : vec2(mp.x, -mp.y));
 	vec3 d = texture(tex, vec3(uv * MASS[schicht], float(schicht))).rgb * 2.0;

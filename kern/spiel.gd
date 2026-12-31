@@ -21,6 +21,7 @@ var verkehr: Node3D
 var wracks: Node3D
 var regler: Node
 var blut: Node3D
+var durchblick: Node
 
 
 func _ready() -> void:
@@ -80,6 +81,10 @@ func _ready() -> void:
 	blut = preload("res://kern/blut.gd").new()
 	blut.welt = self
 	add_child(blut)
+
+	durchblick = preload("res://kern/durchblick.gd").new()
+	durchblick.welt = self
+	add_child(durchblick)
 
 	probe = preload("res://kern/probe.gd").new()
 	probe.welt = self
