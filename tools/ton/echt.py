@@ -159,3 +159,20 @@ klatsch = band(lies(G + "/opengameart/slap-1.mp3"), 500, 4000)
 for i in range(4):
     f = band(rau(lies("%sPunch_medium_00%d.mp3" % (I, i)), 6), 200, 2600, (520, 0.8, 2.5))
     schreibe("hieb_%d" % (i + 1), mix(0.19, (f, 1.0, 0.0), (tempo(klatsch, 0.8 + 0.08 * i), 0.5, 0.002)), 0.85, 0.5)
+# Armenviertel: Feuertonne (laeuft im Kreis), Hund in der Ferne, Schluck, Ruelpser, Feuerzeug
+glut = band(lies(G + "/opengameart/campfire-1.mp3"), 250, 5500, (900, 1.5, 1.6))[:int(R * 13.5)]
+glut = np.tanh(norm(glut) * 4)                       # Knacken baendigen, Rauschen hoerbar
+u = int(R * 1.5)
+kreis = glut[:-u].copy()
+kreis[:u] = kreis[:u] * np.sqrt(np.linspace(0, 1, u)) + glut[-u:] * np.sqrt(np.linspace(1, 0, u))
+schreibe("feuer_1", kreis, 0.7, 0.0005)
+for i in range(3):
+    n = i + 1
+    hund = [band(lies("%s/opengameart/dog-%d.mp3" % (G, 1 + (i + j) % 5)), 250, 2600) for j in range(3)]
+    hall = mix(1.9, *[(tempo(h, 0.86 + 0.05 * i), 1.0 - 0.15 * j, [0.0, 0.42, 0.95 + 0.1 * i][j]) for j, h in enumerate(hund)])
+    echo = band(hall, 300, 1500)
+    schreibe("bellen_%d" % n, mix(2.5, (hall, 1.0, 0.0), (echo, 0.35, 0.19), (echo, 0.18, 0.41)), 0.8, 0.3)
+    schreibe("ruelps_%d" % n, band(lies("%s/freesound/burp-%d.mp3" % (G, n))[:int(R * 1.3)], 200, 3500), 0.7, 0.3)
+for i in range(2):
+    schreibe("schluck_%d" % (i + 1), mix(1.15, *[(band(lies("%s/opengameart/drink-%d.mp3" % (G, [2, 4, 5][(i + j) % 3])), 220, 3000), 0.9, 0.36 * j) for j in range(3)]), 0.6, 0.3)
+    schreibe("feuerzeug_%d" % (i + 1), band(lies("%s/freesound/lighter-%d.mp3" % (G, i + 3)), 300, 1500), 0.55, 0.4)

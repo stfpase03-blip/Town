@@ -204,7 +204,7 @@ func fassade(a: Vector3, b: Vector3, y0: float, y1: float, farbe: Color, schicht
 	uv2[i + 1] = Vector2(breit, breit)
 	uv2[i + 2] = Vector2(breit, breit)
 	uv2[i + 3] = Vector2(0, breit)
-	flaechen.append([basis * Vector3(a.x, y0, a.z), basis * Vector3(b.x, y0, b.z), y0, y1, farbe, muster])
+	flaechen.append([basis * Vector3(a.x, y0, a.z), basis * Vector3(b.x, y0, b.z), basis.origin.y + y0, basis.origin.y + y1, farbe, muster])
 
 
 ## Hier ist Glas, das springen kann (nur merken, nichts malen): alle Fenster, die nicht "fassade" malt.
@@ -216,7 +216,7 @@ func merke_scheibe(x0: float, x1: float, y0: float, y1: float, z: float) -> void
 ## Schaufenster parallel zur x-Achse bei Tiefe z (Wand-Koordinaten). Den Raum dahinter rechnet der Shader.
 func scheibe(x0: float, x1: float, y0: float, y1: float, z: float, zufall: float) -> void:
 	var i := v.size()
-	platte(Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z), Color(y0 / 8.0, y1 / 8.0, 0, zufall), GLATT, LADEN)
+	platte(Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z), Color(y0 / 8.0, y1 / 8.0, clampf(basis.origin.y / 32.0, 0.0, 1.0), zufall), GLATT, LADEN)
 	uv2[i] = Vector2(0, x1 - x0)
 	uv2[i + 1] = Vector2(x1 - x0, x1 - x0)
 	uv2[i + 2] = Vector2(x1 - x0, x1 - x0)

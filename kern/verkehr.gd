@@ -12,6 +12,7 @@ const SPUREN := [1.9, 5.6]       # Abstand der Spurmitte von der Strassenmitte (
 const INNEN := 9.0               # so weit vor der Mitte beginnt der Bogen
 const LINIE := 16.9              # Haltelinie ab Mitte der Kreuzung
 const WEIT := 150.0
+const LANGSAM := ["wohnrand", "siedlung"]
 const WEG := 185.0
 const RICHTUNG := [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0)]
 const SCHRITT := [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
@@ -143,7 +144,7 @@ func darf_queren(a: Vector3, b: Vector3) -> bool:
 
 ## Laeuft jemand von p in Richtung r gleich in ein Auto hinein?
 func versperrt(p: Vector3, r: Vector3) -> bool:
-	if not visible or p.y > 1.0:
+	if not visible or ueber_strasse(p) > 1.0:
 		return false
 	for e in autos:
 		var w: Vector3 = p - e.ort
@@ -274,7 +275,7 @@ func _stelle(e: Dictionary, am_anfang: bool) -> bool:
 		e.r = r
 		e.l = l
 		e.s = s
-		e.will = randf_range(8.5, 12.0) if Plan.viertel(kn) != "wohnrand" else randf_range(7.0, 9.5)
+		e.will = randf_range(8.5, 12.0) if not Plan.viertel(kn) in LANGSAM else randf_range(7.0, 9.5)
 		e.v = e.will * 0.8
 		e.kurve = false
 		e.frei = false
@@ -294,7 +295,9 @@ static func rechts(h: Vector3) -> Vector3:
 
 static func _ort(kn: Vector2i, r: int, l: int, s: float) -> Vector3:
 	var h: Vector3 = RICHTUNG[r]
-	return Plan.kreuzung(kn) + h * s + rechts(h) * float(SPUREN[l])
+	var o := Plan.kreuzung(kn) + h * s + rechts(h) * float(SPUREN[l])
+	o.y = Plan.hang(o.x, o.z)
+	return o
 
 
 ## Wohin an der naechsten Kreuzung? Rechte Spur: geradeaus oder rechts, linke: geradeaus oder links.
@@ -419,12 +422,12 @@ func _denke(e: Dictionary, dt: float) -> void:
 	# --- Menschen und ich
 	var mensch := 60.0
 	for m in welt.menschen.liste:
-		if m.gehalten or m.position.y > 1.4 or not m.visible:
+		if m.gehalten or ueber_strasse(m.position) > 1.4 or not m.visible:
 			continue
 		var f := _im_weg(e, m.position, m.v if m.was == "fliegt" else m.laufweg() * (1.4 if e.v < 3.0 else 1.0) / 0.6)
 		mensch = minf(mensch, f)
 	var sp: CharacterBody3D = welt.spieler
-	if sp.position.y < 1.0 and sp.position.y > -1.0 and sp.hoch < 0.8 and not welt.arme.steuert():
+	if absf(ueber_strasse(sp.position)) < 1.0 and sp.hoch < 0.8 and not welt.arme.steuert():
 		var f := _im_weg(e, sp.position, sp.velocity)
 		if f < 5.0 and e.v < 1.0:
 			e.ungeduld += dt
@@ -582,7 +585,7 @@ func _fahre(e: Dictionary, dt: float) -> void:
 		e.kurve = false
 		e.frei = false
 		e.halt_t = 0.0
-		e.will = randf_range(8.5, 12.0) if Plan.viertel(e.kn) != "wohnrand" else randf_range(7.0, 9.5)
+		e.will = randf_range(8.5, 12.0) if not Plan.viertel(e.kn) in LANGSAM else randf_range(7.0, 9.5)
 		e.nach = _waehle(e)
 		_setze(e, _ort(e.kn, e.r, e.l, e.s), RICHTUNG[e.r])
 		return
@@ -592,9 +595,24 @@ func _fahre(e: Dictionary, dt: float) -> void:
 
 
 func _setze(e: Dictionary, p: Vector3, h: Vector3) -> void:
-	e.ort = p
 	e.h = h
-	e.k.transform = Transform3D(Basis(Vector3.UP, atan2(h.x, h.z)), p)
+	if p.z < Plan.HUEGEL_Z - 4.0:
+		e.ort = p
+		e.k.transform = Transform3D(Basis(Vector3.UP, atan2(h.x, h.z)), p)
+		return
+	# am Huegel: nach der Steigung kippen
+	var vorn := Plan.hang(p.x + h.x * 1.32, p.z + h.z * 1.32)
+	var hinten := Plan.hang(p.x - h.x * 1.32, p.z - h.z * 1.32)
+	p.y = (vorn + hinten) * 0.5
+	e.ort = p
+	var f := Vector3(h.x, (vorn - hinten) / 2.64, h.z).normalized()
+	var x := Vector3.UP.cross(h).normalized()
+	e.k.transform = Transform3D(Basis(x, f.cross(x), f), p)
+
+
+## So hoch ist p ueber der Strasse.
+static func ueber_strasse(p: Vector3) -> float:
+	return p.y - Plan.hang(p.x, p.z)
 
 
 # ---------------------------------------------------------------- Zusammenstoesse mit mir und den Menschen
@@ -605,6 +623,7 @@ func um_mich() -> void:
 		return
 	var sp: CharacterBody3D = welt.spieler
 	var p := sp.position
+	var hoch := ueber_strasse(p)
 	var tempo := Vector2(sp.velocity.x, sp.velocity.z).length()
 	var vor := Vector3(sp.velocity.x, 0, sp.velocity.z).normalized() if tempo > 0.5 else Vector3.ZERO
 	_ueber_wracks(sp, p, vor, tempo)
@@ -614,11 +633,11 @@ func um_mich() -> void:
 		var w: Vector3 = e.ort - p
 		if absf(w.x) + absf(w.z) < 16.0:
 			# Rennen auf den Armen: rechtzeitig hoeher
-			if (sp.getragen > 0.0 or sp.hoch > 0.5) and tempo > 3.0 and p.y < 1.0:
+			if (sp.getragen > 0.0 or sp.hoch > 0.5) and tempo > 3.0 and hoch < 1.0:
 				var laengs := w.dot(vor)
 				if laengs > -3.0 and laengs < 3.0 + tempo * 0.4 and absf(w.dot(rechts(vor))) < 3.0:
 					sp.ueber = true
-			elif e.v > 3.5 and p.y < 0.9 and p.y > -0.5 and sp.hoch < 0.6 and not welt.arme.steuert() and _beruehrt(e, p, 0.5):
+			elif e.v > 3.5 and hoch < 0.9 and hoch > -0.5 and sp.hoch < 0.6 and not welt.arme.steuert() and _beruehrt(e, p, 0.5):
 				sp.angefahren(e.h * e.v)
 				e.v *= 0.35
 				welt.klang.kurz("beule", -5.0, randf_range(0.85, 1.0))
@@ -626,7 +645,7 @@ func um_mich() -> void:
 				welt.kamera.stoss(0.15)
 		if e.v > 3.0 and (_nr + nr) % 3 == 0:
 			for m in welt.menschen.liste:
-				if m.position.y < 1.0 and m.steht() and absf(m.position.x - e.ort.x) + absf(m.position.z - e.ort.z) < 4.5 and _beruehrt(e, m.position, 0.3):
+				if absf(m.position.y - e.ort.y) < 1.0 and m.steht() and absf(m.position.x - e.ort.x) + absf(m.position.z - e.ort.z) < 4.5 and _beruehrt(e, m.position, 0.3):
 					m.schlag(e.h * e.v * 0.8 + Vector3.UP * 3.0, true, clampf(e.v / 12.0, 0.2, 1.0))
 					e.v *= 0.4
 					welt.menschen.ton("beule", e.ort, -7.0)

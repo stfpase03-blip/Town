@@ -220,7 +220,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 			velocity.y = feder
 			am_boden = false
 			spitze = position.y
-	var tief := Plan.boden(position.x)
+	var tief := Plan.boden(position.x, position.z)
 	if position.y <= tief and velocity.y <= 0.0:
 		position.y = tief
 		velocity.y = 0.0

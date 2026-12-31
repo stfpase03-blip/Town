@@ -96,7 +96,10 @@ func _aufbau(s: Dictionary) -> void:
 	anim.seek(randf() * 2.0, true)
 
 
-func kleide(hemd: String, hose: String) -> void:
+## kurz < 0: Aermel bleiben, wie sie sind
+func kleide(hemd: String, hose: String, kurz := -1.0) -> void:
+	if kurz >= 0.0:
+		koerper.set_shader_parameter("kurz", kurz)
 	koerper.set_shader_parameter("hemd", Color.html(hemd))
 	koerper.set_shader_parameter("hose", Color.html(hose))
 

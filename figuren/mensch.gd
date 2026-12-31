@@ -4,6 +4,7 @@ extends Node3D
 
 const Plan := preload("res://stadt/plan.gd")
 const Figur := preload("res://figuren/figur.gd")
+const Zubehoer := preload("res://figuren/zubehoer.gd")
 const MITTE := 0.92              # Koerpermitte ueber den Fuessen
 const SCHWERE := 20.0
 const FEST := 1 | 8 | 16 | 64
@@ -53,6 +54,9 @@ var blut := 0.0                  # so schwer verletzt (0..1)
 var _tropf := 0.0                # Weg bis zum naechsten Tropfen
 var _schattig: Array = []          # MeshInstance3D fuer Schatten nah/fern
 var _schatten := true
+var torkelt := false             # betrunken: schwankt und geht Schlangenlinien
+var _hand := ""                  # was er gerade in der Hand hat
+var _laut_in := 0.0              # bis zum naechsten Ruelpser, Schluck, Feuerzeug
 
 
 func baue(s: Dictionary) -> void:
@@ -78,7 +82,37 @@ func baue(s: Dictionary) -> void:
 
 
 func mitte() -> Vector3:
-	return global_position + Vector3.UP * (0.3 if was == "liegt" else MITTE)
+	return global_position + Vector3.UP * (0.3 if unten() else 0.6 if tief() else MITTE)
+
+
+## Liegt er am Boden (hingefallen oder dort eingeschlafen)?
+func unten() -> bool:
+	return was == "liegt" or was == "platz" and _ort_art() == "liegen"
+
+
+## Hockt, kauert, liegt oder haengt vornueber: bekommt wenig mit
+func tief() -> bool:
+	return was == "platz" and _ort_art() in ["hocken", "kauern", "liegen", "gebeugt"]
+
+
+func _ort_art() -> String:
+	return wege.ARTEN[wege.platz_art[platz]] if platz >= 0 else ""
+
+
+## Flasche, Dose oder Zigarette in die Hand ("" = nichts)
+func nimm(art: String) -> void:
+	if art == _hand:
+		return
+	_weg_damit("Zub_Hand")
+	_hand = art
+	if art != "":
+		Zubehoer.gib(figur, art, Color.html(["#b03028", "#d8d8d8", "#2a5a9a", "#c8a030"].pick_random()))
+
+
+func _weg_damit(name: String) -> void:
+	for k in figur.find_children(name + "*", "BoneAttachment3D", true, false):
+		k.get_parent().remove_child(k)
+		k.queue_free()
 
 
 func steht() -> bool:
@@ -116,6 +150,35 @@ func setze_platz(i: int) -> void:
 			_platz_t = INF
 		"kunde":
 			figur.spiele(["reden", "stehen", "arme_verschraenkt"].pick_random())
+		"hocken":
+			var raucht := randf() < 0.45
+			nimm("kippe" if raucht else ["", "flasche", "dose"].pick_random())
+			figur.spiele("x/hocken_rauchen" if raucht else "x/hocken")
+			_platz_t *= 3.0
+		"kauern":
+			nimm("flasche" if randf() < 0.4 else "")
+			figur.spiele(["x/kauern", "x/kauern_weg"].pick_random(), randf_range(0.8, 1.1))
+			_platz_t = INF
+		"feuer":
+			nimm("")
+			figur.spiele("x/feuer", randf_range(0.85, 1.1))
+			_platz_t *= 3.0
+		"gebeugt":
+			nimm("")
+			figur.spiele("x/gebeugt", randf_range(0.7, 1.0))
+			_platz_t = INF
+		"trinken":
+			nimm(["flasche", "flasche", "dose"].pick_random())
+			figur.spiele("x/trinken", randf_range(0.85, 1.05))
+			_platz_t *= 2.0
+		"rauchen":
+			nimm("kippe")
+			figur.spiele("x/rauchen", randf_range(0.85, 1.05))
+			_platz_t *= 2.0
+		"liegen":
+			nimm("")
+			figur.spiele("x/liegen", randf_range(0.7, 1.0))
+			_platz_t = INF
 		_:
 			figur.spiele(["telefonieren", "arme_verschraenkt", "stehen", "telefonieren"].pick_random())
 
@@ -146,6 +209,7 @@ func _frisch() -> void:
 	_zebra = Vector3.INF
 	_achse.rotation = Vector3.ZERO
 	figur.rotation = Vector3.ZERO
+	_laut_in = randf_range(3.0, 25.0)
 
 
 func verlasse_platz() -> void:
@@ -209,6 +273,13 @@ func schritt(delta: float, nr: int) -> void:
 		return
 	var dt := _dt
 	_dt = 0.0
+	if torkelt:
+		_achse.rotation.z = lerpf(_achse.rotation.z, sin(_t * 1.9) * 0.1 if was == "geht" and _warte <= 0.0 else 0.0, minf(1.0, dt * 5.0))
+	if _hand != "" and was == "platz" and weit < 26.0:
+		_laut_in -= dt
+		if _laut_in < 0.0:
+			_laut_in = randf_range(14.0, 45.0)
+			leute.ton("feuerzeug" if _hand == "kippe" else ["schluck", "ruelps"].pick_random(), mitte(), -13.0)
 	match was:
 		"geht", "flieht":
 			_gehe(dt)
@@ -332,6 +403,8 @@ func _gehe(dt: float) -> void:
 	if _seit != 0.0:
 		r = (r + Vector3(-r.z, 0, r.x) * 0.75 * signf(_seit)).normalized()
 		_seit = move_toward(_seit, 0.0, dt)
+	if torkelt and was == "geht" and not _quert and l > 1.5:
+		r = r.rotated(Vector3.UP, sin(_t * 1.1) * 0.38)
 	# ein Auto steht im Weg: kurz warten, dann umkehren
 	if _quert and was == "geht" and welt.verkehr.versperrt(position, r):
 		_auto_t += dt
@@ -370,6 +443,8 @@ func _gehe(dt: float) -> void:
 			_tropf = randf_range(0.7, 2.2) / blut
 			welt.blut.fleck(position, Vector3.UP, randf_range(0.07, 0.16), "tropfen")
 	position.y += clampf(hoehe * weg / maxf(l, 0.3), -0.3, 0.3)
+	if position.z > Plan.HUEGEL_Z and absf(position.y - Plan.hoehe(position.x, position.z)) < 0.7:
+		position.y = maxf(position.y, Plan.hoehe(position.x, position.z))      # nicht durch die Kante der Boeschung
 	rotation.y = lerp_angle(rotation.y, atan2(_richt.x, _richt.z), minf(1.0, dt * 10.0))
 	# an einer Ecke haengen geblieben? Nach langer Zeit neu suchen
 	_fest_t += dt
@@ -486,7 +561,7 @@ func ausweichen(seite: float) -> void:
 
 func staunen(lang: float) -> void:
 	if was in ["geht", "platz"] and _neugier <= 0.0:
-		if platz >= 0 and wege.platz_art[platz] == 0:
+		if _ort_art() == "sitzen" or tief():
 			return               # wer sitzt, bleibt sitzen
 		was = "staunt"
 		_t = 0.0
@@ -496,6 +571,16 @@ func staunen(lang: float) -> void:
 
 
 func erschrick(lang: float, verzug := 0.0) -> void:
+	if tief() and _ort_art() != "hocken" and randf() < 0.45:
+		return                   # weggetreten: merkt es nicht
+	if unten() and was == "platz":
+		verlasse_platz()         # erst aufstehen, dann rennen
+		was = "liegt"
+		_bauch = false
+		_t = 0.0
+		_warte = verzug
+		angst = lang
+		return
 	if was in ["geht", "platz", "staunt", "gestrandet"]:
 		if angst <= 0.0 and randf() < 0.35:      # nicht alle schreien, und nicht gleichzeitig
 			_ruf_in = verzug + randf_range(0.05, 0.6)
@@ -512,7 +597,7 @@ func erschrick(lang: float, verzug := 0.0) -> void:
 
 
 func ducken() -> void:
-	if was in ["geht", "platz", "staunt", "flieht", "gestrandet"] and not (platz >= 0 and wege.platz_art[platz] == 0):
+	if was in ["geht", "platz", "staunt", "flieht", "gestrandet"] and not (_ort_art() == "sitzen" or tief()):
 		was = "duckt"
 		_t = 0.0
 		angst = maxf(angst, 4.0)
@@ -526,7 +611,7 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 		return
 	if wunde > 0.0:
 		_blute(wunde)
-		var kopf := Vector3.UP * (0.25 if was == "liegt" else 1.5 if wunde < 0.4 else 1.15)
+		var kopf := Vector3.UP * (0.25 if unten() else 0.8 if tief() else 1.5 if wunde < 0.4 else 1.15)
 		welt.blut.treffer(global_position + kopf, stoss, wunde)
 	angst = maxf(angst, randf_range(9.0, 15.0))
 	verlasse_platz()
@@ -660,7 +745,7 @@ func _fliege(dt: float) -> void:
 		return
 	if tempo > 7.0:
 		leute.treffe(self, q, 0.95, v)
-	q.y = maxf(q.y, Plan.boden(q.x) + 0.3)
+	q.y = maxf(q.y, Plan.boden(q.x, q.z) + 0.3)
 	position = q - Vector3.UP * MITTE
 	_achse.rotation.x += _dreh * dt
 	if _t > 12.0:

@@ -20,12 +20,12 @@ const float MASS[13] = float[](1.0, 0.35, 0.55, 0.5, 0.45, 0.6, 0.3, 0.5, 1.2, 0
 
 // je Muster: Achsabstand, Fensterbreite (Anteil), unten, oben (Anteil des Stockwerks), Nischentiefe (m)
 // Die ersten vier stehen genauso in stadt/hochhaus.gd.
-const float ACHSE[8] = float[](4.2, 2.4, 1.6, 3.2, 3.0, 2.8, 3.6, 2.2);
-const float BREIT[8] = float[](0.72, 0.5, 0.88, 0.94, 0.62, 0.46, 0.6, 0.66);
-const float UNTEN[8] = float[](0.22, 0.14, 0.08, 0.05, 0.26, 0.2, 0.04, 0.16);
-const float OBEN[8] = float[](0.82, 0.9, 0.94, 0.95, 0.80, 0.84, 0.82, 0.86);
-const float NISCHE[8] = float[](0.35, 0.4, 0.14, 0.08, 0.3, 0.45, 0.35, 0.3);
-const float STOCK = 3.8;
+const float ACHSE[9] = float[](4.2, 2.4, 1.6, 3.2, 3.0, 2.8, 3.6, 2.2, 3.0);
+const float BREIT[9] = float[](0.72, 0.5, 0.88, 0.94, 0.62, 0.46, 0.6, 0.66, 0.56);
+const float UNTEN[9] = float[](0.22, 0.14, 0.08, 0.05, 0.26, 0.2, 0.04, 0.16, 0.3);
+const float OBEN[9] = float[](0.82, 0.9, 0.94, 0.95, 0.80, 0.84, 0.82, 0.86, 0.84);
+const float NISCHE[9] = float[](0.35, 0.4, 0.14, 0.08, 0.3, 0.45, 0.35, 0.3, 0.16);
+const float STOCK_HOCH = 3.8;
 const float SOCKEL = 6.0;
 
 void vertex() {
@@ -129,20 +129,42 @@ void fragment() {
 			float achse = ACHSE[m];
 			float zahl = floor((breite - 1.2) / achse);
 			float x = (u - (breite - zahl * achse) * 0.5) / achse;
-			float y = (mp.y - SOCKEL) / STOCK;
+			// Muster 8 = Plattenbau (stadt/siedlung.gd): niedrige Stockwerke, Giebel ohne Fenster
+			float STOCK = m == 8 ? 3.0 : STOCK_HOCH;
+			float y = (mp.y - (m == 8 ? 0.0 : SOCKEL)) / STOCK;
+			if (m == 8 && breite < 15.0) zahl = 0.0;
 			float wx = max(fwidth(u) / achse, 0.001);
 			float wy = max(fwidth(mp.y) / STOCK, 0.001);
+			if (m == 8) {
+				// Fugen zwischen den Platten, Regenspuren, einzelne geflickte Platten
+				float fuge = max(1.0 - smoothstep(0.008, 0.02 + wx, abs(fract(x + 0.5) - 0.5)), 1.0 - smoothstep(0.008, 0.02 + wy, abs(fract(y + 0.5) - 0.5)));
+				float dreck = texture(tex, vec3(u * 0.11, mp.y * 0.015 + 0.3, 6.0)).r * 2.0;
+				ALBEDO *= mix(1.0, 0.45, fuge * (1.0 - smoothstep(0.1, 0.35, max(wx, wy))));
+				ALBEDO *= mix(0.62, 1.08, smoothstep(0.7, 1.15, dreck));
+				ALBEDO *= zz(vec2(floor(x), floor(y)) + breite) > 0.93 ? 1.18 : 1.0;
+			}
 			float rand = (1.0 - BREIT[m]) * 0.5;
 			float fx = streifen(fract(x), rand, 1.0 - rand, wx);
 			float fy = streifen(fract(y), UNTEN[m], OBEN[m], wy);
 			fx = mix(fx, BREIT[m], smoothstep(0.25, 0.6, wx));
 			fy = mix(fy, OBEN[m] - UNTEN[m], smoothstep(0.25, 0.6, wy));
 			float innen = step(0.0, x) * step(x, zahl);
-			glas = fx * fy * innen;
+			glas = zahl > 0.5 ? fx * fy * innen : 0.0;
 			// je Wand andere Raeume (ein fester Wert je Wand, sonst flimmert es)
 			vec2 nr = vec2(floor(x), floor(y)) + vec2(floor(breite * 4.0 + 0.5), 0.0);
 			float z = mix(zz(nr), 0.5, smoothstep(0.2, 0.5, max(wx, wy)));
 			scheibe = mix(vec3(0.015, 0.03, 0.05), vec3(0.09, 0.15, 0.22), z);
+			if (m == 8 && glas > 0.0) {
+				// vernagelt oder ausgeschlagen
+				float kaputt = zz(nr + 21.0);
+				if (kaputt < 0.07) {
+					float brett = fract(mp.y * 4.0 + kaputt * 30.0);
+					ALBEDO = mix(ALBEDO, vec3(0.33, 0.24, 0.14) * (0.7 + 0.5 * zz(vec2(floor(mp.y * 4.0 + kaputt * 30.0), nr.x))) * (brett < 0.1 ? 0.4 : 1.0), glas);
+					glas = 0.0;
+				} else if (kaputt < 0.12) {
+					scheibe = vec3(0.004);
+				}
+			}
 			if (m == 3) scheibe = mix(vec3(0.03, 0.09, 0.14), grund * 0.45, 0.5 + 0.4 * z);
 			// nah: echte Nische und Raum
 			float nah = (1.0 - smoothstep(55.0, 85.0, abstand)) * (1.0 - smoothstep(0.08, 0.2, max(wx, wy)));
@@ -196,16 +218,17 @@ void fragment() {
 			// gerundet: sonst wuerfelt jedes Pixel anders und es flimmert
 			float z = floor(COLOR.a * 255.0 + 0.5) / 255.0;
 			float y0 = floor(COLOR.r * 255.0 + 0.5) / 255.0 * 8.0;
+			float hier = mp.y - floor(COLOR.b * 255.0 + 0.5) / 255.0 * 32.0;      // ueber dem Boden (Huegel)
 			float teil = breite / max(1.0, floor(breite / 3.5 + 0.5));
 			float px = mod(u, teil) - teil * 0.5;
 			glas = 1.0;
 			scheibe = vec3(0.03, 0.06, 0.09);
 			raum_an = 1.0 - smoothstep(60.0, 90.0, abstand);
 			if (raum_an > 0.0) {
-				raum = zimmer(vec2(px, mp.y), ray, teil * 0.5 + 0.4, 4.6, fract(z + floor(u / teil) * 0.31)) * 1.15;
+				raum = zimmer(vec2(px, hier), ray, teil * 0.5 + 0.4, 4.6, fract(z + floor(u / teil) * 0.31)) * 1.15;
 				// Ausstellung direkt hinter der Scheibe
 				float kasten = zz(vec2(floor(u / 0.7), z));
-				if (y0 > 0.4 && mp.y < y0 + 0.25 + kasten * 0.8 && kasten > 0.35 && fract(u / 0.7) > 0.2) {
+				if (y0 > 0.4 && hier < y0 + 0.25 + kasten * 0.8 && kasten > 0.35 && fract(u / 0.7) > 0.2) {
 					raum = vec3(zz(vec2(kasten, 1.0)), zz(vec2(kasten, 2.0)) * 0.6, zz(vec2(kasten, 3.0))) * 0.5;
 				}
 			}

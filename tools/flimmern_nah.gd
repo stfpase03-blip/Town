@@ -5,7 +5,7 @@ func _initialize():
 	var Plan=load("res://stadt/plan.gd"); var Block=load("res://stadt/block.gd"); var Netz=load("res://bau/netz.gd")
 	var tr:={}; var bsp:={}
 	for z in Plan.alle():
-		if absi(z.x)>3 or absi(z.y)>3: continue
+		if absi(z.x)>3 or absi(z.y)>4: continue
 		var g=Netz.new(); g.klein=Netz.new(); Block.baue(z,g)
 		var eb:={}
 		for n in [g,g.klein]+([g.mittel] if g.mittel else []):

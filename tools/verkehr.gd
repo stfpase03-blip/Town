@@ -91,7 +91,9 @@ func _frei(b: int) -> void:
 							var u := t / 8.0
 							punkte.append([p0 * (1 - u) * (1 - u) + p1 * 2 * u * (1 - u) + p2 * u * u, ((p1 - p0) * (1 - u) + (p2 - p1) * u).normalized()])
 					for p in punkte:
-						frage.transform = Transform3D(Basis(Vector3.UP, atan2(p[1].x, p[1].z)), p[0] + Vector3.UP * 1.0)
+						# am Huegel mit der Steigung kippen
+						var steil: float = Plan.hang(p[0].x + p[1].x, p[0].z + p[1].z) - Plan.hang(p[0].x - p[1].x, p[0].z - p[1].z)
+						frage.transform = Transform3D(Basis(Vector3.UP, atan2(p[1].x, p[1].z)) * Basis(Vector3.RIGHT, -atan(steil * 0.5)), p[0] + Vector3.UP * 1.0)
 						if not raum.intersect_shape(frage, 1).is_empty():
 							im_weg[Vector3i(p[0])] = r
 						if raum.intersect_ray(PhysicsRayQueryParameters3D.create(p[0] + Vector3.UP, p[0] - Vector3.UP * 0.3, 1)).is_empty():

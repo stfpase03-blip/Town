@@ -53,7 +53,7 @@ func _stadt() -> void:
 ## Fahrbahn einer Strasse? (Zebrastreifen kommen spaeter einzeln dazu)
 func _strasse(x: float, z: float) -> bool:
 	var half := Plan.FAHRBAHN * 0.5
-	var i = _v_strasse(x)
+	var i = _v_strasse(x, z)
 	if i != null and absf(x - _mitte(i)) < half + 0.1:
 		return true
 	var j = _h_strasse(z)
@@ -67,8 +67,10 @@ static func _mitte(i: int) -> float:
 	return (i - 0.5) * Plan.RASTER
 
 
-func _v_strasse(x: float) -> Variant:
+func _v_strasse(x: float, z: float) -> Variant:
 	var i := roundi(x / Plan.RASTER + 0.5)
+	if z > Plan.HUEGEL_Z - 1.0:
+		return i if Plan.drin(_mitte(i), z) else null
 	# links von Spalte i: nicht in der Altstadt selbst
 	return i if Plan.gibt(Vector2i(i, 0)) and Plan.viertel(Vector2i(i, 0)) != "altstadt" else null
 
@@ -78,6 +80,8 @@ func _h_strasse(z: float) -> Variant:
 
 
 func _hat_h(spalte: int, j: int) -> bool:
+	if j > Plan.HUEGEL_REIHE:
+		return absf(spalte * Plan.RASTER) < Plan.HUEGEL_X
 	var v := Plan.viertel(Vector2i(spalte, clampi(j, -2, 2)))
 	if v == "fluss":
 		return Plan.BRUECKEN.has(j)
@@ -89,7 +93,7 @@ func _strahl(a: Vector3, b: Vector3, maske := FEST) -> Dictionary:
 
 
 func _raster() -> void:
-	var g := Plan.grenze()
+	var g := Plan.grenze(true)
 	x0 = floori(g.position.x)
 	z0 = floori(g.position.y)
 	breit = ceili(g.size.x)
@@ -109,8 +113,11 @@ func _raster() -> void:
 		var oben := 7.0 if Plan.im_nassen(x, 12.0) else 2.6
 		for j in tief:
 			var z := z0 + j + 0.5
-			var h := _strahl(Vector3(x, oben, z), Vector3(x, -4.4, z))
-			if h.is_empty() or h.normal.y < 0.85 or _strasse(x, z) and h.position.y < 6.0:
+			if not Plan.drin(x, z):
+				continue
+			var am := Plan.hoehe(x, z)
+			var h := _strahl(Vector3(x, am + oben, z), Vector3(x, am - 4.4, z))
+			if h.is_empty() or h.normal.y < 0.85 or _strasse(x, z) and h.position.y < am + 6.0:
 				continue
 			if (h.collider as CollisionObject3D).collision_layer & (8 | 16):
 				continue             # auf Baenken, Kisten und Tonnen laeuft niemand
@@ -186,12 +193,12 @@ func _netz() -> void:
 	var streifen := 0
 	var seite := Plan.FAHRBAHN * 0.5 + 1.1
 	for i in range(-5, 8):
-		for j in range(-3, 5):
+		for j in range(-3, 6):
 			for e in [-1.0, 1.0]:
 				var laengs: float = e * (Plan.STRASSE * 0.5 + 1.7)     # knapp hinter der Kreuzung
 				var paare := [
-					[Vector3(_mitte(i) - seite, 0, _mitte(j) + laengs), Vector3(_mitte(i) + seite, 0, _mitte(j) + laengs), _v_strasse(_mitte(i)) != null],
-					[Vector3(_mitte(i) + laengs, 0, _mitte(j) - seite), Vector3(_mitte(i) + laengs, 0, _mitte(j) + seite), _hat_h(i if e > 0.0 else i - 1, j)]]
+					[Vector3(_mitte(i) - seite, 0, _mitte(j) + laengs), Vector3(_mitte(i) + seite, 0, _mitte(j) + laengs), _v_strasse(_mitte(i), _mitte(j) + laengs) != null and Plan.drin(_mitte(i), _mitte(j) + laengs)],
+					[Vector3(_mitte(i) + laengs, 0, _mitte(j) - seite), Vector3(_mitte(i) + laengs, 0, _mitte(j) + seite), Plan.drin(_mitte(i) + laengs, _mitte(j)) and _hat_h(i if e > 0.0 else i - 1, j)]]
 				for q in paare:
 					if not q[2]:
 						continue
@@ -292,7 +299,9 @@ func _netz() -> void:
 
 
 func _plaetze(w: Resource, rng: RandomNumberGenerator) -> void:
-	var zahl := [0, 0, 0, 0]
+	var zahl := []
+	zahl.resize(Wege.ARTEN.size())
+	zahl.fill(0)
 	var dazu := func(art: int, ort: Vector3, blick: float, weit: float) -> void:
 		var n: Array = w.nah(ort, weit, 1)
 		if n.is_empty():
@@ -304,8 +313,8 @@ func _plaetze(w: Resource, rng: RandomNumberGenerator) -> void:
 		zahl[art] += 1
 	for p in plaetze:
 		var t: Transform3D = p[1]
-		if p[0] in ["becken", "trampolin"]:
-			(w.becken if p[0] == "becken" else w.trampoline).append(t.origin)
+		if p[0] in ["becken", "trampolin", "glut"]:
+			w.get({"becken": "becken", "trampolin": "trampoline", "glut": "glut"}[p[0]]).append(t.origin)
 			continue
 		var v := t.basis.z
 		# der Boden darunter: manche Moebel stehen 15 cm versetzt
@@ -349,5 +358,5 @@ func _karte(w: Resource) -> void:
 				b.set_pixel(clampi(int((p.x - x0) * 2), 0, breit * 2 - 1), clampi(int((p.z - z0) * 2), 0, tief * 2 - 1), Color(1, 0.8, 0.2) if w.zebra[k] else Color(0.2, 0.75, 0.5))
 	for i in w.platz_ort.size():
 		var p: Vector3 = w.platz_ort[i]
-		b.set_pixel(int((p.x - x0) * 2), int((p.z - z0) * 2), [Color.CYAN, Color.MAGENTA, Color.RED, Color.WHITE][w.platz_art[i]])
+		b.set_pixel(int((p.x - x0) * 2), int((p.z - z0) * 2), [Color.CYAN, Color.MAGENTA, Color.RED, Color.WHITE][mini(w.platz_art[i], 3)])
 	b.save_png(OS.get_environment("KARTE"))

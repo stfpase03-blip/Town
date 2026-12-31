@@ -15,6 +15,7 @@ var kamera: Camera3D
 var steuerung: Control
 var wasser: Node3D
 var garten: Node
+var feuer: Node3D
 var anzeige: Label
 var probe: Node3D
 var menschen: Node3D
@@ -163,6 +164,9 @@ func _rand() -> void:
 	garten = preload("res://kern/garten.gd").new()
 	garten.welt = self
 	add_child(garten)
+	feuer = preload("res://kern/feuer.gd").new()
+	feuer.welt = self
+	add_child(feuer)
 
 
 func _fenster() -> void:

@@ -19,6 +19,7 @@ const VIERTEL := {
 	"altstadt": Rect2i(-4, -2, 2, 5),
 	"hafen": Rect2i(4, -2, 1, 5),
 	"kai": Rect2i(5, -2, 1, 5),
+	"siedlung": Rect2i(-2, 3, 5, 2),
 }
 
 # Der Fluss laeuft in Z-Richtung durch diese Spalte (stadt/fluss.gd). x-Werte ab Mitte der Zelle:
@@ -36,6 +37,21 @@ const KAIKANTE := -16.0
 # Bruecken: Zellenreihe, deren obere Strasse ueber den Fluss geht -> Bauart (stadt/bruecke.gd)
 const BRUECKEN := {-1: "haenge", 0: "bogen", 2: "stein"}
 
+# Der Huegel im Sueden (Armenviertel, stadt/siedlung.gd): je Zellenreihe steigt er um STEIGUNG, Querstrassen sind eben.
+# Die flache Stadt endet bei HUEGEL_Z, der Huegel liegt zwischen -HUEGEL_X und HUEGEL_X. Hoehe ueberall: hoehe(x, z).
+const HUEGEL_Z := 322.0
+const HUEGEL_X := 322.0
+const HUEGEL_REIHE := 3
+const HUEGEL_REIHEN := 2
+const STEIGUNG := 15.0
+const RANDSTREIFEN := 6.0     # so breit gleicht sich ein Grundstueck seitlich an die steigende Strasse an
+# Querschnitt eines Grundstuecks von Norden (unten) nach Sueden (oben): [z ab Mitte, Hoehe]
+const PROFILE := [
+	[[-50.0, 0.0], [-24.0, 0.0], [-14.0, 5.0], [8.0, 5.0], [18.0, 10.0], [34.0, 10.0], [44.0, 15.0], [50.0, 15.0]],     # drei Stufen
+	[[-50.0, 0.0], [-46.0, 0.0], [-32.0, 7.0], [34.0, 7.0], [48.0, 15.0], [50.0, 15.0]],     # ein grosser Platz
+]
+const STUFIG := [Vector2i(-2, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(-1, 4), Vector2i(2, 4)]     # die anderen: ein Platz
+
 # Hochbahn: ueber der oberen Strasse dieser Zellenreihe; in dieser Zelle ist der Bahnhof
 const BAHN_REIHE := 0
 const BAHNHOF := Vector2i(0, 0)
@@ -45,7 +61,9 @@ const BAHNHOF := Vector2i(0, 0)
 # Kreuzung (i, j) liegt an der Ecke oben links von Zelle (i, j).
 
 static func kreuzung(k: Vector2i) -> Vector3:
-	return Vector3((k.x - 0.5) * RASTER, 0, (k.y - 0.5) * RASTER)
+	var z := (k.y - 0.5) * RASTER
+	var x := (k.x - 0.5) * RASTER
+	return Vector3(x, hang(x, z), z)
 
 
 ## Kreuzung, die p am naechsten liegt
@@ -58,7 +76,7 @@ static func strasse(k: Vector2i, r: int) -> bool:
 	match r:
 		2: return strasse(k + Vector2i(0, -1), 0)
 		3: return strasse(k + Vector2i(-1, 0), 1)
-		0: return gibt(k) and viertel(k) != "altstadt"
+		0: return gibt(k) and viertel(k) != "altstadt" or viertel(k + Vector2i(-1, 0)) == "siedlung"
 	var v := viertel(k)
 	if v == "":
 		v = viertel(k + Vector2i(0, -1))       # unterste Strasse der Stadt
@@ -130,20 +148,75 @@ static func land(x0: float, x1: float) -> Array:
 
 
 ## Tiefster Boden an dieser Stelle (darunter geht nichts)
-static func boden(x: float) -> float:
-	return GRUND if im_nassen(x) else 0.0
+static func boden(x: float, z := 0.0) -> float:
+	if im_nassen(x):
+		return GRUND
+	return 0.0 if z <= HUEGEL_Z else hoehe(x, z) - 0.3
 
+
+## So hoch liegen die Strassen am Huegel (ausserhalb: der gruene Hang).
+static func hang(x: float, z: float) -> float:
+	if z <= HUEGEL_Z:
+		return 0.0
+	var r := (z - HUEGEL_Z) / RASTER
+	var h := STEIGUNG * HUEGEL_REIHEN
+	if r < HUEGEL_REIHEN:
+		h = STEIGUNG * (floorf(r) + minf(fmod(r, 1.0) * RASTER / BLOCK, 1.0))
+	else:
+		# hinter der Siedlung: bewaldeter Ruecken, dann wieder hinunter
+		var d := (r - HUEGEL_REIHEN) * RASTER
+		h += 13.0 * smoothstep(0.0, 90.0, d) - (h + 13.0) * smoothstep(170.0, 420.0, d)
+	var weg := absf(x) - HUEGEL_X
+	if weg > 0.0:
+		# am Fluss faellt er steil ab, im Westen laeuft er sanft aus
+		h *= clampf(1.0 - weg / 7.0, 0.0, 1.0) if x > 0.0 else 1.0 - smoothstep(0.0, 120.0, weg)
+	return h
+
+
+## Boden an dieser Stelle, mit Gehwegen und Gelaendestufen (0 in der flachen Stadt).
+static func hoehe(x: float, z: float) -> float:
+	var h := hang(x, z)
+	var c := Vector2i(roundi(x / RASTER), roundi(z / RASTER))
+	if c.y < HUEGEL_REIHE or viertel(c) != "siedlung":
+		return h
+	var lx := absf(x - c.x * RASTER)
+	var lz := z - c.y * RASTER
+	var half := BLOCK * 0.5
+	if lx > half + GEHWEG or absf(lz) > half + GEHWEG:
+		return h
+	if lx > half or absf(lz) > half:
+		return h + KANTE
+	return KANTE + STEIGUNG * (c.y - HUEGEL_REIHE) + gelaende(c, lx, lz)
+
+
+## Hoehe im Grundstueck c ueber seiner Unterkante. lx = Abstand von der Mitte, lz ab Mitte
+static func gelaende(c: Vector2i, lx: float, lz: float) -> float:
+	var p: Array = PROFILE[0 if c in STUFIG else 1]
+	var h: float = p[-1][1]
+	for i in p.size() - 1:
+		if lz <= p[i + 1][0]:
+			h = lerpf(p[i][1], p[i + 1][1], clampf((lz - p[i][0]) / (p[i + 1][0] - p[i][0]), 0.0, 1.0))
+			break
+	var e := BLOCK * 0.5 - absf(lx)
+	return h if e >= RANDSTREIFEN else lerpf(STEIGUNG * (lz / BLOCK + 0.5), h, e / RANDSTREIFEN)
+
+
+## Gehoert (x, z) zur Stadt (nicht zum Rand daneben)?
+static func drin(x: float, z: float) -> bool:
+	return z <= HUEGEL_Z or absf(x) <= HUEGEL_X
 
 ## Mitte des Grundstuecks einer Zelle
 static func mitte(z: Vector2i) -> Vector3:
 	return Vector3(z.x * RASTER, 0, z.y * RASTER)
 
 
-## Aussengrenze der bebauten Flaeche (bis zur Aussenkante der Randstrassen)
-static func grenze() -> Rect2:
+## Aussengrenze der flachen Stadt (bis zur Aussenkante der Randstrassen), mit_huegel: das Rechteck um alles
+static func grenze(mit_huegel := false) -> Rect2:
 	var r := Rect2()
 	var erst := true
 	for z in alle():
+		if z.y >= HUEGEL_REIHE and not mit_huegel:
+			continue
 		var h := BLOCK * 0.5 + STRASSE
 		var q := Rect2(z.x * RASTER - h, z.y * RASTER - h, h * 2.0, h * 2.0)
 		r = q if erst else r.merge(q)

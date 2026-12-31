@@ -12,11 +12,11 @@ varying vec3 ort;
 varying flat vec3 nor;
 
 // wie in welt.gdshader
-const float ACHSE[8] = float[](4.2, 2.4, 1.6, 3.2, 3.0, 2.8, 3.6, 2.2);
-const float BREIT[8] = float[](0.72, 0.5, 0.88, 0.94, 0.62, 0.46, 0.6, 0.66);
-const float UNTEN[8] = float[](0.22, 0.14, 0.08, 0.05, 0.26, 0.2, 0.04, 0.16);
-const float OBEN[8] = float[](0.82, 0.9, 0.94, 0.95, 0.80, 0.84, 0.82, 0.86);
-const float NISCHE[8] = float[](0.35, 0.4, 0.14, 0.08, 0.3, 0.45, 0.35, 0.3);
+const float ACHSE[9] = float[](4.2, 2.4, 1.6, 3.2, 3.0, 2.8, 3.6, 2.2, 3.0);
+const float BREIT[9] = float[](0.72, 0.5, 0.88, 0.94, 0.62, 0.46, 0.6, 0.66, 0.56);
+const float UNTEN[9] = float[](0.22, 0.14, 0.08, 0.05, 0.26, 0.2, 0.04, 0.16, 0.3);
+const float OBEN[9] = float[](0.82, 0.9, 0.94, 0.95, 0.80, 0.84, 0.82, 0.86, 0.84);
+const float NISCHE[9] = float[](0.35, 0.4, 0.14, 0.08, 0.3, 0.45, 0.35, 0.3, 0.16);
 const vec3 SONNE = vec3(0.45, 0.75, 0.55);
 
 void vertex() {
@@ -94,14 +94,15 @@ void fragment() {
 		float ac = ACHSE[m];
 		float zahl = floor((wand.y - 1.2) / ac);
 		float x = (wand.x - (wand.y - zahl * ac) * 0.5) / ac;
-		float y = (ort.y - 6.0) / 3.8;
+		float stock = m == 8 ? 3.0 : 3.8;
+		float y = (ort.y - (m == 8 ? 0.0 : 6.0)) / stock;
 		float rand = (1.0 - BREIT[m]) * 0.5;
 		if (x > 0.0 && x < zahl && y > 0.0 && fract(x) > rand && fract(x) < 1.0 - rand && fract(y) > UNTEN[m] && fract(y) < OBEN[m]) {
 			vec3 n = normalize(nor);
 			vec3 v = normalize(ort - CAMERA_POSITION_WORLD);
 			vec2 weg = vec2(dot(v, vec3(n.z, 0.0, -n.x)), v.y) * (NISCHE[m] / max(-dot(v, n), 0.06));
-			vec2 q = vec2(fract(x) * ac, fract(y) * 3.8) + weg;
-			if (q.x < rand * ac + 0.07 || q.x > (1.0 - rand) * ac - 0.07 || q.y < UNTEN[m] * 3.8 + 0.07 || q.y > OBEN[m] * 3.8 - 0.07) discard;
+			vec2 q = vec2(fract(x) * ac, fract(y) * stock) + weg;
+			if (q.x < rand * ac + 0.07 || q.x > (1.0 - rand) * ac - 0.07 || q.y < UNTEN[m] * stock + 0.07 || q.y > OBEN[m] * stock - 0.07) discard;
 			p += weg;
 			glas = 1.0;
 		} else if (nur_glas) {

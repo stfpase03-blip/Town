@@ -1,5 +1,5 @@
 extends SceneTree
-## Haertetest: drueckt SAAT=zahl zufaellig alles (WOHNEN=1, FLUSS=1, ALTSTADT=1, HAFEN=1, KAI=1: dort) und meldet, wenn die Figur in einem Haus steckt,
+## Haertetest: drueckt SAAT=zahl zufaellig alles (WOHNEN=1, FLUSS=1, ALTSTADT=1, HAFEN=1, KAI=1, SIEDLUNG=1: dort) und meldet, wenn die Figur in einem Haus steckt,
 ## aus der Stadt faellt oder nicht mehr wegkommt. godot --headless --fixed-fps 60 -s tools/toben.gd
 
 var spiel: Node
@@ -51,6 +51,12 @@ func _process(_d: float) -> bool:
 	if bild == 10 and OS.get_environment("KAI") != "":
 		s.position = Vector3(601.0, 0.4, 20.0 + 124.0 * (rng.seed % 5 - 2))
 		spiel.stadt.sofort(s.position)
+	if bild == 10 and OS.get_environment("SIEDLUNG") != "":
+		var P := load("res://stadt/plan.gd")
+		var x := 124.0 * (rng.seed % 5 - 2) - 56.0
+		var z := 372.0 + 124.0 * (rng.seed % 2) - 52.0
+		s.position = Vector3(x, P.hoehe(x, z) + 0.4, z)
+		spiel.stadt.sofort(s.position)
 	if bild == 10:
 		st.gedrueckt["arme"] = true
 		vorher = s.position
@@ -78,7 +84,7 @@ func _process(_d: float) -> bool:
 	drin = drin + 1 if not spiel.get_world_3d().direct_space_state.intersect_point(f, 1).is_empty() else 0
 	if drin == 20:
 		_melde("steckt im Haus")
-	if p.y < load("res://stadt/plan.gd").boden(p.x) - 0.2 or not p.is_finite():
+	if p.y < load("res://stadt/plan.gd").boden(p.x, p.z) - 0.2 or not p.is_finite():
 		_melde("unter dem Boden")
 	# kommt er noch weg?
 	if p.distance_to(letzter) > 1.5:

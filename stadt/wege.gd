@@ -3,7 +3,7 @@ extends Resource
 ## Wird von tools/wege.gd aus der fertigen Stadt berechnet (stadt/wege.res). Nach Aenderungen an der Stadt neu laufen lassen!
 
 const Plan := preload("res://stadt/plan.gd")
-const ARTEN := ["sitzen", "verkauf", "kunde", "wand"]
+const ARTEN := ["sitzen", "verkauf", "kunde", "wand", "hocken", "kauern", "feuer", "gebeugt", "trinken", "rauchen", "liegen"]
 
 @export var orte := PackedVector3Array()
 @export var raum := PackedFloat32Array()       # so weit ist ringsum frei (m)
@@ -17,6 +17,7 @@ const ARTEN := ["sitzen", "verkauf", "kunde", "wand"]
 
 @export var becken := PackedVector3Array()       # Schwimmbecken: Mitte, y = Wasserspiegel (kern/garten.gd)
 @export var trampoline := PackedVector3Array()   # Mitte, y = Tuch
+@export var glut := PackedVector3Array()         # brennende Faesser, y = Rand (kern/feuer.gd)
 
 var _punkte := {}       # Zelle -> Punkte darin
 var _plaetze := {}      # Zelle -> Plaetze darin

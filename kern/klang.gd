@@ -5,12 +5,14 @@ extends Node
 ## scherben = Gartenzwerg, ball = Fussball, federn = Trampolin, platsch = Fluss, Meer, Schwimmbecken.
 ## boden_krach = Boden bricht auf (tief, Brocken), wand_krach = Hauswand (kurz, Mauer broeckelt).
 ## glas_sprung = Scheibe bekommt Risse, glas_bruch = Loch im Fenster, glas_mittel = Autoscheibe.
+## Armenviertel: feuer = Tonne (kern/feuer.gd, laeuft im Kreis), bellen = Hund weit weg, schluck/ruelps = Trinker, feuerzeug = Raucher.
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const SCHRITT := 1.45            # Meter je Schritt
 const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_schwer": 3, "holz_krach": 3, "plastik": 3, "platsch": 2, "hieb": 4,
 	"sprung": 3, "landung": 3, "wusch": 3, "pranke": 3, "koerper": 3, "beule": 3, "crash": 3, "glas_mittel": 3, "glas_sprung": 3, "glas_bruch": 3, "hupe": 1,
-	"scherben": 3, "boden_krach": 3, "wand_krach": 3, "ball": 3, "federn": 2}
+	"scherben": 3, "boden_krach": 3, "wand_krach": 3, "ball": 3, "federn": 2,
+	"bellen": 3, "ruelps": 3, "schluck": 2, "feuerzeug": 2}
 
 # Sprecher -> [Schreie, kurze Laute]
 const SPRECHER := {

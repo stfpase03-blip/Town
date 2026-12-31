@@ -65,6 +65,13 @@ Fertig und im Spiel.
   - [ ] D. Menschen haben begrenzt Leben und können sterben.
   - [ ] E. Knochenbrüche: gegen etwas geworfen humpeln sie oder halten sich den Arm.
   - [ ] F. Autos: Fahrer sitzt drin, Scheiben durchsichtig, innen Sitze und Lenkrad.
+- **Seine neue Reihenfolge (31.12., ersetzt „keine neuen Viertel“), immer eins, dann melden:**
+  - [x] 1. Armenviertel am Hügel (Süden, wie Plattenbau in Osteuropa und Medinghoven): 10 Grundstücke in `stadt/siedlung.gd`, vermüllt, Leute hocken, kauern, trinken, rauchen, liegen herum, Feuertonnen. Kritik: **keine Kopfbedeckungen** (Kappen, Kapuzen, Mützen, Tücher), sind raus. Wartet auf Test. Stand davor: `aa453c2`.
+  - [ ] 2. Reichenviertel gegenüber (Norden, z < -322): Hügel wie in Los Angeles, krasse Häuser und Autos, sichtbar reiche Leute. (Seiten von mir so aus seinen zwei Bildern gelesen; er kann tauschen.) Platz: noch 10 Zellen bis `GANZ` = 70.
+  - [ ] 3. Beide Hügel an den Seiten bis zum Meer verlängern. Weitere Gegenden danach nur noch hinter der Altstadt (Westen).
+  - [ ] 4. Leben der Menschen (= D).
+  - [ ] 5. Sein Bunker im Armenviertel: Er sucht den Ort selbst aus. NICHTS vorbereiten.
+  - [ ] Danach der Rest (E, F, Läden ...), Reihenfolge sagt er dann.
 - Gemerkt für später (31.12.): in Läden und Gebäude hineingehen, Unterschlupf, andere Outfits.
 - Offen, sehr selten (etwa 1 von 6 Härtetests in der Altstadt): beim Klettern um eine Ecke springt die Figur 3–4 m weit.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.

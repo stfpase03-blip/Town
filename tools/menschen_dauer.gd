@@ -1,8 +1,9 @@
 extends SceneTree
-## Dauerprobe der Menschen: laufen sie durch Baenke, Baeume, Zaeune, Waende? MINUTEN (2), ORT=0..7, SAAT, LAUT=1.
+## Dauerprobe der Menschen: laufen sie durch Baenke, Baeume, Zaeune, Waende? MINUTEN (2), ORT=0..10, SAAT, LAUT=1.
 ## godot --headless --fixed-fps 60 -s tools/menschen_dauer.gd
 
-const ORTE := [Vector3(-52.2, 0.2, 47), Vector3(-175, 0.2, 53), Vector3(-425, 0.1, 40), Vector3(-392, 0.1, 5), Vector3(552, 0.2, 100), Vector3(332, -3.3, 20), Vector3(196, 0.2, 196), Vector3(-300, 0.2, -196)]
+const ORTE := [Vector3(-52.2, 0.2, 47), Vector3(-175, 0.2, 53), Vector3(-425, 0.1, 40), Vector3(-392, 0.1, 5), Vector3(552, 0.2, 100), Vector3(332, -3.3, 20), Vector3(196, 0.2, 196), Vector3(-300, 0.2, -196),
+	Vector3(-130, 8, 360), Vector3(10, 23, 480), Vector3(150, 6, 372)]
 var spiel: Node
 var b := 0
 var lang := 2.0

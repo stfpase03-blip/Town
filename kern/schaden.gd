@@ -9,10 +9,10 @@ const Netz := preload("res://bau/netz.gd")
 const Plan := preload("res://stadt/plan.gd")
 const STELLEN := 26                # mehr gibt es nie, die aelteste verschwindet
 const BROCKEN := 220
-const ACHSE := [4.2, 2.4, 1.6, 3.2, 3.0, 2.8, 3.6, 2.2]        # Fenster der Fassaden wie in shader/welt.gdshader
-const BREIT := [0.72, 0.5, 0.88, 0.94, 0.62, 0.46, 0.6, 0.66]
-const UNTEN := [0.22, 0.14, 0.08, 0.05, 0.26, 0.2, 0.04, 0.16]
-const OBEN := [0.82, 0.9, 0.94, 0.95, 0.80, 0.84, 0.82, 0.86]
+const ACHSE := [4.2, 2.4, 1.6, 3.2, 3.0, 2.8, 3.6, 2.2, 3.0]        # Fenster der Fassaden wie in shader/welt.gdshader
+const BREIT := [0.72, 0.5, 0.88, 0.94, 0.62, 0.46, 0.6, 0.66, 0.56]
+const UNTEN := [0.22, 0.14, 0.08, 0.05, 0.26, 0.2, 0.04, 0.16, 0.3]
+const OBEN := [0.82, 0.9, 0.94, 0.95, 0.80, 0.84, 0.82, 0.86, 0.84]
 const TEILUNG := 11                # Strahlen je Seite
 
 var welt: Node3D
@@ -166,8 +166,8 @@ func _treffer(ort: Vector3, n: Vector3, s: float, mauer: bool) -> bool:
 				_lege(q, Vector3.UP, randf_range(0.06, 0.13 + 0.12 * s), farbe)
 	if mauer:
 		welt.klang.kurz("wand_krach", -9.0 + 6.0 * s - (6.0 if glas else 0.0) - fern, lerpf(1.1, 0.88, s) * randf_range(0.95, 1.05))
-	if ort.y < 12.0:
-		welt.menschen.schreck(Vector3(ort.x, Plan.boden(ort.x), ort.z), 5.0 + 6.0 * s)
+	if ort.y < Plan.boden(ort.x, ort.z) + 12.0:
+		welt.menschen.schreck(Vector3(ort.x, Plan.boden(ort.x, ort.z), ort.z), 5.0 + 6.0 * s)
 	return glas
 
 
@@ -179,7 +179,9 @@ func _im_fenster(f: Array, ort: Vector3) -> bool:
 	var lang: float = (f[1] as Vector3).distance_to(f[0])
 	var zahl := floorf((lang - 1.2) / ACHSE[m])
 	var x: float = ((ort - f[0]).dot((f[1] - f[0]) / lang) - (lang - zahl * ACHSE[m]) * 0.5) / ACHSE[m]
-	var y := (ort.y - 6.0) / 3.8
+	if m == 8 and lang < 15.0:       # Giebel im Plattenbau
+		return false
+	var y: float = ort.y / 3.0 if m == 8 else (ort.y - 6.0) / 3.8
 	var rand: float = (1.0 - BREIT[m]) * 0.5
 	return x > 0.0 and x < zahl and y > 0.0 and absf(fposmod(x, 1.0) - 0.5) < 0.5 - rand and fposmod(y, 1.0) > UNTEN[m] and fposmod(y, 1.0) < OBEN[m]
 

@@ -12,6 +12,7 @@ const Fluss := preload("res://stadt/fluss.gd")
 const Altstadt := preload("res://stadt/altstadt.gd")
 const Hafen := preload("res://stadt/hafen.gd")
 const Kai := preload("res://stadt/kai.gd")
+const Siedlung := preload("res://stadt/siedlung.gd")
 
 const ASPHALT := Color(0.34, 0.35, 0.37)
 const GASSE := Color(0.29, 0.28, 0.28)
@@ -51,6 +52,11 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 		Kai.baue(n, z, m, unten_offen, rng)
 		return
 
+	if Plan.viertel(z) == "siedlung":
+		_huegel(n, z, m, links, oben, rechts_offen, unten_offen)
+		Siedlung.baue(n, z, m, rng)
+		return
+
 	# Kreuzung oben links, Strasse links (laengs Z), Strasse oben (laengs X)
 	_kreuzung(n, links, oben)
 	_strasse(n, links, m.z - h, true, not Plan.gibt(z + Vector2i(-1, 0)), false)
@@ -84,6 +90,45 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 			_grundstueck(n, z, m, rng)
 	if z.y == Plan.BAHN_REIHE:
 		_hochbahn(n, z, m, links, rechts_offen or Plan.viertel(z + Vector2i(1, 0)) == "kai")
+
+
+## Strassen am Huegel: Querstrassen eben (Hoehe je Reihe), Laengsstrassen steigen.
+static func _huegel(n: RefCounted, z: Vector2i, m: Vector3, links: float, oben: float, rechts_offen: bool, unten_offen: bool) -> void:
+	var h := Plan.BLOCK * 0.5
+	var s := Plan.STRASSE
+	var g := Plan.GEHWEG
+	var y := Plan.STEIGUNG * (z.y - Plan.HUEGEL_REIHE)
+	var a := h + g
+	for r: Array in [[y, oben], [y + Plan.STEIGUNG, m.z + h]]:
+		var erste: bool = r[1] == oben
+		n.basis = Transform3D(Basis(), Vector3(0, r[0], 0))
+		_gehweg(n, m.x - h, m.z - a if erste else m.z + h, m.x + h, m.z - h if erste else m.z + a, [false, false, erste, not erste])
+		if erste or unten_offen:
+			_kreuzung(n, links, r[1])
+			_strasse(n, m.x - h, r[1], false, false, not erste)
+			# die Kreuzung rechts oben gehoert sonst der Zelle darueber (Fluss)
+			if rechts_offen and not (erste and Plan.gibt(z + Vector2i(1, -1))):
+				_kreuzung(n, m.x + h, r[1])
+			if r[0] > 0.0:
+				n.fest_kiste(Vector3(m.x, -1.0, r[1] + s * 0.5), Vector3(Plan.BLOCK + s * 2.0, 2.0, s))
+	# die steigenden Strassen links (und am Rand rechts): alles geschert zeichnen, eigene Koerper
+	var steil := Plan.STEIGUNG / Plan.BLOCK
+	n.basis = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, steil, 1)), Vector3(0, y - steil * (m.z - h), 0))
+	var zahl: int = n.kisten.size()
+	_strasse(n, links, m.z - h, true, not Plan.gibt(z + Vector2i(-1, 0)), false)
+	if rechts_offen:
+		_strasse(n, m.x + h, m.z - h, true, false, true)
+	_gehweg(n, m.x - a, m.z - h, m.x - h, m.z + h, [true, false, false, false])
+	_gehweg(n, m.x + h, m.z - h, m.x + a, m.z + h, [false, true, false, false])
+	n.kisten.resize(zahl)
+	n.basis = Transform3D()
+	var streifen := [[links, m.x - h, 0.0], [m.x - a, m.x - h, Plan.KANTE], [m.x + h, m.x + a, Plan.KANTE]]
+	if not Plan.gibt(z + Vector2i(-1, 0)):
+		streifen.append([links, links + g, Plan.KANTE])
+	if rechts_offen:
+		streifen += [[m.x + h, m.x + h + s, 0.0], [m.x + h + s - g, m.x + h + s, Plan.KANTE]]
+	for t in streifen:
+		Siedlung.schraeg(n, t[0], t[1], m.z - h, m.z + h, y + t[2], y + Plan.STEIGUNG + t[2])
 
 
 static func _hochbahn(n: RefCounted, z: Vector2i, m: Vector3, links: float, rechts_offen: bool) -> void:

@@ -5,7 +5,8 @@ extends SceneTree
 
 const Plan := preload("res://stadt/plan.gd")
 const ORTE := [Vector3(-52.2, 0.2, 47), Vector3(-175, 0.2, 47), Vector3(547, 0.2, 47), Vector3(72, 0.2, -70), Vector3(196, 0.2, 196), Vector3(300, 0.2, -72), Vector3(-300, 0.2, -196), Vector3(72, 0.2, 196),
-	Vector3(196, 0.2, 180), Vector3(-60, 0.2, 20)]      # die letzten zwei: ich stehe mitten auf der Fahrbahn
+	Vector3(196, 0.2, 180), Vector3(-60, 0.2, 20),
+	Vector3(-62, 9, 376), Vector3(62, 16, 440)]      # die letzten zwei: ich stehe mitten auf der Fahrbahn
 var spiel: Node
 var b := 0
 var lang := 3

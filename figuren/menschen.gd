@@ -13,6 +13,7 @@ const WEG := 95.0               # ab hier woanders neu
 const KLEIDER := {
 	"innenstadt": [["#2b3140", "#e9e6df", "#3b4a63", "#8a2f35", "#d8d2c4", "#55606e", "#1f2228", "#7d8fa6"], ["#23262e", "#3b3f49", "#4a4238", "#1c2233"]],
 	"altstadt": [["#7a5a3a", "#c9b48a", "#8a3f34", "#4f6a4a", "#e6dcc6", "#5b6f8a", "#b98a3a"], ["#4a3a2a", "#3a4048", "#6a5a42", "#2f3a52"]],
+	"siedlung": [["#26282c", "#3a3d42", "#1c1e22", "#4a4c50", "#2c3a30", "#3b2a2a", "#26304a", "#55524a", "#6a2a26", "#7a7c80"], ["#24262b", "#33363c", "#1b1c20", "#3a4048", "#4a473e", "#23304a"]],
 	"hafen": [["#e8701a", "#e8701a", "#e8c21a", "#2f5a8a", "#3a5f7a", "#6a6f74"], ["#26354f", "#26354f", "#3a3f46", "#4a4238"]],
 }
 
@@ -99,20 +100,21 @@ func _stelle(m: Node3D, am_anfang: bool) -> void:
 	if not _paar.is_empty():
 		var q := _paar
 		_paar = {}
-		_kleide(m)
+		_kleide(m, Plan.viertel(Vector2i(roundi(q.ort.x / Plan.RASTER), roundi(q.ort.z / Plan.RASTER))))
 		m.setze_gespraech(q.ort, q.blick, q.punkt)
 		return
 	for versuch in 70:
 		var zelle := z + Vector2i(randi_range(-1, 1), randi_range(-1, 1))
 		if not Plan.gibt(zelle):
 			continue
-		var auf_platz := randf() < 0.42
+		var arm := Plan.viertel(zelle) == "siedlung"
+		var auf_platz := randf() < (0.72 if arm else 0.42)
 		var menge: Array = wege.plaetze_in(zelle) if auf_platz else wege.punkte_in(zelle)
 		if menge.is_empty():
 			continue
 		var i: int = menge.pick_random()
 		# Baenke und Staende gibt es weniger als Hauswaende: bevorzugen
-		if auf_platz and wege.platz_art[i] == 3 and randf() < 0.75:
+		if auf_platz and wege.platz_art[i] == 3 and randf() < (0.93 if arm else 0.75):
 			continue
 		if auf_platz and besetzt.has(i):
 			continue
@@ -164,9 +166,20 @@ func _sichtbar(o: Vector3) -> bool:
 
 
 func _kleide(m: Node3D, viertel := "") -> void:
+	var arm := viertel == "siedlung"
+	if not arm:
+		m.nimm("")
+		if m.torkelt:
+			m.torkelt = false
+			m._gang = randf_range(1.15, 1.65)
 	if KLEIDER.has("hafen" if viertel == "kai" else viertel):
 		var k: Array = KLEIDER["hafen" if viertel == "kai" else viertel]
-		m.figur.kleide(k[0].pick_random(), k[1].pick_random())
+		m.figur.kleide(k[0].pick_random(), k[1].pick_random(), 0.0 if arm else -1.0)
+		if arm:
+			# viele sind betrunken
+			m.torkelt = randf() < 0.35
+			m.nimm(["flasche", "dose", "kippe", ""].pick_random() if m.torkelt or randf() < 0.3 else "")
+			m._gang = randf_range(0.75, 1.05) if m.torkelt else randf_range(1.05, 1.5)
 	else:
 		m.figur.kleide(Figur.HEMDEN.pick_random(), Figur.HOSEN.pick_random())
 
@@ -253,7 +266,7 @@ func um_mich(delta: float) -> void:
 		var hoehe := w.y
 		w.y = 0.0
 		var l := w.length()
-		if m.was == "liegt":
+		if m.unten():
 			if l < 0.7 and absf(hoehe) < 0.5:
 				sp.auf_mensch = true        # ueber ihn drueber steigen
 			continue

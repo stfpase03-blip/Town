@@ -48,6 +48,7 @@ static func hole(art: String, modell: Node3D) -> Dictionary:
 	var bauer := _Bauer.new(sk, grund, faust, zu_sk, pfad)
 	_schlaege(bauer, lib)
 	_getragen(bauer, lib)
+	_lungern(bauer, lib)
 	var aus := {"lib": lib, "v": tempo, "lang": lang}
 	_cache[art] = aus
 	return aus
@@ -431,6 +432,12 @@ class _Bauer:
 			var o := _stellung(t).origin
 			var neu := o - (zu_sk * Vector3.UP) * o.dot(zu_sk * Vector3.UP) * tief
 			sk.set_bone_pose_position(t, _stellung(sk.get_bone_parent(t)).affine_inverse() * neu)
+		if p.has("sitz"):
+			# Becken genau hierhin (y ueber dem Boden, Einheit = Beckenhoehe im Stand)
+			var t := sk.find_bone("pelvis")
+			var h := (zu_sk * Vector3.UP).dot(sk.get_bone_global_rest(t).origin)
+			sk.set_bone_pose_position(t, _stellung(sk.get_bone_parent(t)).affine_inverse() * (zu_sk * (p.sitz as Vector3) * h))
+			_dreh("pelvis", Vector3.RIGHT, p.get("becken", 0.0))
 		if fall != 0.0:
 			var pb := sk.find_bone("pelvis")
 			_dreh("pelvis", Vector3.RIGHT, -fall * 1.52)
@@ -457,11 +464,38 @@ class _Bauer:
 			if bein.size() == 2:
 				_ziele("thigh_" + s, "calf_" + s, bein[0])
 				_ziele("calf_" + s, "foot_" + s, bein[1])
+		if p.has("fuss"):
+			_fuesse(p.fuss, p.get("knie", 0.35))
 		var aus := {}
 		for k in sk.get_bone_count():
 			aus[sk.get_bone_name(k)] = sk.get_bone_pose_rotation(k)
 		aus["_ort"] = sk.get_bone_pose_position(sk.find_bone("pelvis"))
 		return aus
+
+	## Fuesse flach auf den Boden bei [links, rechts] (Einheit = Beckenhoehe), die Knie zeigen nach vorn und aussen
+	func _fuesse(orte: Array, aussen: float) -> void:
+		var h := (zu_sk * Vector3.UP).dot(sk.get_bone_global_rest(sk.find_bone("pelvis")).origin)
+		for i in 2:
+			var s: String = ["l", "r"][i]
+			var fuss := sk.find_bone("foot_" + s)
+			var hoch := (zu_sk * Vector3.UP).dot(sk.get_bone_global_rest(fuss).origin)
+			var ziel: Vector3 = zu_sk * ((orte[i] as Vector3) * h + Vector3.UP * hoch)
+			var start := _ort("thigh_" + s)
+			var l1 := start.distance_to(_ort("calf_" + s))
+			var l2 := _ort("calf_" + s).distance_to(_ort("foot_" + s))
+			var weg := ziel - start
+			var d := clampf(weg.length(), absf(l1 - l2) + 0.001, l1 + l2 - 0.001)
+			var r := weg.normalized()
+			var knick := zu_sk * Vector3(aussen * (1.0 - 2.0 * i), 0.5, 1.0)
+			var quer := (knick - r * knick.dot(r)).normalized()
+			var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+			var knie := r * x + quer * sqrt(maxf(0.0, l1 * l1 - x * x))
+			var zurueck := zu_sk.inverse()
+			_ziele("thigh_" + s, "calf_" + s, zurueck * knie)
+			_ziele("calf_" + s, "foot_" + s, zurueck * (r * d - knie))
+			var dreh := Basis(zu_sk * Vector3.UP, aussen * 0.55 * (1.0 - 2.0 * i))
+			var eltern := _stellung(sk.get_bone_parent(fuss)).basis.orthonormalized()
+			sk.set_bone_pose_rotation(fuss, (eltern.inverse() * dreh * sk.get_bone_global_rest(fuss).basis.orthonormalized()).get_rotation_quaternion())
 
 	func animation(tasten: Array) -> Animation:
 		var a := Animation.new()
@@ -502,6 +536,55 @@ static func _getragen(b: _Bauer, lib: AnimationLibrary) -> void:
 		var a := b.animation([[0.0, e[1]], [e[3], e[2]], [e[3] * 2.0, e[1]]])
 		a.loop_mode = Animation.LOOP_LINEAR
 		lib.add_animation(e[0], a)
+
+
+## Herumlungern im Armenviertel (stadt/siedlung.gd): hocken, an der Wand kauern, sich am Feuer waermen,
+## weggetreten vornueber haengen, trinken, rauchen, daliegen. Alle laufen im Kreis.
+static func _lungern(b: _Bauer, lib: AnimationLibrary) -> void:
+	b.genau = true
+	var mach := func(name: String, grund_: Dictionary, tasten: Array) -> void:
+		var reihe := []
+		for t in tasten:
+			var d := grund_.duplicate()
+			d.merge(t[1], true)
+			reihe.append([t[0], d])
+		var a := b.animation(reihe)
+		a.loop_mode = Animation.LOOP_LINEAR
+		lib.add_animation(name, a)
+	# tief in der Hocke, Fuesse flach, Arme auf den Knien
+	var hock := {"sitz": Vector3(0, 0.34, -0.20), "fuss": [Vector3(0.24, 0, 0.06), Vector3(-0.24, 0, 0.06)], "knie": 0.55, "neig": 0.62, "kopf": -0.35,
+		"al": [Vector3(0.42, -0.42, 0.8), Vector3(-0.25, -0.35, 0.9)], "ar": [Vector3(-0.42, -0.42, 0.8), Vector3(0.25, -0.35, 0.9)]}
+	mach.call("hocken", hock, [[0.0, {}], [1.6, {"neig": 0.68, "kopf": -0.3, "dreh_kopf": 0.35}], [3.2, {"dreh_kopf": 0.3}], [4.6, {"neig": 0.58, "dreh_kopf": -0.4, "kopf": -0.42}], [6.4, {}]])
+	mach.call("hocken_rauchen", hock, [[0.0, {}], [1.8, {"neig": 0.66}], [2.5, {"kopf": -0.42, "ar": [Vector3(-0.35, -0.62, 0.7), Vector3(0.36, 0.86, 0.35)]}],
+		[3.6, {"kopf": -0.45, "ar": [Vector3(-0.35, -0.62, 0.7), Vector3(0.36, 0.86, 0.35)]}], [4.3, {"kopf": -0.6}], [6.0, {}]])
+	# mit dem Ruecken an der Wand, Knie angezogen, der Kopf sinkt immer wieder herunter
+	var kauer := {"sitz": Vector3(0, 0.135, -0.02), "becken": -0.12, "fuss": [Vector3(0.14, 0, 0.58), Vector3(-0.15, 0, 0.50)], "knie": 0.15, "neig": 0.24, "kopf": 0.35,
+		"al": [Vector3(0.2, -0.45, 0.85), Vector3(-0.45, -0.1, 0.8)], "ar": [Vector3(-0.2, -0.45, 0.85), Vector3(0.35, -0.3, 0.8)]}
+	mach.call("kauern", kauer, [[0.0, {}], [2.4, {"neig": 0.42, "kopf": 0.75, "dreh_kopf": 0.12}], [4.6, {"neig": 0.46, "kopf": 0.85, "dreh_kopf": 0.15}], [5.0, {"neig": 0.3, "kopf": 0.1}], [6.6, {"kopf": 0.25, "dreh_kopf": -0.3}], [8.0, {}]])
+	mach.call("kauern_weg", kauer.merged({"neig": 0.05, "kopf": -0.35, "dreh_kopf": 0.35, "fuss": [Vector3(0.12, 0, 0.92), Vector3(-0.2, 0, 0.55)],
+		"al": [Vector3(0.45, -0.95, 0.15), Vector3(0.3, -0.75, 0.5)], "ar": [Vector3(-0.3, -0.5, 0.75), Vector3(0.2, -0.5, 0.8)]}, true), [[0.0, {}], [3.0, {"kopf": -0.42, "neig": 0.09}], [6.0, {}]])
+	# Haende ueber das Feuer
+	var warm := {"sitz": Vector3(0, 0.96, -0.03), "fuss": [Vector3(0.13, 0, 0.04), Vector3(-0.13, 0, -0.03)], "neig": 0.2, "kopf": 0.12,
+		"al": [Vector3(0.16, -0.72, 0.62), Vector3(-0.05, 0.05, 1)], "ar": [Vector3(-0.16, -0.72, 0.62), Vector3(0.05, 0.05, 1)]}
+	var reib := [Vector3(0.2, -0.8, 0.55), Vector3(-0.42, 0.12, 0.9)]
+	var reib_r := [Vector3(-0.2, -0.8, 0.55), Vector3(0.42, 0.18, 0.9)]
+	mach.call("feuer", warm, [[0.0, {}], [1.6, {"neig": 0.24, "dreh_kopf": 0.3}], [2.0, {"al": reib, "ar": reib_r}], [2.3, {"al": reib_r.map(func(v): return v * Vector3(-1, 0.96, 1)), "ar": reib.map(func(v): return v * Vector3(-1, 0.96, 1))}],
+		[2.6, {"al": reib, "ar": reib_r}], [2.9, {"al": reib_r.map(func(v): return v * Vector3(-1, 0.96, 1)), "ar": reib.map(func(v): return v * Vector3(-1, 0.96, 1))}], [3.6, {"dreh_kopf": -0.2}], [5.2, {}]])
+	# weggetreten: steht, haengt vornueber, die Arme baumeln, faellt aber nie um
+	var haeng := {"sitz": Vector3(0, 0.90, -0.14), "becken": 0.35, "fuss": [Vector3(0.14, 0, 0.06), Vector3(-0.14, 0, -0.06)], "neig": 1.0, "kopf": 0.5,
+		"al": [Vector3(0.08, -1, 0.12), Vector3(0.0, -1, 0.1)], "ar": [Vector3(-0.08, -1, 0.05), Vector3(0.0, -1, 0.12)]}
+	mach.call("gebeugt", haeng, [[0.0, {}], [2.2, {"sitz": Vector3(0.02, 0.87, -0.17), "neig": 1.22, "al": [Vector3(0.1, -1, 0.0), Vector3(0, -1, 0.05)]}], [4.0, {"sitz": Vector3(0.03, 0.85, -0.18), "neig": 1.3, "dreh": 0.12}],
+		[4.7, {"sitz": Vector3(-0.01, 0.91, -0.12), "neig": 0.85, "kopf": 0.3}], [7.0, {}]])
+	var flasche := {"sitz": Vector3(0.01, 0.97, 0), "fuss": [Vector3(0.14, 0, 0.05), Vector3(-0.14, 0, -0.02)], "kopf": 0.05,
+		"al": [Vector3(0.18, -1, -0.05), Vector3(0.05, -0.95, 0.3)], "ar": [Vector3(-0.2, -0.95, 0.1), Vector3(0.1, -0.35, 0.9)]}
+	var an := [Vector3(-0.42, -0.35, 0.72), Vector3(0.5, 0.72, -0.1)]
+	mach.call("trinken", flasche, [[0.0, {}], [1.8, {"sitz": Vector3(-0.03, 0.965, 0.01), "neig": 0.12, "dreh_kopf": 0.3}], [2.6, {"kopf": -0.4, "neig": -0.12, "ar": an}], [4.0, {"kopf": -0.5, "neig": -0.18, "ar": an, "sitz": Vector3(0.02, 0.965, -0.03)}],
+		[4.8, {"kopf": 0.2, "neig": 0.15}], [6.8, {}]])
+	mach.call("rauchen", flasche.merged({"al": [Vector3(0.12, -0.95, 0.12), Vector3(-0.75, -0.05, 0.55)], "ar": [Vector3(-0.15, -0.95, 0.25), Vector3(-0.1, 0.1, 0.9)]}, true),
+		[[0.0, {}], [1.6, {"dreh_kopf": 0.35}], [2.4, {"ar": [Vector3(-0.22, -0.7, 0.6), Vector3(0.34, 0.92, 0.05)]}], [3.4, {"kopf": -0.05, "ar": [Vector3(-0.22, -0.7, 0.6), Vector3(0.34, 0.92, 0.05)]}], [4.0, {"kopf": -0.25}], [5.6, {"dreh_kopf": -0.3}], [7.0, {}]])
+	b.genau = false
+	mach.call("liegen", {"fall": 1.0, "kopf": 0.2, "al": [Vector3(0.7, -0.6, 0.1), Vector3(-0.75, -0.2, 0.45)], "ar": [Vector3(-0.75, 0.65, 0.0), Vector3(0.35, 0.95, 0.05)],
+		"bl": [Vector3(0.15, -0.8, 0.65), Vector3(0.0, -0.7, -0.75)], "br": [Vector3(-0.15, -1, 0.02), Vector3(-0.05, -1, -0.02)]}, [[0.0, {}], [2.0, {"kopf": 0.26}], [4.0, {}]])
 
 
 # Richtungen: +z nach vorn, -x ist die rechte Seite der Figur
