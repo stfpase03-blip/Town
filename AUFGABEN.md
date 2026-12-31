@@ -76,6 +76,7 @@ Fertig und im Spiel.
     Danach weiter, keine Kritik.
 - **Sein neuer Plan: Die Welt wird eine INSEL. Diese 8 Aufgaben gelten jetzt (ersetzen alles Ältere), immer eine, dann melden:**
   - [x] 1. Armenviertel erweitert: der „Koloss“ neben der Altstadt (Südwesten, `stadt/koloss.gd`): riesiger Blockbau wie Chorweiler / Tours Nuages, eine Stadt in einem Block. Grenzmauer mit Tor, Loch, Stacheldraht und Wachtürmen; neues Südtor in der Altstadt; Freitreppe, Garagen, Halbkreis aus 11 Häusern, 4 Wolkentürme, Hochweg, Bolzplatz, Läden, Boxclub, Heizwerk; eigene Töne. Wartet auf Test. Stand davor: `82fc257`.
+  - [x] Kritik zu 1 (Video 31.12.): an den Enden der Garagen fehlten Seitenwände (Blick und Weg unter die Karte), die Betonwand darüber saß 5 m zu weit hinten. Behoben; ganze Karte mit neuem `tools/durchsehen.gd` geprüft. Dazu sein Wunsch: glatte Betonwand mit Riesen-Graffiti über Hoffnungslosigkeit („KEINER HÖRT UNS“, „HOFFNUNGSLOS“, 224 m lang). Wartet auf Test. Stand davor: `8f49a58`.
   - [ ] 2. Reichenviertel erweitern: länger, auch noch neben der Altstadt (Nordwesten, gegenüber vom Koloss).
   - [ ] 3. Hinter der Altstadt (Westen), über die ganze Breite samt beiden Vierteln: auf der Hälfte beim Armenviertel großes Gefängnis + Polizei + Feuerwehr, auf der Hälfte beim Reichenviertel ein Flughafen, gut gesichert zur Gefängnis-Seite.
   - [ ] 4. Alles Land drumherum weg: die Welt wird eine Insel.

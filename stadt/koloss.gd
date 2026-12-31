@@ -40,6 +40,7 @@ const WOLKEN := [
 	[Vector2(-56, 38), 15, ["#7d9a6a", "#cfd0ae", "#5c7a55", "#a4b88a"]],
 	[Vector2(58, 42), 12, ["#b5736a", "#e0cfc2", "#955550", "#cfa49a"]],
 ]
+const BILD_AB := 5.35              # hier beginnt das Riesenbild ueber den Garagen
 const STEG := 6.0                 # Hoehe des Hochwegs ueber der Platte
 const INSEL := 12.5               # Radius der Plattform um einen Wolkenturm
 const EKZ := Rect2(-24, 58, 48, 15)
@@ -279,7 +280,7 @@ static func _turm(n: RefCounted, u: float, _rng: RandomNumberGenerator) -> void:
 			n.fuer_mittel().kiste(Vector3(u + s * 1.3, 1.6 + i * 2.9, v), Vector3(0.07, 0.07, 3.7), EISEN, Netz.GLATT, Netz.MATT, 0.0, 0.0, false, Basis(Vector3.RIGHT, 0.8 if i % 2 else -0.8))
 	_kf(n, u - 1.9, u + 1.9, 9.0, 9.25, v - 1.9, v + 1.9, BETON, Netz.BETON)
 	_kf(n, u - 1.7, u + 1.7, 9.25, 10.4, v - 1.7, v + 1.7, Color(0.36, 0.42, 0.36), Netz.BLECH)
-	_k(n, u - 1.6, u + 1.6, 10.4, 11.6, v - 1.6, v + 1.6, GLAS, Netz.GLATT, Netz.METALL)
+	_kf(n, u - 1.6, u + 1.6, 10.4, 11.6, v - 1.6, v + 1.6, GLAS, Netz.GLATT, Netz.METALL)
 	_kf(n, u - 2.1, u + 2.1, 11.6, 11.85, v - 2.1, v + 2.1, EISEN, Netz.DACH)
 	n.rolle(Vector3(u + 1.2, 12.3, v + 1.6), 0.2, 0.34, 0.5, EISEN, Netz.GLATT, Netz.MATT, 8, Basis(Vector3.RIGHT, 1.9))
 	n.rolle(Vector3(u + 1.2, 12.14, v + 2.06), 0.3, 0.3, 0.03, Color(1.0, 0.95, 0.78), Netz.GLATT, Netz.LEUCHT, 8, Basis(Vector3.RIGHT, 1.9))
@@ -294,16 +295,18 @@ static func _garagen(n: RefCounted, T: Transform3D, west: bool, rng: RandomNumbe
 	var zahl := roundi((b - a) / 8.0)
 	var breit := (b - a) / zahl
 	var h := VORN + 5.0
-	S._q(n, a, b, 5.0, P + 0.02, h, VORN, BETON.darkened(0.12), Netz.BETON, "h")
+	# die glatte Wand darueber (BILD_AB bis P) mit dem Riesenbild haengt kern/wandbild.gd davor
 	S._q(n, a, b, 5.0, P, VORN, h, BETON.darkened(0.55), Netz.BETON, "u")
 	S._q(n, a, b, 0.0, 5.0, h, h + 0.2, BETON.darkened(0.45), Netz.BETON, "h")
-	for y in [5.0, 8.3, 11.6]:
-		_k(n, a, b, y, y + 0.35, VORN - 0.14, VORN + 0.1, BETON.darkened(0.25), Netz.BETON)
+	_k(n, a, b, 5.0, BILD_AB, VORN - 0.2, VORN + 0.1, BETON.darkened(0.25), Netz.BETON)
+	# Seitenwaende an beiden Enden: sonst sieht man dort unter die Karte
+	for q: Array in [[a, a + 0.3], [b - 0.3, b]]:
+		_kf(n, q[0], q[1], -0.1, 5.0, VORN - 0.02, h + 0.1, BETON.darkened(0.45), Netz.BETON)
 	for i in zahl + 1:
 		var u := a + i * breit
-		_k(n, u - 0.45, u + 0.45, 0.0, P - 0.04, VORN - 0.3, VORN + 0.2, BETON.darkened(0.2), Netz.BETON)
-		_fest(n, u - 0.45, u + 0.45, 0.0, P, VORN - 0.3, VORN + 0.2)
-		if i < zahl:
+		_k(n, u - 0.45, u + 0.45, 0.0, 5.0, VORN - 0.3, VORN + 0.2, BETON.darkened(0.2), Netz.BETON)
+		_fest(n, u - 0.45, u + 0.45, 0.0, 5.0, VORN - 0.3, VORN + 0.2)
+		if i > 0 and i < zahl:
 			_k(n, u - 0.12, u + 0.12, 0.0, 5.0, VORN + 0.2, h, BETON.darkened(0.4), Netz.BETON)
 			_fest(n, u - 0.12, u + 0.12, 0.0, 5.0, VORN + 0.2, h)
 	for i in zahl:
@@ -329,9 +332,6 @@ static func _garagen(n: RefCounted, T: Transform3D, west: bool, rng: RandomNumbe
 		else:
 			Kram.feuertonne(n, Vector3(0.0, 0, -1.9))
 			Kram.sofa(n, Vector3(-2.2, 0, -4.2), 0.0, rng)
-		if i % 4 == 1:
-			Kram.setze(n, T * Transform3D(Basis(Vector3.UP, PI), Vector3(u, 0, VORN)))
-			Kram.bild(n, 0.0, 6.8, 2.1, rng, ["KOLOSS", "BETON", "WUT", "NO GO"][(i / 4) % 4])
 	Kram.setze(n, T)
 	# Gelaender oben an der Kante
 	_bruestung(n, Vector3(a + 0.2, P, VORN + 0.35), Vector3(b - (1.4 if not west else 0.2), P, VORN + 0.35), rng)

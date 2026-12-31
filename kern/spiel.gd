@@ -142,6 +142,7 @@ func _rand() -> void:
 	mi.mesh = n.netz(Material_.welt)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rand.add_child(mi)
+	rand.add_child(preload("res://kern/wandbild.gd").new())
 	var fest := StaticBody3D.new()
 	fest.collision_layer = 64
 	fest.collision_mask = 0
