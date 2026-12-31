@@ -3,12 +3,13 @@ extends Node
 ## sprung/landung = meine Schuhe, wusch = Ausholen, hieb = Faust, pranke = Greifarm trifft, koerper = jemand faellt,
 ## blech_mittel = Muelleimer, plastik = Tonne, blech_schwer = Container, holz_krach = Kiste, beule/crash = Auto,
 ## scherben = Gartenzwerg, ball = Fussball, federn = Trampolin, platsch = Fluss, Meer, Schwimmbecken.
+## boden_krach = Boden bricht auf (tief, Brocken), wand_krach = Hauswand (kurz, Mauer broeckelt).
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const SCHRITT := 1.45            # Meter je Schritt
 const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_schwer": 3, "holz_krach": 3, "plastik": 3, "platsch": 2, "hieb": 4,
 	"sprung": 3, "landung": 3, "wusch": 3, "pranke": 3, "koerper": 3, "beule": 3, "crash": 3, "glas_mittel": 3, "hupe": 1,
-	"scherben": 3, "ball": 3, "federn": 2}
+	"scherben": 3, "boden_krach": 3, "wand_krach": 3, "ball": 3, "federn": 2}
 
 # Sprecher -> [Schreie, kurze Laute]
 const SPRECHER := {

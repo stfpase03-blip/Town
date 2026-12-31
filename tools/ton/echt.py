@@ -74,7 +74,12 @@ def luft(dauer, von, bis, spitze, z):
     return aus * h
 
 
+NUR = os.environ.get("NUR", "").split(",")         # NUR=wand_krach schreibt nur diese
+
+
 def schreibe(name, x, spitze=0.8, aus=0.3):
+    if NUR != [""] and name.rsplit("_", 1)[0] not in NUR:
+        return
     x = band(band(x, 190), 190)            # unter 190 Hz hoert man auf dem iPhone nichts, es kostet nur Lautstaerke
     n = int(R * 0.002)
     x[:n] *= np.linspace(0, 1, n)
@@ -136,6 +141,13 @@ for i in range(3):
     faust = rau(lies("%sPunch_heavy_00%d.mp3" % (I, i)), 7)
     metall = band(lies("%sMetal_heavy_00%d.mp3" % (I, [0, 1, 3][i])), 200, 1700)
     schreibe("pranke_%d" % n, mix(0.40, (band(faust, 150, 1500, (320, 0.8, 2.5)), 1.0, 0.0), (tempo(metall, 0.75), 0.6, 0.0), (tempo(leder, 0.7), 0.35, 0.03)), 0.9, 0.5)
+    # Boden bricht auf: satter Schlag, Stein reisst, Brocken fallen lange nach
+    stein = [band(lies("%sMining_00%d.mp3" % (I, (i + j) % 5)), 200, 3000) for j in range(4)]
+    wucht = band(rau(lies("%s/sci-fi-sounds/explosionCrunch_00%d.mp3" % (G, i)), 3), 200, 1500, (330, 0.9, 2.2))
+    schreibe("boden_krach_%d" % n, mix(1.15, (wucht, 1.0, 0.0), (tempo(stein[0], 0.62), 0.9, 0.0), (tempo(stein[1], 0.75), 0.4, 0.12), (tempo(stein[2], 0.95), 0.26, 0.3 + 0.03 * i), (tempo(stein[3], 1.1), 0.16, 0.48), (tempo(stein[1], 1.2), 0.1, 0.66 + 0.04 * i)), 0.9, 0.5)
+    # Hauswand: kuerzer und trockener, Putz und Ziegel broeckeln
+    kies = band(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, i + 1)), 500, 5000)
+    schreibe("wand_krach_%d" % n, mix(0.75, (tempo(stein[1], 0.8), 1.0, 0.0), (dumpf, 0.8, 0.0), (tempo(stein[3], 1.15), 0.35, 0.09), (tempo(kies, 1.2), 0.4, 0.17), (tempo(kies, 1.4), 0.3, 0.28 + 0.02 * i), (tempo(stein[0], 1.4), 0.14, 0.4)), 0.85, 0.5)
 # Faust: kurz, trocken, mit Klatscher
 klatsch = band(lies(G + "/opengameart/slap-1.mp3"), 500, 4000)
 for i in range(4):

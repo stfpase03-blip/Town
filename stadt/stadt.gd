@@ -25,6 +25,7 @@ var _zellen := {}       # Vector2i -> Node3D
 var _dinge := {}        # Vector2i -> Liste der greifbaren Dinge (stadt/dinge.gd)
 var ampeln := {}        # Vector2i -> Lampen der Ampeln (kern/verkehr.gd)
 var ampeln_neu := false
+var flaechen := {}      # Vector2i -> Hauswaende und Scheiben (kern/schaden.gd)
 var _auftraege := {}    # Vector2i -> {id, netz}
 var _alles := false     # ganze Stadt geladen
 var _baustelle := {}    # die Zelle, die gerade angehaengt wird
@@ -151,6 +152,7 @@ func schritt(pos: Vector3) -> void:
 			_zellen.erase(z)
 			_dinge.erase(z)
 			ampeln.erase(z)
+			flaechen.erase(z)
 			ampeln_neu = true
 			break                # je Bild nur eine
 	# eine angefangene Zelle in kleinen Schritten fertig machen, hoechstens 2 ms je Bild
@@ -210,6 +212,7 @@ func _schritte(z: Vector2i, n: RefCounted, knoten: Node3D) -> Array:
 		_dinge[z] = dinge
 		ampeln[z] = n.ampeln + n.klein.ampeln
 		ampeln_neu = true
+		flaechen[z] = n.flaechen + n.klein.flaechen
 		_zellen[z] = knoten)
 	return aus
 

@@ -69,6 +69,7 @@ var _schlag_wen: Node3D
 var _schlag_ort := Vector3.ZERO
 var _faust := 0                 # Faustschlag, der gleich trifft
 var _punkt := {}                # wohin ich mich ziehen wuerde
+var _zieh_v := 0.0            # hoechstes Tempo im Zug
 var _zieh_t := 0.0
 var _zieh_ziel := Vector3.ZERO
 var _zieh_wand := Vector3.ZERO
@@ -215,6 +216,27 @@ func gelandet(v: float) -> void:
 			welt.wracks.getroffen(h.collider, h.position, Vector3.DOWN, clampf((v - 5.0) / 17.0, 0.1, 0.9))
 	if v > 11.0:
 		welt.kamera.stoss(0.008 * v)
+
+
+## Aus grosser Hoehe (Meter) aufgekommen: der Boden bricht auf.
+func aufgeschlagen(hoehe: float) -> void:
+	var p: Vector3 = welt.spieler.global_position
+	if not _strahl(p + Vector3.UP * 0.4, p - Vector3.UP * 0.5, 16).is_empty():
+		return               # auf ein Auto oder eine Bank
+	welt.schaden.boden(p, clampf((hoehe - 6.0) / 40.0, 0.0, 1.0))
+
+
+## Gegen eine Wand geflogen (v = Tempo davor): sie bekommt einen Krater.
+func geprallt(n: Vector3, v: Vector3) -> void:
+	var wucht := -v.dot(n)
+	if absf(n.y) > 0.3 or wucht < 5.5:
+		return
+	n = Vector3(n.x, 0, n.z).normalized()
+	var p: Vector3 = welt.spieler.global_position + Vector3.UP * 1.1
+	var h := _strahl(p, p - n * 1.6)
+	if h.is_empty() or absf(h.normal.y) > 0.3:
+		return
+	welt.schaden.wand(h.position, h.normal, clampf((wucht - 5.0) / 28.0, 0.0, 1.0))
 
 
 # ---------------------------------------------------------------- Packen und Werfen
@@ -479,6 +501,7 @@ func zieh_los() -> void:
 	if _punkt.is_empty():
 		return
 	modus = "ziehen"
+	_zieh_v = 0.0
 	_zieh_t = 0.0
 	_zieh_ziel = _punkt.ziel
 	_zieh_wand = _punkt.get("wand", Vector3.ZERO)
@@ -498,6 +521,7 @@ func bewege(delta: float, stick: Vector2, springen: bool) -> void:
 	sp.tempo_jetzt = 0.0
 	sp.getragen = 0.0
 	sp.am_boden = false
+	sp.spitze = sp.position.y
 	sp.hoch = move_toward(sp.hoch, 0.0, delta * 4.0)
 	sp.figur.position.y = sp.hoch
 	match modus:
@@ -546,10 +570,12 @@ func _ziehe(delta: float, springen: bool) -> void:
 		_lass_wand(w.normalized() * tempo * 0.8 + Vector3.UP * 7.0)
 		abgesprungen()
 		return
+	_zieh_v = maxf(_zieh_v, tempo)
 	if w.length() < tempo * delta + 0.2 or _zieh_t > 4.0:
 		if _zieh_dach != null:
 			_schwinge(_zieh_dach, 0.0)
 		elif _zieh_wand != Vector3.ZERO:
+			geprallt(_zieh_wand, -_zieh_wand * _zieh_v)
 			_beginne_klettern(_zieh_wand, Vector3.UP * 3.0)
 		else:
 			_lass_wand(Vector3.ZERO)
@@ -562,6 +588,7 @@ func _ziehe(delta: float, springen: bool) -> void:
 		var n := sp.get_wall_normal() if sp.is_on_wall() else Vector3.ZERO
 		n.y = 0.0
 		if n.length() > 0.7 and not _strahl(sp.global_position + Vector3.UP, sp.global_position + Vector3.UP - n * 1.5).is_empty():
+			geprallt(n.normalized(), -n.normalized() * _zieh_v)
 			_beginne_klettern(n.normalized(), Vector3.ZERO)
 		else:
 			_lass_wand(Vector3.ZERO)

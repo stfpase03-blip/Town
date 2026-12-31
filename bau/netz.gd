@@ -7,6 +7,8 @@ enum { GLATT, PUTZ, ZIEGEL, BRETTER, DACH, BLECH, BETON, DIELEN, STOFF, ASPHALT,
 # Arten
 enum { MATT, GLAS, LEUCHT, METALL, WIEGT, LAMPE, LACK, FERN, NEON, BACH, AMPEL, FENSTER, FASSADE, LADEN }
 
+const SCHEIBE := 9         # "Muster" einer Schaufensterscheibe in flaechen
+
 var v := PackedVector3Array()
 var n := PackedVector3Array()
 var c := PackedColorArray()
@@ -25,6 +27,7 @@ var huelle: Array = []   # Vorspruenge (Balkone, Feuerleitern): nur die klettern
 var daecher: Array = []  # schraege Daecher zum Draufstehen: je eine Liste von Eckpunkten
 var plaetze: Array = []  # hier sitzt oder steht jemand: [Art, Lage] (Blick nach +z) -> tools/wege.gd
 var ampeln: Array = []   # Lampen, die umschalten: [Ort der Mitte, Blickrichtung] -> kern/verkehr.gd
+var flaechen: Array = [] # Hauswaende mit gemalten Fenstern und Scheiben: [links unten, rechts unten, y0, y1, Farbe, Muster] -> kern/schaden.gd
 var baeume: Array = []   # Kronen: [Ort, Groesse, Drehung, Sorte]
 var schnitte: Array = [] # hier beginnt je ein neues Stueck: [Ecke, Index]
 var teile: Array = []    # Kleinteile in Stuecken (je ein Netz), jedes verschwindet fuer sich in der Ferne
@@ -201,6 +204,7 @@ func fassade(a: Vector3, b: Vector3, y0: float, y1: float, farbe: Color, schicht
 	uv2[i + 1] = Vector2(breit, breit)
 	uv2[i + 2] = Vector2(breit, breit)
 	uv2[i + 3] = Vector2(0, breit)
+	flaechen.append([basis * Vector3(a.x, y0, a.z), basis * Vector3(b.x, y0, b.z), y0, y1, farbe, muster])
 
 
 ## Schaufenster parallel zur x-Achse bei Tiefe z (Wand-Koordinaten). Den Raum dahinter rechnet der Shader.
@@ -211,6 +215,7 @@ func scheibe(x0: float, x1: float, y0: float, y1: float, z: float, zufall: float
 	uv2[i + 1] = Vector2(x1 - x0, x1 - x0)
 	uv2[i + 2] = Vector2(x1 - x0, x1 - x0)
 	uv2[i + 3] = Vector2(0, x1 - x0)
+	flaechen.append([basis * Vector3(x0, y0, z), basis * Vector3(x1, y0, z), y0, y1, Color.BLACK, SCHEIBE])
 
 
 ## Kiste mit abgerundeten Kanten (24 Ecken, weiche Normalen).

@@ -6,6 +6,7 @@ const Plan := preload("res://stadt/plan.gd")
 
 var figur: Node3D
 var blick := 0.0
+var spitze := 0.0                 # hoechster Punkt seit dem Absprung (fuer den Schaden am Boden)
 var am_boden := true
 var tempo_jetzt := 0.0
 var _wende := 0.0           # Zeit seit Beginn einer scharfen Kehre, 0 = keine
@@ -192,7 +193,10 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 			_ran = Vector3.ZERO
 	var war_oben := not am_boden
 	var zuvor := position
+	var vor_v := velocity
 	move_and_slide()
+	if war_oben and is_on_wall() and arme != null:
+		arme.geprallt(get_wall_normal(), vor_v)
 	# kleine Stufen hochsteigen (Bordsteine): nur wenn ich wirklich dagegenlaufe
 	# und dahinter ein Tritt ist - sonst rutsche ich an Hauswaenden hoch
 	if am_boden and is_on_wall() and waagrecht.length() > 0.005 and richtung.length() > 0.2 \
@@ -215,13 +219,20 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		if feder > 0.0:
 			velocity.y = feder
 			am_boden = false
-	if am_boden and war_oben and fall < -5.0 and arme != null:
-		arme.gelandet(-fall)
+			spitze = position.y
 	var tief := Plan.boden(position.x)
 	if position.y <= tief and velocity.y <= 0.0:
 		position.y = tief
 		velocity.y = 0.0
 		am_boden = true
+	if am_boden and war_oben and fall < -5.0 and arme != null:
+		arme.gelandet(-fall)
+	if am_boden:
+		if war_oben and arme != null and spitze - position.y > 6.0:
+			arme.aufgeschlagen(spitze - position.y)
+		spitze = position.y
+	else:
+		spitze = maxf(spitze, position.y)
 	var v := Vector2(velocity.x, velocity.z).length()
 	tempo_jetzt = v
 	figur.rotation.y = blick

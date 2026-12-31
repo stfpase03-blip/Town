@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_stimmen, 5]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5]]
 
 
 func _process(d: float) -> bool:
@@ -135,3 +135,17 @@ func _stimmen(b: int) -> void:
 				je.falsch = true
 			je["%s %.2f" % [s.wer, s.hoehe]] = true
 		_pruef("Stimmen passen zum Geschlecht, viele verschiedene", not je.has("falsch") and je.size() > 90, je.size())
+
+
+## Aus der Hoehe auf den Boden, dann gegen eine Wand: zwei verschiedene Kracher.
+func _krach(b: int) -> void:
+	if b == 0:
+		_hin(Vector3(-52.2, 12.0, 24), PI)
+		_arme(false)
+		_still()
+	if b == 90:
+		_pruef("Boden bricht auf", _hat("boden_krach") and not _hat("wand_krach"), gehoert)
+		_still()
+		spiel.schaden.wand(Vector3(-50, 9, 40), Vector3.LEFT, 0.6)
+	if b == 95:
+		_pruef("Hauswand", _hat("wand_krach") and not _hat("boden_krach"), gehoert)

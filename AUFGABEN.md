@@ -59,9 +59,9 @@ Fertig und im Spiel.
 - [x] Feinschliff 1, freie Sicht: Masten, Stämme, Kisten, Bordwände zwischen Kamera und Figur lösen sich auf (danach „weiter“). Stand davor: `ece3148`.
 - [ ] Weiter mit dem Feinschliff (er wählt), keine neuen Viertel.
 - **Sein Auftrag vom 31.12. („Aufgabe nach Aufgabe, immer Bescheid sagen“), Reihenfolge:**
-  - [x] A. Figur muskulös, ein bisschen wie Hulk, Hautfarbe wie jetzt, nicht ganz so riesig: `tools/figur/muskeln.gd` → `modelle/figuren/ich_netz.res` (`KRAFT=` macht mehr oder weniger), Größe und Schultern in `figuren/ich.gd`. Wartet auf Test („einmal sehen, wie das wäre“). Stand davor: `286b531`.
-  - [ ] B. Boden nimmt sichtbar Schaden beim Sprung aus großer Höhe, die Hauswand beim Sprung dagegen.
-  - [ ] C. Glasscheiben: Risse, wenn etwas oder jemand mit voller Wucht dagegen fliegt.
+  - [x] A. („Perfekt“) Figur muskulös, ein bisschen wie Hulk, Hautfarbe wie jetzt, nicht ganz so riesig: `tools/figur/muskeln.gd` → `modelle/figuren/ich_netz.res` (`KRAFT=` macht mehr oder weniger), Größe und Schultern in `figuren/ich.gd`. Guter Stand: `97caa11`.
+  - [x] B. Boden nimmt sichtbar Schaden beim Sprung aus großer Höhe (ab etwa 6 m), die Hauswand beim Sprung oder Ziehen dagegen (`kern/schaden.gd`). Fenster in der Nähe bekommen schon Risse. Nebenbei: Landungen auf der Straße wurden nie erkannt (kein Landeton), jetzt schon. Wartet auf Test. Stand davor: `97caa11`.
+  - [ ] C. Glasscheiben: Risse, wenn etwas oder jemand mit voller Wucht dagegen fliegt (Risse gibt es schon: `schaden.wand()`, fehlt noch: Geworfenes, Menschen, Autos).
   - [ ] D. Menschen haben begrenzt Leben und können sterben.
   - [ ] E. Knochenbrüche: gegen etwas geworfen humpeln sie oder halten sich den Arm.
   - [ ] F. Autos: Fahrer sitzt drin, Scheiben durchsichtig, innen Sitze und Lenkrad.
@@ -82,6 +82,7 @@ Fertig und im Spiel.
 - `ece3148`: Töne und neue Stimmen (danach „weiter“), Stand vor dem Feinschliff
 - `8311c53`: Feinschliff 1–3 („ansonsten ist es top“), Stand vor den Altstadt-Höfen
 - `5108392`: Menschen (danach „weiter mit den Autos“, keine Kritik außer dem Schlag), Stand vor den Autos
+- `97caa11`: muskulöse Figur („Perfekt“), Stand vor dem Schaden an Boden und Wand
 
 ## Teile aus meinen anderen Projekten
 Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:
