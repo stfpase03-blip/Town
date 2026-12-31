@@ -564,3 +564,31 @@ for _ in range(46):
     l_ = zv.integers(200, 1500)
     knack[a_:a_ + l_] += zv.standard_normal(l_) * np.exp(-np.arange(l_) / (l_ * 0.18)) * zv.uniform(0.2, 1.0) ** 2
 schreibe("kamin_1", rund(mix(9.0, (glut, 0.45, 0.0), (band(knack, 350, 2300), 0.9, 0.0)), 7.6, 1.0), 0.45, 0.0005)
+
+# Laeden der Hochhaeuser: Glastuer mit weicher Glocke, Kaffeemaschine, Foehn, Standuhr, Backofen
+zl = np.random.default_rng(140)
+schreibe("ladentuer_auf_1", band(mix(1.4, (klick, 0.6, 0.0), (band(luft(0.5, 420, 340, 0.4, zl), 220, 1000), 0.35, 0.05), (gong(330), 0.55, 0.12), (gong(415), 0.45, 0.3)), 210, 1600), 0.45, 0.4)
+schreibe("ladentuer_zu_1", mix(0.9, (band(tempo(lies(RP + "doorClose_2.mp3"), 1.15), 240, 1700), 0.8, 0.0), (klick, 0.4, 0.08)), 0.5, 0.3)
+n_ = int(R * 9)
+u_ = np.arange(n_) / R
+def an_(a, b, weich=0.25):
+    return np.clip((u_ - a) / weich, 0, 1) * np.clip((b - u_) / weich, 0, 1)
+dampf = band(zl.standard_normal(n_), 700, 2600) * (an_(0.6, 2.6) * (1 + 0.3 * np.sin(2 * np.pi * 7 * u_)))
+pumpe = band(np.sign(np.sin(2 * np.pi * 55 * u_)) + 0.4 * zl.standard_normal(n_), 215, 700) * an_(3.6, 6.9)
+blubb = np.zeros(n_)
+for _ in range(30):
+    a_ = zl.integers(int(R * 3.8), int(R * 7.0)); l_ = zl.integers(500, 1600); t_ = np.arange(l_) / R
+    blubb[a_:a_ + l_] += np.sin(2 * np.pi * (zl.uniform(260, 460) * t_ + 1500 * t_ * t_)) * np.exp(-t_ * 60)
+schreibe("kaffee_1", rund(mix(9.0, (dampf, 0.35, 0.0), (pumpe, 0.4, 0.0), (blubb, 0.35, 0.0), (band(zl.standard_normal(n_), 220, 500), 0.08, 0.0)), 7.8, 0.9), 0.45, 0.0005)
+n_ = int(R * 5)
+u_ = np.arange(n_) / R
+geblaese = band(zl.standard_normal(n_), 380, 1900, (900, 0.5, 2.0)) * (1 + 0.12 * np.sin(2 * np.pi * 0.6 * u_))
+schreibe("foehn_1", rund(mix(5.0, (geblaese, 0.6, 0.0), (np.sin(2 * np.pi * 412 * u_ + 0.8 * np.sin(2 * np.pi * 0.6 * u_)), 0.12, 0.0)), 4.0, 0.8), 0.45, 0.0005)
+schlaege = np.zeros(int(R * 4))
+for i_ in range(4):
+    l_ = int(R * 0.09); t_ = np.arange(l_) / R; f_ = 620 if i_ % 2 else 480
+    schlaege[int(R * i_):int(R * i_) + l_] += (np.sin(2 * np.pi * f_ * t_) + 0.5 * zl.standard_normal(l_)) * np.exp(-t_ * 70)
+schreibe("uhr_1", band(schlaege, 230, 1500), 0.45, 0.0005)
+n_ = int(R * 6)
+u_ = np.arange(n_) / R
+schreibe("ofen_1", rund(mix(6.0, (band(zl.standard_normal(n_), 210, 480), 0.5, 0.0), (np.sin(2 * np.pi * 236 * u_) * (1 + 0.2 * np.sin(2 * np.pi * 1.5 * u_)), 0.16, 0.0)), 5.0, 0.8), 0.42, 0.0005)

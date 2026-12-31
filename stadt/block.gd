@@ -363,7 +363,7 @@ static func _grundstueck(n: RefCounted, zelle: Vector2i, m: Vector3, rng: Random
 		for i in anzahl:
 			var lang := Plan.BLOCK * teile[i] / summe
 			Hochhaus.baue(n, x0, z, x1, z + lang, rng, 1 if seite < 0 else 3, stile[nr], ton,
-				([0] if i < anzahl - 1 else []) + ([2] if i > 0 else []))
+				([0] if i < anzahl - 1 else []) + ([2] if i > 0 else []), nr + zelle.x * 2 + zelle.y * 3)
 			nr += 1
 			z += lang
 

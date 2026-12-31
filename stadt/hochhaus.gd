@@ -6,6 +6,7 @@ extends RefCounted
 
 const Netz := preload("res://bau/netz.gd")
 const Schrift := preload("res://bau/schrift.gd")
+const LI := preload("res://stadt/laden_innen.gd")
 
 const LAEDEN := ["BÄCKEREI", "CAFE", "BÜCHER", "APOTHEKE", "BLUMEN", "PIZZA", "KIOSK", "FRISÖR", "SCHUHE", "MUSIK", "OBST", "FAHRRAD", "KINO", "EIS", "UHREN", "METZGEREI"]
 
@@ -44,8 +45,8 @@ const MARKISEN := ["#8e2f2a", "#2f5c48", "#27466e", "#c9952f", "#3a3a3e"]
 
 ## gasse: welche Wand zur Hintergasse zeigt (1 = +x, 3 = -x). stil: Index in STILE, ton: Farbe 0..3.
 ## brand: Waende, an denen direkt das naechste Haus steht (0 = +z, 2 = -z): dort nichts anbauen,
-## sonst steckt es unsichtbar im Nachbarn und flimmert an der Kante.
-static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng: RandomNumberGenerator, gasse: int, stil: int, ton: int, brand: Array) -> void:
+## sonst steckt es unsichtbar im Nachbarn und flimmert an der Kante. laden: Zahl, sagt welcher Laden begehbar ist.
+static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng: RandomNumberGenerator, gasse: int, stil: int, ton: int, brand: Array, laden: int) -> void:
 	var s: Dictionary = STILE[stil]
 	var farbe := Color.html(s.farben[ton])
 	var stockwerke := rng.randi_range(s.von, s.bis)
@@ -61,6 +62,15 @@ static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng:
 			stufen = [[0.0, a], [rng.randf_range(3.0, 5.0), b], [rng.randf_range(6.5, 9.0), hoehe]]
 
 	# Erdgeschoss: Laeden und Eingaenge zur Strasse, Mauer zur Gasse
+	# Ein Laden je Haus ist begehbar: an der Hauptstrasse, sonst an einer Seitenstrasse, wo der Raum hineinpasst
+	var haupt := (gasse + 2) % 4
+	var offen := [-1, -1]
+	for i: int in [haupt, 0, 2]:
+		if offen[0] < 0 and i != gasse and not i in brand:
+			var feld_ := _laden_feld(z1 - z0 if i % 2 else x1 - x0, i == haupt, laden)
+			if feld_ >= 0:
+				offen = [i, feld_]
+	var art: String = LI.HAEUSER.keys()[posmod(laden, LI.HAEUSER.size())]
 	for i in 4:
 		var breit := _wand_setzen(n, x0, z0, x1, z1, i)
 		if i in brand:
@@ -69,7 +79,7 @@ static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng:
 			_rueckwand(n, breit, rng)
 		else:
 			# Haupteingang: an der Wand gegenueber der Gasse
-			_erdgeschoss(n, breit, farbe, s, i == (gasse + 2) % 4, rng, (i + 3) % 4 in brand, (i + 1) % 4 in brand)
+			_erdgeschoss(n, breit, farbe, s, i == (gasse + 2) % 4, rng, (i + 3) % 4 in brand, (i + 1) % 4 in brand, offen[1] if i == offen[0] else -1, art)
 
 	var unten := SOCKEL
 	var ein := 0.0
@@ -94,8 +104,74 @@ static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng:
 		_dachflaeche(n, a0, c0, a1, c1, oben, farbe)
 		n.fest_kiste(Vector3((a0 + a1) * 0.5, (unten + oben) * 0.5, (c0 + c1) * 0.5), Vector3(a1 - a0, oben - unten, c1 - c0))
 		unten = oben
-	n.fest_kiste(Vector3((x0 + x1) * 0.5, SOCKEL * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, SOCKEL, z1 - z0))
+	if offen[0] < 0:
+		n.fest_kiste(Vector3((x0 + x1) * 0.5, SOCKEL * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, SOCKEL, z1 - z0))
+	else:
+		var breit := _wand_setzen(n, x0, z0, x1, z1, offen[0])
+		_sockel_fest(n, breit, x1 - x0 if offen[0] % 2 else z1 - z0, _feld_mitte(breit, offen[1]))
+		_setze_basis(n, Transform3D())
 	_aufbauten(n, x0 + ein, z0 + ein, x1 - ein, z1 - ein, hoehe, rng)
+
+
+## Mitte des Schaufensters i (am Rand steht ein breiterer Pfeiler)
+static func _feld_mitte(breit: float, i: int) -> float:
+	var zahl := maxi(1, int(round(breit / 6.0)))
+	var feld := breit / zahl
+	return (i + 0.5) * feld + (0.2 if i == 0 else 0.0) - (0.2 if i == zahl - 1 else 0.0)
+
+
+## Welches Feld dieser Wand wird der begehbare Laden? -1 = keines passt
+static func _laden_feld(breit: float, eingang: bool, laden: int) -> int:
+	var zahl := maxi(1, int(round(breit / 6.0)))
+	var gut := []
+	for i in zahl:
+		var m := _feld_mitte(breit, i)
+		if m > LI.HALB + 0.3 and m < breit - LI.HALB - 0.3 and not (eingang and i == zahl / 2):
+			gut.append(i)
+	return gut[posmod(laden * 7, gut.size())] if not gut.is_empty() else -1
+
+
+## Fester Sockel mit Hohlraum fuer den Laden (Wand-Koordinaten), D = Tiefe des Hauses, m = Mitte des Ladens
+static func _sockel_fest(n: RefCounted, breit: float, D: float, m: float) -> void:
+	var a := m - LI.HALB + 0.1
+	var b := m + LI.HALB - 0.1
+	var t := -TIEF - LI.TIEFE
+	var h := LI.BODEN + LI.HOCH
+	var f := -TIEF + LI.F
+	var tuer: Array = LI.TUER
+	for q: Array in [[0.0, a, 0.0, SOCKEL, -D, 0.0], [b, breit, 0.0, SOCKEL, -D, 0.0], [a, b, 0.0, SOCKEL, -D, t], [a, b, h, SOCKEL, t, 0.0],
+			[a, b, -0.4, LI.BODEN, t, 0.0], [a, m + tuer[0], 0.0, h, f, 0.0], [m + tuer[1], b, 0.0, h, f, 0.0],
+			[m + tuer[0], m + tuer[1], LI.BODEN + tuer[2], h, f, 0.0]]:
+		n.fest_kiste(Vector3((q[0] + q[1]) * 0.5, (q[2] + q[3]) * 0.5, (q[4] + q[5]) * 0.5), Vector3(q[1] - q[0], q[3] - q[2], q[5] - q[4]))
+
+
+## Front des begehbaren Ladens zwischen den Pfeilern a..b: Schaufenster, Tuerloch, Schild. Die Tuer haengt kern/haeuser.gd ein.
+static func _laden_front(n: RefCounted, a: float, b: float, m: float, stein: Color, art: String, zufall: float) -> void:
+	var klein: RefCounted = n.fuer_klein()
+	var ton: Color = {"stadt_baeckerei": Color(0.55, 0.32, 0.15), "stadt_cafe": Color(0.14, 0.32, 0.27), "stadt_pizza": Color(0.62, 0.12, 0.1),
+		"stadt_buecher": Color(0.36, 0.2, 0.12), "stadt_schuhe": Color(0.13, 0.23, 0.48), "stadt_frisoer": Color(0.14, 0.38, 0.4)}[art]
+	var t0: float = m + LI.TUER[0]
+	var t1: float = m + LI.TUER[1]
+	var oben: float = LI.BODEN + LI.TUER[2]
+	var z := -TIEF
+	_k(n, a, t0 - 0.1, 0.0, 0.55, z, -0.05, stein.lightened(0.1))
+	n.scheibe(a, t0 - 0.1, 0.55, 3.75, z + 0.02, zufall)
+	# Rahmen in Ladenfarbe: um die Tuer und ueber alles
+	_k(n, t0 - 0.12, t0, 0.0, 3.75, z - 0.02, z + 0.12, ton, Netz.GLATT, Netz.LACK)
+	_k(n, t1, b, 0.0, 3.75, z - 0.02, z + 0.12, ton, Netz.GLATT, Netz.LACK)
+	_k(n, t0, t1, oben, 3.75, z - 0.02, z + 0.1, ton.darkened(0.2), Netz.GLATT, Netz.LACK)
+	_k(n, a, b, 3.75, 4.7, z - 0.02, z + 0.22, ton, Netz.GLATT, Netz.LACK)
+	_k(n, t0, t1, 0.0, LI.BODEN - 0.005, z - 0.01, 0.03, stein.lightened(0.25))
+	for q: Array in [[t0, t0 + 0.04, LI.BODEN, oben], [t1 - 0.04, t1, LI.BODEN, oben], [t0 + 0.04, t1 - 0.04, oben - 0.04, oben]]:
+		_k(n, q[0], q[1], q[2], q[3], z - 0.034, z - 0.024, METALL)
+	# dunkle Rueckwand ganz hinten: von weitem, wenn der Laden noch nicht steht
+	_f(n, m - LI.HALB, m + LI.HALB, 0.0, 4.2, z - LI.TIEFE - 0.06, Color(0.16, 0.14, 0.12))
+	for x: float in [a, (a + t0) * 0.5 - 0.09, t0 - 0.2]:
+		_f(klein, x, x + 0.08, 0.55, 3.75, z + 0.06, METALL, Netz.GLATT, Netz.METALL)
+	Schrift.schreibe(n, Vector3(m, 4.23, z + 0.25), LI.HAEUSER[art][0], 0.52, Color(1.0, 0.9, 0.66), Netz.NEON)
+	# Lichtleiste unter dem Schild
+	_k(n, a + 0.1, b - 0.1, 3.7, 3.75, z + 0.13, z + 0.2, Color(1.0, 0.86, 0.6), Netz.GLATT, Netz.LEUCHT)
+	n.tueren.append([n.basis * Transform3D(Basis(), Vector3(m, LI.BODEN, z)), art, 1.0])
 
 
 static func _setze_basis(n: RefCounted, t: Transform3D) -> void:
@@ -129,7 +205,7 @@ static func _f(n: RefCounted, x0: float, x1: float, y0: float, y1: float, z: flo
 	n.platte(Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z), farbe, schicht, art)
 
 
-static func _erdgeschoss(n: RefCounted, breit: float, farbe: Color, s: Dictionary, eingang: bool, rng: RandomNumberGenerator, links_haus: bool, rechts_haus: bool) -> void:
+static func _erdgeschoss(n: RefCounted, breit: float, farbe: Color, s: Dictionary, eingang: bool, rng: RandomNumberGenerator, links_haus: bool, rechts_haus: bool, offen: int, art: String) -> void:
 	var stein := farbe.darkened(0.45)
 	var klein: RefCounted = n.fuer_klein()
 	var zahl := maxi(1, int(round(breit / 6.0)))
@@ -152,7 +228,13 @@ static func _erdgeschoss(n: RefCounted, breit: float, farbe: Color, s: Dictionar
 		var a := i * feld + (0.8 if i == 0 else 0.4)
 		var b := (i + 1) * feld - (0.8 if i == zahl - 1 else 0.4)
 		if i == tuer:
-			_tuer(n, a, b, farbe, eingang)
+			if i != offen:
+				_tuer(n, a, b, farbe, eingang)
+				continue
+		if i == offen:
+			# rng genauso weiterdrehen wie sonst: der Rest der Stadt bleibt gleich
+			_laden_front(n, a, b, (a + b) * 0.5, stein, art, rng.randf())
+			rng.randi()
 			continue
 		_k(n, a, b, 0.0, 0.55, -TIEF, -0.05, stein.lightened(0.1))
 		n.scheibe(a, b, 0.55, 4.7, -TIEF + 0.02, rng.randf())

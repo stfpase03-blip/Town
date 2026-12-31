@@ -2,14 +2,15 @@ extends Node3D
 ## Begehbare Haeuser: Haustuer, Treppenhaus bis aufs Dach, auf jedem Stock Wohnungen. Die Bausteine (Netze, Koerper)
 ## sind fertig gerechnet (stadt/innen.gd, gebacken/innen.bin) und werden nur dort aufgestellt, wo ich gerade bin.
 ## Die Tueren stehen in stadt.tueren: [Lage (Mitte der Haustuer, y = Hochparterre), Hoehe des Hochparterres, Stockwerke,
-## links Wohnung?, rechts?, Zahl], Laeden: [Lage, Art], Villen: [Lage, Baustein, 1 oder -1 = gespiegelt]. Haustuer und Dachtuer gehen von selbst auf, Wohnungen mit dem Knopf oder mit einem Schlag.
+## links Wohnung?, rechts?, Zahl], Laeden: [Lage, Art], Villen und Laeden der Hochhaeuser: [Lage, Baustein, 1 oder -1 = gespiegelt]. Haustuer und Dachtuer gehen von selbst auf, Wohnungen mit dem Knopf oder mit einem Schlag.
 
 const Innen := preload("res://stadt/innen.gd")
 const VI := preload("res://stadt/villa_innen.gd")
+const LI := preload("res://stadt/laden_innen.gd")
 const Gebacken := preload("res://stadt/gebacken.gd")
 const STOCK := 3.0
 const TOENE := {"fernseher": -17.0, "luefter": -16.0, "beat": -9.0, "tropfen": -12.0, "kuehlschrank": -15.0, "automaten": -10.0,
-	"kamin": -13.0, "klavier": -13.0, "musik": -8.0}
+	"kamin": -13.0, "klavier": -13.0, "musik": -8.0, "kaffee": -14.0, "foehn": -15.0, "uhr": -14.0, "ofen": -17.0}
 
 var welt: Node3D
 var drin := false               # bin ich in einem Haus? (Kamera naeher, kein Klettern)
@@ -127,15 +128,19 @@ func _laden_neu(zelle: Vector2i, e: Array) -> void:
 func _villa_neu(zelle: Vector2i, e: Array) -> void:
 	var t: Transform3D = e[0]
 	var s: float = e[2]
-	var l := {"zelle": zelle, "t": t, "inv": t.affine_inverse(), "art": e[1], "teil": e[1], "seite": int(s), "k": null, "leute": [], "wohnungen": {},
-		"tief": 0.0, "stock": 1, "raeume": VI.raeume(e[1], s), "blaetter": []}
+	var plan: GDScript = LI if LI.HAEUSER.has(e[1]) else VI
+	var l := {"plan": plan, "zelle": zelle, "t": t, "inv": t.affine_inverse(), "art": e[1], "teil": e[1], "seite": int(s), "k": null, "leute": [], "wohnungen": {},
+		"tief": 0.0, "stock": 1, "raeume": plan.raeume(e[1], s), "blaetter": []}
 	l.kasten = l.raeume.reduce(func(a: AABB, b: AABB): return a.merge(b))
 	var k := Node3D.new()
 	k.transform = t
 	add_child(k)
 	var i := 0
-	for q: Array in VI.tueren(e[1], s):
+	for q: Array in plan.tueren(e[1], s):
 		_tuer(l, "villa", i, 0, k, q)
+		if plan == LI:
+			# von weitem sieht man die Tuer nicht: spart Zeichnen
+			l.blaetter[-1].k.get_child(0).visibility_range_end = 130.0
 		i += 1
 	l.wurzel = k
 	_villen.append(l)
@@ -143,6 +148,8 @@ func _villa_neu(zelle: Vector2i, e: Array) -> void:
 
 func _villa(l: Dictionary, p: Vector3) -> void:
 	var q: Vector3 = l.inv * p
+	if l.k == null and absf(q.x) + absf(q.z) > 60.0:
+		return
 	var k: AABB = l.kasten
 	var weit := q.distance_to(q.clamp(k.position, k.end))
 	if l.k == null and weit < 11.0:
@@ -151,7 +158,7 @@ func _villa(l: Dictionary, p: Vector3) -> void:
 		add_child(l.k)
 		_netz(l.teil, l.k, Transform3D(Basis.from_scale(Vector3(l.seite, 1, 1)), Vector3.ZERO))
 		_fest(l.teil, l.k, l.seite < 0)
-		_besuch(l, 0, l.seite, _teile[l.teil].plaetze, VI.HAEUSER[l.teil][1], "villen")
+		_besuch(l, 0, l.seite, _teile[l.teil].plaetze, l.plan.HAEUSER[l.teil][1], "villen" if l.plan == VI else "innenstadt")
 	elif l.k != null and weit > 17.0:
 		_entlasse(l, func(_m): return true)
 		l.k.queue_free()
@@ -452,6 +459,9 @@ func _bewege(d: Dictionary, auf: bool) -> void:
 	d.soll = 1.0 if auf else 0.0
 	if d.art == "laden" and auf:
 		welt.klang.kurz("ladenglocke", -9.0, randf_range(0.97, 1.03))
+	if d.art == "villa" and d.h.plan == LI:
+		welt.klang.kurz("ladentuer_auf" if auf else "ladentuer_zu", -8.0, randf_range(0.97, 1.03))
+		return
 	if d.art == "villa":
 		welt.klang.kurz(("schiebetuer" if d.schieb else "villentuer") + ("_auf" if auf else "_zu"), -8.0, randf_range(0.96, 1.04))
 		return

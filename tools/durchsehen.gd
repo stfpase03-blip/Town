@@ -63,6 +63,18 @@ func _process(_d: float) -> bool:
 
 ## Haustueren, Dachtueren und Ladentueren sind zu (im Spiel haengt sie kern/haeuser.gd ein, dahinter steht dann das Treppenhaus)
 func _tuer(e: Array) -> void:
+	if e.size() == 3:
+		# Villen und Laeden der Hochhaeuser: Raeume massiv, Tuerblaetter zu
+		var L: GDScript = load("res://stadt/laden_innen.gd")
+		if not L.HAEUSER.has(e[1]):
+			L = load("res://stadt/villa_innen.gd")
+		var zu := []
+		for r: AABB in L.raeume(e[1], e[2]):
+			zu.append([r.get_center(), r.size])
+		for q: Array in L.tueren(e[1], e[2]):
+			zu.append([q[0] * Vector3(q[1] * 0.5, q[2] * 0.5, -0.07), (q[0].basis * Vector3(q[1], q[2], 0.1)).abs()])
+		_zu(e, zu)
+		return
 	var I := load("res://stadt/innen.gd")
 	var alle := [[Vector3(I.LT0 + I.LT_B * 0.5, I.LT_H * 0.5, -0.14), Vector3(I.LT_B, I.LT_H, 0.1)]] if e.size() == 2 else [
 		[Vector3(0, -e[1] + I.TUER_H * 0.5, -0.14), Vector3(I.TUER_B * 2.0, I.TUER_H, 0.1)],
@@ -74,6 +86,10 @@ func _tuer(e: Array) -> void:
 	alle.append([(von + bis) * 0.5, bis - von])
 	if e.size() > 2:
 		alle.append([Vector3(0, hoch + 1.4, (I.HINTEN - 0.2) * 0.5), Vector3(I.X * 2.0, 2.9, -I.HINTEN - 0.2)])
+	_zu(e, alle)
+
+
+func _zu(e: Array, alle: Array) -> void:
 	for a: Array in alle:
 		var k := StaticBody3D.new()
 		var form := CollisionShape3D.new()

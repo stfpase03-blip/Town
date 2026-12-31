@@ -20,6 +20,8 @@ func _initialize() -> void:
 		mischungen.append([["laden_" + l, 0.0]])
 	for v: String in preload("res://stadt/villa_innen.gd").HAEUSER:
 		mischungen.append([[v, 0.0]])
+	for v: String in preload("res://stadt/laden_innen.gd").HAEUSER:
+		mischungen.append([[v, 0.0]])
 	var summe := 0
 	for m: Array in mischungen:
 		var namen := []

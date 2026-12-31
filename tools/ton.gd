@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60], [_verletzt, 90], [_knall, 420], [_haeuser, 620]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60], [_verletzt, 90], [_knall, 420], [_haeuser, 620], [_stadtlaeden, 460]]
 
 
 func _process(d: float) -> bool:
@@ -336,3 +336,26 @@ func _haeuser(b: int) -> void:
 	if b == 580:
 		_pruef("Villa: Musik auf der Party, Glastuer zu", g._klang_art == "musik" and g._quelle.volume_db > -30.0 and _hat("schiebetuer_zu"), [g._klang_art, g._quelle.volume_db, gehoert])
 		_hin(merk.v.t * Vector3(5.0 * merk.v.seite, 0.2, -3.2), 0.0)
+
+
+## Laeden der Hochhaeuser: Tuer und je Laden ein eigenes Geraeusch
+func _stadtlaeden(b: int) -> void:
+	var g = spiel.haeuser
+	var proben := [["stadt_cafe", "kaffee"], ["stadt_frisoer", "foehn"], ["stadt_buecher", "uhr"], ["stadt_baeckerei", "ofen"], ["stadt_pizza", "kamin"]]
+	if b == 0:
+		_hin(Vector3(62, 0.2, 0), 0.0)
+	if b < 40:
+		return
+	var i := (b - 40) / 80
+	var q := (b - 40) % 80
+	if i >= proben.size():
+		return
+	if q == 0:
+		merk.v = g._villen.filter(func(l): return l.teil == proben[i][0])[0]
+		_still()
+		_hin(merk.v.t * Vector3(1.35, 0.05, 1.0), 0.0)
+	if q == 30:
+		_pruef("Laden %s: Tuer auf" % proben[i][0], _hat("ladentuer_auf"), gehoert)
+		_hin(merk.v.t * Vector3(0.6, 0.05, -4.4), 0.0)
+	if q == 79:
+		_pruef("Laden: %s, Tuer zu" % proben[i][1], g._klang_art == proben[i][1] and g._quelle.volume_db > -34.0 and _hat("ladentuer_zu"), [g._klang_art, g._quelle.volume_db, gehoert])
