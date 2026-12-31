@@ -3,6 +3,7 @@ extends Node3D
 ## (alle zusammen EIN MultiMesh) und roter Dunst. Aufgerufen aus figuren/mensch.gd.
 
 const Plan := preload("res://stadt/plan.gd")
+const Ruhe := preload("res://kern/ruhe.gd")
 const TEILE := 26                  # mehr liegen nie herum, das aelteste verschwindet
 const BROCKEN := 72
 const HALTEN := 90.0
@@ -280,6 +281,10 @@ func _physics_process(delta: float) -> void:
 			k.queue_free()
 			continue
 		if k.freeze:
+			# lag es auf einem Auto, das jetzt weg ist, faellt es weiter
+			if t.get("auf", false) and fmod(t.t, 0.5) < delta and not _auf_auto(k):
+				t.auf = false
+				Ruhe.los(k)
 			continue
 		var ruck: float = (k.linear_velocity - t.v).length()
 		t.v = k.linear_velocity
@@ -290,11 +295,15 @@ func _physics_process(delta: float) -> void:
 			if not h.is_empty():
 				welt.blut.fleck(h.position, h.normal, randf_range(0.5, 0.9), "spritzer")
 			_klatsch(k.global_position, -8.0)
-		if k.sleeping or t.t > 6.0 and t.v.length() < 0.3:
-			k.freeze = true
+		if Ruhe.pruefe(k, delta):
+			t.auf = _auf_auto(k)
 		elif k.global_position.y < Plan.WASSER_Y - 0.2 and welt.wasser.im_wasser(k.global_position):
 			k.gravity_scale = 0.15
 			k.linear_damp = 3.0
+
+
+func _auf_auto(k: RigidBody3D) -> bool:
+	return not welt.menschen.strahl(k.global_position, k.global_position - Vector3.UP * 0.5, 16).is_empty()
 
 
 func _klatsch(ort: Vector3, laut: float) -> void:

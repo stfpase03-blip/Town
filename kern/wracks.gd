@@ -1,6 +1,7 @@
 extends Node3D
 ## Lose und kaputte Autos: aus dem Verkehr holen, werfen, verbeulen, in der Ferne wegraeumen.
 
+const Ruhe := preload("res://kern/ruhe.gd")
 const Auto := preload("res://stadt/auto.gd")
 const Bild := preload("res://stadt/wagen_bild.gd")
 const Wagen := preload("res://stadt/wagen.gd")
@@ -73,6 +74,8 @@ func _physics_process(delta: float) -> void:
 			_probe = []
 	_ton_t -= delta
 	_raum_t -= delta
+	for k in truemmer._teile:
+		Ruhe.pruefe(k, delta)
 	if _raum_t <= 0.0:
 		_raum_t = 0.5
 		var p: Vector3 = welt.spieler.global_position

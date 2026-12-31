@@ -86,6 +86,7 @@ Fertig und im Spiel.
     - Ab und zu fährt draußen ein Schiff vorbei oder Ähnliches. Es darf nie so aussehen, als wäre die Karte dort zu Ende. Es soll seriös (echt) wirken.
     - Neues bekommt gleich eigene Töne.
   - [x] 5. Menschen bekommen Leben (können sterben), Autos explodieren bei zu viel Schaden. Sein Zusatz: „mehr Gore“, Knochenbrüche, Körper können platzen, echte Reaktionen. Gebaut: Leben, Brüche (halten sich den Arm, humpeln, kriechen), schlaffe Tote, abgerissene Teile, Zerplatzen, brennende und explodierende Autos mit Kettenreaktion, 7 neue Töne. Wartet auf Test. Stand davor: `ee947a0`.
+  - [x] Kritik zu 5 (Video 31.12.): nach der Explosion flimmerten lose Teile (sie zitterten und kreiselten am Boden). Behoben mit `kern/ruhe.gd`. Wartet auf Test. Stand davor: `8079a08`.
   - [ ] 6. Gebäude begehbar, Viertel für Viertel, zuerst das Armenviertel.
   - [ ] 7. Neue Outfits.
   - [ ] 8. Seinen Bunker ausbauen, Feinarbeit, alles perfekt machen. Wie, besprechen wir, wenn es so weit ist.
