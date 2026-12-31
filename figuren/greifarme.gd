@@ -803,7 +803,8 @@ func pruefe_wand(richtung: Vector3) -> void:
 	elif sp.am_boden and sp.tempo_jetzt < 7.0 and p.y > Plan.boden(p.x, p.z, p.y) + 3.0:
 		# langsam ueber die Dachkante: an der Aussenwand hinunter
 		var vorn := p + d * 0.8
-		if _strahl(vorn + Vector3.UP * 0.6, vorn - Vector3.UP * 2.5).is_empty():
+		# (steht dort eine Wand, ist es keine Kante: im Aufzugschacht)
+		if _strahl(p + Vector3.UP * 0.6, vorn + Vector3.UP * 0.6).is_empty() and _strahl(vorn + Vector3.UP * 0.6, vorn - Vector3.UP * 2.5).is_empty():
 			_ueber_kante(p, vorn)
 
 
