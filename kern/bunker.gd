@@ -466,6 +466,7 @@ func schritt(delta: float) -> void:
 	if drin != innen:
 		innen = drin
 		welt.stadt.verstecke(innen, welt.spieler.global_position)
+		welt.rand.visible = not innen       # ihre Wiese liegt auch unter dem Huegel, quer durch den Schacht
 		_licht_schalten()
 		if innen and not _luft.playing:
 			_luft.play()

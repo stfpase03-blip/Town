@@ -27,6 +27,7 @@ var blut: Node3D
 var schaden: Node3D
 var durchblick: Node
 var bunker: Node3D
+var rand: Node3D               # Wiese, Huegel und Haeuser ausserhalb der Stadt (im Bunker unsichtbar)
 
 
 func _ready() -> void:
@@ -130,13 +131,15 @@ func _rand() -> void:
 	var n := Netz.new()
 	n.klein = Netz.new()
 	preload("res://stadt/rand.gd").baue(n)
+	rand = Node3D.new()
+	add_child(rand)
 	for mm in preload("res://stadt/baum.gd").kronen(n.baeume):
 		mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mm)
+		rand.add_child(mm)
 	var mi := MeshInstance3D.new()
 	mi.mesh = n.netz(Material_.welt)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	rand.add_child(mi)
 	var fest := StaticBody3D.new()
 	fest.collision_layer = 64
 	fest.collision_mask = 0

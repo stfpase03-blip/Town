@@ -180,6 +180,8 @@ func _dachstrahl(a: Vector3, b: Vector3, maske := HAUS) -> Dictionary:
 	var k := _strahl(a, b, maske)
 	if k.is_empty() or _platz(k.position):
 		return k
+	if k.position.y < -2.0 and Plan.im_bunker(k.position.x, k.position.z):
+		return {}              # im Bunker: ueber der Decke ist kein Dach, sondern die Stadt
 	k = _strahl(k.position + Vector3.UP * 14.0, k.position, maske)
 	return k if not k.is_empty() and _platz(k.position) else {}
 

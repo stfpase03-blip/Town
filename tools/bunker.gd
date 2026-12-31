@@ -63,7 +63,14 @@ func _fahrt(b: int, arme: bool) -> void:
 		_foto("zu")
 	if b > 720 and b < 1400:
 		merk.ruck = maxf(merk.ruck, absf(p.y - k.hoehe - 0.05))
-	if b == 860: _foto("schacht")
+	if b == 860:
+		_foto("schacht")
+		_pruef("nichts Fremdes im Schacht", _fremdes() == [], _fremdes())
+	if b == 1600:
+		_foto("hoch")
+		_pruef("auch beim Hochfahren nicht", k.faehrt and _fremdes() == [], _fremdes())
+	if b == 2012:
+		_pruef("Stadtrand oben wieder da", k.innen != spiel.rand.visible)
 	if b == 1040: _foto("halle_oben")
 	if b == 1300:
 		_foto("unten")
@@ -88,6 +95,23 @@ func _fahrt(b: int, arme: bool) -> void:
 		_pruef("Toene", ["schloss", "tor_auf", "tor_zu", "aufzug", "aufzug_halt", "bunker"].all(func(t): return merk.ton.has(t)), merk.ton.keys())
 		_pruef("Knoepfe oben", _texte() == ["Tor auf", "Runter"], _texte())
 		_knopf("tor")
+
+
+## Sichtbare Netze der Stadt, die den Schacht kreuzen
+func _fremdes() -> Array:
+	var aus := []
+	for m in root.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree() or m.mesh == null or spiel.bunker.is_ancestor_of(m) or spiel.spieler.is_ancestor_of(m) or spiel.arme.is_ancestor_of(m):
+			continue
+		var i: Transform3D = m.global_transform.affine_inverse()
+		if not (m.global_transform * m.mesh.get_aabb()).intersects(AABB(P.BUNKER - Vector3(3, 17, 2.5), Vector3(6, 19, 5))):
+			continue
+		var t: TriangleMesh = m.mesh.generate_triangle_mesh()
+		for x in [-2.9, 0.3, 2.9]:
+			var q := P.BUNKER + Vector3(x, 0, 0.2)
+			if t and not t.intersect_segment(i * (q + Vector3.UP * 2.0), i * (q - Vector3.UP * 17.0)).is_empty() and not str(m.get_path()) in aus:
+				aus.append(str(m.get_path()))
+	return aus
 
 
 func _wild(b: int) -> void:
