@@ -294,6 +294,8 @@ static func rathaus(n: RefCounted, w: float) -> void:
 	# Balkon mit Fahnen
 	_k(n, w * 0.5 - 2.6, w * 0.5 + 2.6, y1 + 0.15, y1 + 0.4, 0.1, 1.5, hell, Netz.BETON)
 	n.fest_huelle(Vector3(w * 0.5, y1 + 0.8, 0.8), Vector3(5.2, 1.3, 1.5))
+	n.fest_teil(w * 0.5 - 2.6, w * 0.5 + 2.6, y1 + 0.15, y1 + 0.4, 0.0, 1.5)
+	n.fest_teil(w * 0.5 - 2.6, w * 0.5 + 2.6, y1 + 0.4, y1 + 1.3, 1.38, 1.5)
 	_k(n, w * 0.5 - 2.6, w * 0.5 + 2.6, y1 + 1.2, y1 + 1.3, 1.38, 1.5, hell, Netz.BETON)
 	for i in 11:
 		n.fuer_klein().rolle(Vector3(w * 0.5 - 2.5 + i * 0.5, y1 + 0.4, 1.44), 0.07, 0.07, 0.82, hell, Netz.BETON, Netz.MATT, 5)

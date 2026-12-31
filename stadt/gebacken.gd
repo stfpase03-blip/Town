@@ -5,7 +5,7 @@ extends RefCounted
 const Netz := preload("res://bau/netz.gd")
 const Material_ := preload("res://bau/material.gd")
 const ORDNER := "res://gebacken/"
-const LISTEN := ["kisten", "duenn", "huelle", "daecher", "dinge", "baeume", "ampeln", "flaechen"]
+const LISTEN := ["kisten", "duenn", "huelle", "balkone", "daecher", "dinge", "baeume", "ampeln", "flaechen"]
 
 static var _gut := -1              # passt gebacken/ zum Quelltext? (-1 = noch nicht geprueft)
 

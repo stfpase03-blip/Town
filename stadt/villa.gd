@@ -665,9 +665,11 @@ static func hotel(n: RefCounted, rng: RandomNumberGenerator) -> void:
 		_k(n, x0 - 0.2, x1 + 0.2, y + 1.0, y + 1.07, 5.8, 5.92, WEISS)
 		n.fest_huelle(Vector3(0, y + 0.45, 4.95), Vector3(x1 - x0 + 0.4, 1.15, 1.95))
 		n.fest_kiste(Vector3(0, y, 4.95), Vector3(x1 - x0 + 0.4, 0.2, 1.9))
+		n.fest_teil(x0 - 0.2, x1 + 0.2, y + 0.1, y + 1.07, 5.8, 5.9)
 		for i in 10:
 			var x := lerpf(x0, x1, i / 9.0)
 			_k(n, x - 0.08, x + 0.08, y + 0.1, y + 3.1, 4.0, 5.8, WEISS.darkened(0.04), Netz.PUTZ)
+			n.fest_teil(x - 0.08, x + 0.08, y + 0.1, y + 3.1, 4.0, 5.8)
 	var o := 5.0 + 7 * 3.2
 	dach(n, x0, x1, -7.0, 4.0, o, WEISS, [2.2, 0.6, 0.6, 0.6], 0.45)
 	_k(n, -8.0, 8.0, o + 0.4, o + 3.2, -6.0, -1.0, WEISS, Netz.PUTZ)

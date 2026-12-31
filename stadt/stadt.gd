@@ -213,6 +213,8 @@ func _schritte(z: Vector2i, n: RefCounted, knoten: Node3D) -> Array:
 	for e in [[n.kisten, 1], [schmal.filter(func(k): return k[1].y > 1.2), 8], [schmal.filter(func(k): return k[1].y <= 1.2), 16], [n.huelle, 32]]:
 		for i in range(0, e[0].size(), 90):
 			aus.append(func(): knoten.add_child(_festkoerper(e[0].slice(i, i + 90), e[1])))
+	if not n.balkone.is_empty():
+		aus.append(func(): knoten.add_child(_balkone(n.balkone)))
 	if not n.daecher.is_empty():
 		aus.append(func(): knoten.add_child(_daecher(n.daecher)))
 	var dinge: Array = []
@@ -258,6 +260,19 @@ static func _festkoerper(kisten: Array, ebene: int) -> StaticBody3D:
 		form.position = k[0]
 		form.rotation = Vector3(0, k[2], k[3] if k.size() > 3 else 0.0)
 		fest.add_child(form)
+	return fest
+
+
+## Alle Balkone einer Zelle als ein Koerper (Ebene 1)
+static func _balkone(ecken: PackedVector3Array) -> StaticBody3D:
+	var fest := StaticBody3D.new()
+	fest.collision_mask = 0
+	var s := ConcavePolygonShape3D.new()
+	s.backface_collision = true
+	s.set_faces(ecken)
+	var form := CollisionShape3D.new()
+	form.shape = s
+	fest.add_child(form)
 	return fest
 
 

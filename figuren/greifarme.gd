@@ -723,7 +723,7 @@ func _klettere(delta: float, stick: Vector2, springen: bool) -> void:
 			return
 	# Die Arme halten mich aussen an der Flaeche: um Balkone herum, nie haengen bleiben
 	var h := {}
-	for hoehe in [0.9, 0.1, 1.7, 1.0 + v.y * 0.22]:
+	for hoehe in [0.9, 0.1, 1.7, 1.0 + v.y * 0.22] + ([2.2] if v.y > 0.3 else []):
 		var von := p + Vector3.UP * float(hoehe) + n * 1.9
 		var t := _strahl(von, von - n * 4.0, VORSPRUNG)
 		# hinter meinem Ruecken und dazwischen eine Mauer: gehoert zur anderen Seite (Kai gegenueber dem Schiff)
@@ -794,6 +794,12 @@ func pruefe_wand(richtung: Vector3) -> void:
 		return
 	var p := sp.global_position
 	var d := richtung.normalized()
+	if sp.am_boden and _auf_balkon(p) and _strahl(p + Vector3.UP * 1.45, p + Vector3.UP * 1.45 + d * 1.2).is_empty():
+		# Bruestung vor mir: hinaus, aussen daran haengen
+		for hoehe: float in [0.05, 0.2, 0.8]:
+			if not _strahl(p + Vector3.UP * hoehe, p + Vector3.UP * hoehe + d * 0.6).is_empty():
+				_drueber(p, d)
+				return
 	if sp.is_on_wall():
 		var n := sp.get_wall_normal()
 		n.y = 0.0
@@ -803,6 +809,8 @@ func pruefe_wand(richtung: Vector3) -> void:
 		var steil := -d.dot(n)
 		if steil < 0.55 or not _strahl(p + Vector3.UP, p + Vector3.UP - n * 1.2, 64).is_empty():
 			return
+		if sp.am_boden and _auf_balkon(p):
+			return             # auf dem Balkon: nicht durch die Decke hoch
 		# nur an richtigen Waenden (hoeher als ich); mit dem Schwung vom Rennen hoch
 		if not _strahl(p + Vector3.UP * 2.3, p + Vector3.UP * 2.3 - n * 1.2).is_empty():
 			_beginne_klettern(n, Vector3.UP * clampf(sp.tempo_vor * 0.8, 3.0, 12.0))
@@ -814,6 +822,11 @@ func pruefe_wand(richtung: Vector3) -> void:
 		# (steht dort eine Wand, ist es keine Kante: im Aufzugschacht)
 		if _strahl(p + Vector3.UP * 0.6, vorn + Vector3.UP * 0.6).is_empty() and _strahl(vorn + Vector3.UP * 0.6, vorn - Vector3.UP * 2.5).is_empty():
 			_ueber_kante(p, vorn)
+
+
+## Stehe ich auf einem Balkon oder Laubengang? (hoch oben, Decke dicht ueber mir)
+func _auf_balkon(p: Vector3) -> bool:
+	return p.y > Plan.boden(p.x, p.z, p.y) + 2.0 and not _strahl(p + Vector3.UP * 1.9, p + Vector3.UP * 4.2).is_empty()
 
 
 ## Zaun, Mauer, Kiste: die Arme heben mich darueber.
@@ -834,9 +847,15 @@ func _drueber(p: Vector3, d: Vector3) -> void:
 
 
 func _ueber_kante(p: Vector3, vorn: Vector3) -> void:
-	var wand := _strahl(vorn - Vector3.UP * 1.2, p - (vorn - p) - Vector3.UP * 1.2)
+	# steht da eine Bruestung (Balkon, Galerie), haenge ich aussen daran, nicht darunter an der Hauswand
+	var wand := {}
+	for hoehe: float in [0.3, -0.3, -0.7]:
+		if wand.is_empty():
+			wand = _strahl(vorn + Vector3.UP * hoehe, p + Vector3.UP * hoehe, 32)
 	if wand.is_empty():
-		return
+		wand = _strahl(vorn - Vector3.UP * 1.2, p - (vorn - p) - Vector3.UP * 1.2)
+	if wand.is_empty() or Vector2(wand.position.x - p.x, wand.position.z - p.z).length() > 1.4:
+		return             # nichts da, oder noch zu weit weg: erst heran, sonst springt die Figur
 	var n := Vector3(wand.normal.x, 0, wand.normal.z)
 	if n.length() < 0.7:
 		return

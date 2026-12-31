@@ -168,6 +168,8 @@ static func _erdgeschoss(n: RefCounted, breit: float, farbe: Color, s: Dictionar
 			var q := Vector3(b, 3.1, 1.0)
 			var r := Vector3(a, 3.1, 1.0)
 			n.platte(r, q, p, o, markise, Netz.GLATT)
+			var u := Vector3(0, -0.12, 0)
+			n.fest_dach([o, p, q, r, o + u, p + u, q + u, r + u])
 			n.platte(o, p, q, r, markise.darkened(0.45), Netz.GLATT)
 			_f(n, a, b, 2.78, 3.1, 1.0, markise.darkened(0.15))
 			Schrift.schreibe(klein, Vector3(m, 2.94, 1.03), LAEDEN[rng.randi() % LAEDEN.size()], 0.22, Color(0.96, 0.93, 0.82), Netz.MATT)
@@ -195,6 +197,7 @@ static func _tuer(n: RefCounted, a: float, b: float, farbe: Color, haupt: bool) 
 		# Vordach mit Zugstangen und Lampen
 		n.fest_huelle(Vector3(m, 3.5, 0.85), Vector3(halb * 2.0 + 0.8, 0.4, 1.7))
 		_k(n, m - halb - 0.4, m + halb + 0.4, 3.35, 3.6, -0.3, 1.7, METALL, Netz.BLECH)
+		n.fest_kiste(Vector3(m, 3.475, 0.85), Vector3(halb * 2.0 + 0.8, 0.25, 1.7))
 		for x in [m - halb, m + halb]:
 			klein.schlauch([Vector3(x, 3.6, 1.5), Vector3(x, 4.65, 0.1)], 0.025, METALL, Netz.METALL)
 		for x in [m - 0.9, m + 0.9]:
@@ -269,13 +272,22 @@ static func _zierde(n: RefCounted, breit: float, unten: float, oben: float, farb
 			for e in range(1, mini(etagen, 14)):
 				var y := unten + e * STOCK + STOCK * UNTEN[m]
 				_k(n, x + 0.1, x + achse - 0.1, y - 0.18, y, 0.0, 1.1, hell)
+				n.fest_teil(x + 0.1, x + achse - 0.1, y - 0.18, y, 0.0, 1.1)
+				n.fest_teil(x + 0.12, x + achse - 0.12, y, y + 1.04, 1.0, 1.07)
+				for g: float in [x + 0.12, x + achse - 0.18]:
+					n.fest_teil(g, g + 0.06, y, y + 1.04, 0.0, 1.0)
 				_k(klein, x + 0.12, x + achse - 0.12, y + 0.98, y + 1.04, 1.0, 1.07, METALL, Netz.GLATT, Netz.METALL)
 				for g in [x + 0.12, x + achse - 0.18]:
 					_k(klein, g, g + 0.06, y + 0.98, y + 1.04, 0.0, 1.0, METALL, Netz.GLATT, Netz.METALL)
-				var p := x + 0.14
-				while p < x + achse - 0.14:
-					_f(klein, p, p + 0.035, y, y + 1.0, 1.05, METALL, Netz.GLATT, Netz.METALL)
-					p += 0.5
+				# Staebe rundum, von allen Seiten zu sehen
+				var staebe := maxi(3, roundi((achse - 0.3) / 0.36))
+				for q in staebe + 1:
+					var p := lerpf(x + 0.12, x + achse - 0.16, float(q) / staebe)
+					var d := 0.05 if q == 0 or q == staebe else 0.028
+					_k(klein, p, p + d, y - 0.02, y + 1.0, 1.02, 1.02 + d, METALL, Netz.GLATT, Netz.METALL)
+				for g in [x + 0.135, x + achse - 0.165]:
+					for q in 2:
+						_k(klein, g, g + 0.028, y - 0.02, y + 1.0, 0.32 + q * 0.34, 0.348 + q * 0.34, METALL, Netz.GLATT, Netz.METALL)
 
 
 ## Feuerleiter: Podeste mit Gelaender, schraege Treppen, unten eine Leiter.
@@ -294,10 +306,12 @@ static func _feuerleiter(n: RefCounted, breit: float, oben: float, m: int, rng: 
 	for e in mini(etagen, 15):
 		var y := SOCKEL + e * STOCK + STOCK * UNTEN[m] - 0.1
 		_k(n, x, x + w, y - 0.07, y, 0.0, 1.15, eisen, Netz.BLECH)
+		n.fest_teil(x, x + w, y - 0.07, y, 0.0, 1.15)
+		n.fest_teil(x, x + w, y, y + 1.06, 1.09, 1.15)
 		_k(klein, x, x + w, y + 1.0, y + 1.06, 1.09, 1.15, eisen, Netz.GLATT, Netz.METALL)
 		var p := x
 		while p <= x + w:
-			_f(klein, p, p + 0.04, y, y + 1.0, 1.12, eisen, Netz.GLATT, Netz.METALL)
+			_k(klein, p, p + 0.04, y, y + 1.0, 1.1, 1.14, eisen, Netz.GLATT, Netz.METALL)
 			p += w / 5.0 - 0.005
 		if e + 1 < mini(etagen, 15):
 			# Treppe zum naechsten Podest, abwechselnd hin und her

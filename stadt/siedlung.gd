@@ -237,12 +237,59 @@ static func _laengswand(n: RefCounted, L: float, g: float, erd: float, stock: in
 			if rng.randf() < 0.5:
 				_k(k, x - 0.3, x + 0.34, y + 0.3, y + 0.85, 0.0, 0.32, Color(0.75, 0.74, 0.7), Netz.BLECH)
 			else:
-				_schuessel(k, Vector3(x, y + 1.3, 0.3))
+				_schuessel(k, Vector3(x, y + 1.0, 0.0), true)
 
 
-static func _schuessel(n: RefCounted, p: Vector3) -> void:
-	n.rolle(p, 0.08, 0.38, 0.12, Color(0.78, 0.77, 0.74), Netz.GLATT, Netz.MATT, 7, Basis(Vector3.RIGHT, 1.1) * Basis(Vector3.BACK, 0.3))
-	_k(n, p.x - 0.02, p.x + 0.02, p.y - 0.3, p.y, p.z - 0.3, p.z, Color(0.3, 0.3, 0.3))
+## Schuessel mit Halter. p = Oberkante der Bruestung (Aussenseite) oder, mit wand, Ort an der Hauswand.
+static func _schuessel(n: RefCounted, p: Vector3, wand := false) -> void:
+	var rohr := Color(0.34, 0.35, 0.36)
+	var mast := Vector3(p.x, p.y, p.z + (0.3 if wand else 0.05))
+	if wand:
+		_k(n, p.x - 0.08, p.x + 0.08, p.y - 0.1, p.y + 0.1, p.z, p.z + 0.03, rohr)
+		_k(n, p.x - 0.025, p.x + 0.025, p.y - 0.025, p.y + 0.025, p.z, mast.z, rohr)
+		_k(n, p.x - 0.025, p.x + 0.025, p.y - 0.025, p.y + 0.34, mast.z - 0.025, mast.z + 0.025, rohr)
+	else:
+		# aussen an die Bruestung geklemmt
+		_k(n, p.x - 0.025, p.x + 0.025, p.y - 0.42, p.y + 0.42, mast.z - 0.025, mast.z + 0.025, rohr)
+		for h: float in [-0.36, -0.12]:
+			_k(n, p.x - 0.09, p.x + 0.09, p.y + h, p.y + h + 0.05, p.z - 0.01, p.z + 0.08, rohr)
+	# flache Schale: Mitte am Mast, Rand davor, beide Seiten gezeichnet
+	var b := Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, -0.42)
+	var m := mast + Vector3(0, 0.33 if wand else 0.4, 0.05)
+	var r := 0.36
+	var hell := Color(0.76, 0.75, 0.72)
+	for i in 10:
+		var e := m + b * Vector3(cos(TAU * i / 10.0) * r, sin(TAU * i / 10.0) * r, 0.12)
+		var f := m + b * Vector3(cos(TAU * (i + 1) / 10.0) * r, sin(TAU * (i + 1) / 10.0) * r, 0.12)
+		n.platte(m, e, f, f, hell, Netz.GLATT)
+		n.platte(m, f, e, e, hell.darkened(0.3), Netz.GLATT)
+	# Arm vom unteren Rand nach vorn, daran der Empfaenger
+	n.kiste(m + b * Vector3(0, -0.2, 0.27), Vector3(0.03, 0.03, 0.42), rohr, Netz.GLATT, Netz.MATT, 0.0, 0.0, false, b * Basis(Vector3.RIGHT, -0.8))
+	n.kiste(m + b * Vector3(0, -0.05, 0.42), Vector3(0.07, 0.07, 0.12), Color(0.2, 0.2, 0.22), Netz.GLATT, Netz.MATT, 0.0, 0.0, false, b)
+
+
+## Tuch oder Teppich ueber der Bruestung: oben = Oberkante, t = Aussenseite, dick = Dicke der Bruestung
+static func _tuch(n: RefCounted, a: float, b: float, oben: float, t: float, dick: float, rng: RandomNumberGenerator) -> void:
+	var f: Color = [Color(0.7, 0.68, 0.62), Color(0.5, 0.18, 0.18), Color(0.2, 0.32, 0.5), Color(0.62, 0.52, 0.22), Color(0.3, 0.42, 0.34)][rng.randi() % 5]
+	var g := f.lightened(0.45) if rng.randf() < 0.5 else f.darkened(0.45)
+	var lang := rng.randf_range(0.5, 0.85)
+	var o := oben + 0.02
+	var teile := maxi(3, roundi((b - a) / 0.22))
+	var wirf := func(i: int) -> float: return t + 0.05 + 0.02 * sin(i * 2.1 + a)
+	for i in teile:
+		var x0 := lerpf(a, b, float(i) / teile)
+		var x1 := lerpf(a, b, float(i + 1) / teile)
+		var z0: float = wirf.call(i)
+		var z1: float = wirf.call(i + 1)
+		n.platte(Vector3(x0, o, t + 0.02), Vector3(x1, o, t + 0.02), Vector3(x1, o, t - dick - 0.02), Vector3(x0, o, t - dick - 0.02), f, Netz.STOFF)
+		var y := o
+		# drei Baender: Stoff, Streifen, Saum
+		for q: Array in [[0.62, f], [0.8, g], [1.0, f]]:
+			var u := o - lang * float(q[0]) - (0.02 * sin(i * 1.7) if q[0] == 1.0 else 0.0)
+			var v := o - lang * float(q[0]) - (0.02 * sin((i + 1) * 1.7) if q[0] == 1.0 else 0.0)
+			n.platte(Vector3(x0, u, z0), Vector3(x1, v, z1), Vector3(x1, y, z1 if y < o else t + 0.02), Vector3(x0, y, z0 if y < o else t + 0.02), q[1], Netz.STOFF)
+			y = o - lang * float(q[0])
+		n.platte(Vector3(x1, o - 0.28, t - dick - 0.03), Vector3(x0, o - 0.28, t - dick - 0.03), Vector3(x0, o, t - dick - 0.02), Vector3(x1, o, t - dick - 0.02), f.darkened(0.15), Netz.STOFF)
 
 
 ## Balkon vor der Achse, die bei x beginnt. Jeder hat etwas anderes daraus gemacht.
@@ -267,7 +314,15 @@ static func _balkon(n: RefCounted, x: float, y: float, farbe: Color, akzent: Col
 	for s in [a, b - 0.07]:
 		_q(n, s, s + 0.07, y + 0.08, y + 1.02, 0.0, t, f, schicht, "lro")
 	n.fest_huelle(Vector3((a + b) * 0.5, y + 0.46, t * 0.5), Vector3(b - a, 1.12, t))
+	n.fest_teil(a, b, y - 0.1, y + 0.08, 0.0, t)
 	var dazu := rng.randf()
+	if dazu < 0.27:
+		# zugebaut: ganz voll, sonst sitzt man darin gefangen
+		n.fest_kiste(Vector3((a + b) * 0.5, y + 1.465, t * 0.5), Vector3(b - a, 2.77, t))
+	else:
+		n.fest_teil(a, b, y + 0.08, y + 1.02, t - 0.07, t)
+		for s: float in [a, b - 0.07]:
+			n.fest_teil(s, s + 0.07, y + 0.08, y + 1.02, 0.0, t - 0.07)
 	if dazu < 0.27:
 		# selbst zugebaut: Glas in Holzrahmen, ein Feld vernagelt
 		var holz: Color = [Color(0.72, 0.7, 0.64), Color(0.42, 0.32, 0.22), Color(0.5, 0.52, 0.52)][rng.randi() % 3]
@@ -283,16 +338,19 @@ static func _balkon(n: RefCounted, x: float, y: float, farbe: Color, akzent: Col
 		if rng.randf() < 0.4:
 			_k(nah, a + 0.1, a + 0.95, y + 1.1, y + 2.68, t - 0.04, t, Color(0.45, 0.34, 0.2), Netz.BRETTER)
 	elif dazu < 0.42:
-		_schuessel(n.fuer_mittel(), Vector3(b - 0.4, y + 1.3, t + 0.15))
+		_schuessel(n.fuer_mittel(), Vector3(b - 0.45, y + 1.02, t))
 	elif dazu < 0.6:
 		# Waesche ueber der Bruestung oder ein Laken als Sonnenschutz
 		var o: RefCounted = n.fuer_mittel()
-		_k(o, a + 0.3, a + 1.3, y + 0.35, y + 1.06, t + 0.01, t + 0.04, [Color(0.7, 0.68, 0.62), Color(0.5, 0.18, 0.18), Color(0.2, 0.32, 0.5), Color(0.62, 0.52, 0.22)][rng.randi() % 4], Netz.STOFF)
-		_k(o, b - 0.8, b - 0.3, y + 0.5, y + 1.06, t + 0.01, t + 0.04, Color(0.25, 0.26, 0.3), Netz.STOFF)
+		_tuch(o, a + 0.25, a + 1.25, y + 1.02, t, 0.07, rng)
+		_tuch(o, b - 0.85, b - 0.3, y + 1.02, t, 0.07, rng)
 	elif dazu < 0.74:
 		var o: RefCounted = n.fuer_mittel()
 		for i in 3:
-			_k(o, a + 0.2 + i * 0.75, a + 0.75 + i * 0.75, y + 0.1, y + 0.7 + 0.5 * (i % 2) + rng.randf() * 0.3, 0.15, 0.8, [Color(0.55, 0.42, 0.26), Color(0.5, 0.5, 0.5), Color(0.3, 0.22, 0.2)][i], Netz.GLATT)
+			var ho := 0.7 + 0.5 * (i % 2) + rng.randf() * 0.3
+			# (ohne Luecke zwischen den Kisten: dort klemmte die Figur)
+			n.fest_teil(a + 0.2 + i * 0.75, a + 0.95 + i * 0.75, y + 0.08, y + ho, 0.15, 0.8)
+			_k(o, a + 0.2 + i * 0.75, a + 0.75 + i * 0.75, y + 0.08, y + ho, 0.15, 0.8, [Color(0.55, 0.42, 0.26), Color(0.5, 0.5, 0.5), Color(0.3, 0.22, 0.2)][i], Netz.GLATT)
 
 
 static func _eingang(n: RefCounted, x: float, g: float, erd: float, akzent: Color, rng: RandomNumberGenerator, name: String) -> void:
@@ -301,6 +359,7 @@ static func _eingang(n: RefCounted, x: float, g: float, erd: float, akzent: Colo
 	# Vordach auf zwei Scheiben
 	_k(n, x - 1.8, x + 1.8, g + 2.5, g + 2.68, 0.1, 1.9, BETON, Netz.BETON)
 	n.fest_huelle(Vector3(x, g + 2.6, 1.0), Vector3(3.6, 0.2, 1.8))
+	n.fest_kiste(Vector3(x, g + 2.59, 1.0), Vector3(3.6, 0.18, 1.8))
 	_k(n, x + 1.55, x + 1.75, g, g + 2.5, 0.12, 1.8, BETON, Netz.BETON)
 	n.fest_kiste(Vector3(x + 1.65, g + 1.25, 0.95), Vector3(0.22, 2.5, 1.7))
 	# Tuer: verbeultes Blech, Drahtglas
@@ -724,9 +783,9 @@ static func _terrassen(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator
 						if was < 0.4:
 							n.baeume.append([n.basis * Vector3(mx + rng.randf_range(-1.5, 1.5), y + 1.05, zz + 0.2), 0.6, rng.randf() * TAU, 3 + rng.randi() % 3])
 						elif was < 0.6:
-							_schuessel(n.fuer_mittel(), Vector3(mx, y + 1.35, zz))
+							_schuessel(n.fuer_mittel(), Vector3(mx, y + 0.95, zz + 0.4))
 						elif was < 0.8:
-							_k(n.fuer_mittel(), mx - 1.2, mx + 0.2, y + 0.3, y + 1.0, zz + 0.41, zz + 0.44, [Color(0.6, 0.2, 0.18), Color(0.72, 0.7, 0.62), Color(0.22, 0.34, 0.5)][rng.randi() % 3], Netz.STOFF)
+							_tuch(n.fuer_mittel(), mx - 1.2, mx + 0.2, y + 0.95, zz + 0.4, 0.4, rng)
 						if rng.randf() < 0.5:
 							_k(n.fuer_mittel(), mx - 0.6, mx + 0.3, y, y + 0.7, 0.3, 1.0, Color(0.5, 0.4, 0.28))
 							n.fest_duenn(Vector3(mx - 0.15, y + 0.35, 0.65), Vector3(0.9, 0.7, 0.7))
@@ -1072,6 +1131,7 @@ static func _hafenblick(n: RefCounted, T: Transform3D, rng: RandomNumberGenerato
 		_k(n, -2.5, 1.1, 0.9, 1.0, 1.25, 1.75, Color(0.45, 0.35, 0.25), Netz.BRETTER)
 		n.kiste(Vector3(-0.7, 2.45, 1.95), Vector3(3.6, 0.05, 1.5), f.darkened(0.2), Netz.BLECH, Netz.MATT, 0.0, 0.0, false, Basis(Vector3.RIGHT, 0.2))
 		n.fest_huelle(Vector3(-0.7, 2.45, 1.95), Vector3(3.6, 0.4, 1.5))
+		n.fest_schraeg(Vector3(-0.7, 2.45, 1.95), Vector3(3.6, 0.08, 1.5), Basis(Vector3.RIGHT, 0.2))
 		_k(n, 1.5, 2.6, 0.0, 2.1, 1.25, 1.31, f.darkened(0.35), Netz.BLECH)
 		Schrift.schreibe(n, Vector3(0, 2.72, 1.2), worte[i], 0.62, Color(1.0, 0.85, 0.5) if i % 2 else Color(1.0, 0.45, 0.4), Netz.LEUCHT, 0.06)
 		Kram.tag(n, 1.4, 0.3, 0.8, Color.html(Kram.GRELL[i]), rng)

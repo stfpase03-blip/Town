@@ -214,6 +214,7 @@ static func _bude(n: RefCounted, p: Vector3, wort: String, f: Color, dreh: float
 		n.platte(Vector3(x, 2.25, 2.2), Vector3(x + 0.475, 2.25, 2.2), Vector3(x + 0.475, 2.72, 1.1), Vector3(x, 2.72, 1.1), f if i % 2 else WEISS, Netz.STOFF)
 		n.platte(Vector3(x + 0.475, 2.24, 2.2), Vector3(x, 2.24, 2.2), Vector3(x, 2.71, 1.1), Vector3(x + 0.475, 2.71, 1.1), (f if i % 2 else WEISS).darkened(0.25), Netz.STOFF)
 	n.fest_huelle(Vector3(0, 2.5, 1.65), Vector3(3.8, 0.5, 1.1))
+	n.fest_schraeg(Vector3(0, 2.46, 1.65), Vector3(3.8, 0.06, 1.2), Basis(Vector3.RIGHT, 0.403))
 	_k(n, -1.5, 1.5, 2.75, 3.45, 0.75, 0.87, f.darkened(0.15), Netz.BRETTER)
 	Schrift.schreibe(n, Vector3(0, 2.9, 0.88), wort, 0.4, WEISS, Netz.MATT, 0.04)
 	var k: RefCounted = n.fuer_klein()

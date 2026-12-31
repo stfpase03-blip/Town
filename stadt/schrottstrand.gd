@@ -188,6 +188,7 @@ static func _huetten(n: RefCounted, zelle: Vector2i, z0: float, z1: float, frei:
 		# Vordach aus Wellblech auf Latten
 		n.kiste(Vector3(-2.7, 2.45, 0), Vector3(3.2, 0.06, 5.0), Color(0.5, 0.45, 0.4), Netz.BLECH, Netz.MATT, 0.0, 0.0, false, Basis(Vector3.BACK, 0.13))
 		n.fest_huelle(Vector3(-2.7, 2.45, 0), Vector3(3.2, 0.5, 5.0))
+		n.fest_schraeg(Vector3(-2.7, 2.45, 0), Vector3(3.2, 0.08, 5.0), Basis(Vector3.BACK, 0.13))
 		for s in [-2.3, 2.3]:
 			_k(n, -4.2, -4.1, -0.1, 2.25, s - 0.05, s + 0.05, Color(0.4, 0.31, 0.22), Netz.BRETTER)
 			n.fest_duenn(Vector3(-4.15, 1.1, s), Vector3(0.14, 2.3, 0.14))
@@ -198,7 +199,7 @@ static func _huetten(n: RefCounted, zelle: Vector2i, z0: float, z1: float, frei:
 			_k(n, -1.24, -1.2, 3.7, 4.5, 0.6, 1.8, Color(1.0, 0.75, 0.4), Netz.GLATT, Netz.LEUCHT)
 		else:
 			Kram.reifen(n, Vector3(0.2, 2.6, -1.5), 1)
-			load("res://stadt/siedlung.gd")._schuessel(n, Vector3(0.6, 3.1, 2.4))
+			load("res://stadt/siedlung.gd")._schuessel(n, Vector3(1.22, 2.6, 2.4))
 		var w := Kram.ein(n, Vector3(1.26, 0, 0), PI * 0.5)
 		Kram.bild(n, 0.0, 0.7, 1.2, rng)
 		Kram.setze(n, w)

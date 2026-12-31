@@ -24,6 +24,7 @@ var mit_lod := false
 var duenn: Array = []    # Kollision fuer Schmales (Masten, Zaeune): haelt die Figur auf, nicht die Kamera
 var dinge: Array = []    # Greifbares: [Art, Lage (Transform3D, Mitte), Farbe] -> stadt/dinge.gd
 var huelle: Array = []   # Vorspruenge (Balkone, Feuerleitern): nur die kletternden Arme weichen ihnen aus
+var balkone := PackedVector3Array()   # feste Balkone, Laubengaenge, Podeste: Dreiecke, je Zelle EIN Koerper
 var daecher: Array = []  # schraege Daecher zum Draufstehen: je eine Liste von Eckpunkten
 var plaetze: Array = []  # hier sitzt oder steht jemand: [Art, Lage] (Blick nach +z) -> tools/wege.gd
 var ampeln: Array = []   # Lampen, die umschalten: [Ort der Mitte, Blickrichtung] -> kern/verkehr.gd
@@ -201,7 +202,7 @@ func fuer_mittel() -> RefCounted:
 func nimm_mittel() -> void:
 	if mittel == null:
 		return
-	for l in ["kisten", "duenn", "dinge", "huelle", "daecher", "plaetze", "ampeln", "baeume"]:
+	for l in ["kisten", "duenn", "dinge", "huelle", "balkone", "daecher", "plaetze", "ampeln", "baeume"]:
 		get(l).append_array(mittel.get(l))
 		mittel.get(l).clear()
 
@@ -362,6 +363,28 @@ func platz(art: String, mitte: Vector3, dreh := 0.0) -> void:
 
 func fest_huelle(mitte: Vector3, gr: Vector3) -> void:
 	huelle.append([basis * mitte, gr, basis.basis.get_euler().y])
+
+
+## Fester Teil eines Balkons (Boden, Bruestung, Seite): Kiste von (x0, y0, z0) bis (x1, y1, z1), Ebene 1.
+## Es sind Tausende, darum Dreiecke in EINEM Koerper statt einzelner Kisten.
+func fest_teil(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> void:
+	var e: Array[Vector3] = []
+	for x: float in [x0, x1]:
+		for y: float in [y0, y1]:
+			for z: float in [z0, z1]:
+				e.append(basis * Vector3(x, y, z))
+	for q: int in [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]:
+		balkone.append(e[q])
+
+
+## Schraeges Vordach: gedrehte Platte
+func fest_schraeg(mitte: Vector3, gr: Vector3, kipp: Basis) -> void:
+	var e: Array = []
+	for x: float in [-0.5, 0.5]:
+		for y: float in [-0.5, 0.5]:
+			for z: float in [-0.5, 0.5]:
+				e.append(mitte + kipp * (gr * Vector3(x, y, z)))
+	fest_dach(e)
 
 
 func fest_dach(ecken: Array) -> void:

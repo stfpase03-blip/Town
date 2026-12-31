@@ -419,6 +419,7 @@ static func _seitenwand(n: RefCounted, t: Transform3D, b: float, trauf: float, f
 		_k(k, m + s * 0.68 - 0.6, m + s * 0.68 + 0.6, 1.0, 1.12, 0.15, 0.27, EISEN, Netz.GLATT, Netz.METALL)
 	_k(n, m - 2.0, m + 2.0, 4.1, 4.25, -0.1, 1.3, EISEN, Netz.BLECH)
 	n.fest_huelle(Vector3(m, 4.17, 0.6), Vector3(4.0, 0.15, 1.4))
+	n.fest_kiste(Vector3(m, 4.17, 0.6), Vector3(4.0, 0.15, 1.4))
 	for fx: float in [2.6, 6.2, b - 6.2, b - 2.6]:
 		_k(n, fx - 0.75, fx + 0.75, 1.5, 3.6, -0.05, 0.08, stein, Netz.BETON)
 		_k(n, fx - 0.6, fx + 0.6, 1.65, 3.45, 0.0, 0.13, Color(0.12, 0.17, 0.22), Netz.GLATT, Netz.METALL)

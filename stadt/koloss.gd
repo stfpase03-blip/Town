@@ -568,19 +568,31 @@ static func _laubengang(n: RefCounted, l: float, erd: float, stock: int, farbe: 
 		var f := akzent.lerp(Color(0.86, 0.82, 0.7), float(e) / stock * 0.75).darkened(rng.randf() * 0.08)
 		S._q(n, 0.0, l, y + 0.06, y + 1.1, t - 0.1, t, f, Netz.BETON, "vhlro")
 		n.fest_huelle(Vector3(l * 0.5, y + 0.45, t * 0.5), Vector3(l, 1.3, t))
+		n.fest_teil(0.0, l, y - 0.16, y + 0.06, 0.0, t)
+		n.fest_teil(0.0, l, y + 0.06, y + 1.1, t - 0.1, t)
+		for s: float in [0.0, l - 0.1]:
+			# die Enden waren offen
+			S._q(n, s, s + 0.1, y + 0.06, y + 1.1, 0.0, t - 0.1, f, Netz.BETON, "lro")
+			n.fest_teil(s, s + 0.1, y + 0.06, y + 1.1, 0.0, t - 0.1)
+		# Wohnungstueren zwischen den Fenstern
+		var achsen := int(floorf((l - 1.2) / 3.0))
+		for a in range(1, achsen, 2):
+			var x := (l - achsen * 3.0) * 0.5 + a * 3.0
+			S._q(n, x - 0.46, x + 0.46, y + 0.06, y + 2.12, 0.0, 0.04, [Color(0.36, 0.24, 0.17), Color(0.5, 0.47, 0.42), Color(0.24, 0.32, 0.3), Color(0.42, 0.2, 0.18)][rng.randi() % 4], Netz.GLATT, "v")
 		# was so auf dem Gang steht
 		var m: RefCounted = n.fuer_mittel()
 		var u := rng.randf_range(1.0, 5.0)
 		while u < l - 1.5:
 			if rng.randf() < 0.5:
-				_k(m, u, u + rng.randf_range(0.6, 1.3), y + 0.4, y + 1.14, t + 0.005, t + 0.035, [Color(0.7, 0.68, 0.62), Color(0.5, 0.18, 0.18), Color(0.2, 0.32, 0.5), Color(0.62, 0.52, 0.22)][rng.randi() % 4], Netz.STOFF)
+				S._tuch(m, u, u + rng.randf_range(0.7, 1.4), y + 1.1, t, 0.1, rng)
 			else:
-				S._schuessel(m, Vector3(u, y + 1.45, t + 0.1))
+				S._schuessel(m, Vector3(u, y + 1.1, t))
 			u += rng.randf_range(4.0, 9.0)
 	var zahl := roundi(l / 6.5)
 	for i in zahl + 1:
 		var u := lerpf(0.25, l - 0.25, float(i) / zahl)
 		S._q(n, u - 0.2, u + 0.2, (0.0 if ab == 0 else erd + ab * 3.0), erd + stock * 3.0, t - 0.5, t - 0.12, farbe.darkened(0.1), Netz.BETON, "vhlr")
+		n.fest_teil(u - 0.2, u + 0.2, erd + ab * 3.0, erd + stock * 3.0, t - 0.5, t - 0.12)
 		if ab == 0:
 			n.fest_duenn(Vector3(u, 1.5, t - 0.31), Vector3(0.42, 3.0, 0.4))
 

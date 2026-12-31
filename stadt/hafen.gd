@@ -551,6 +551,7 @@ static func _markthalle(n: RefCounted, rng: RandomNumberGenerator) -> void:
 		var z: float = z1 + 0.6 if s > 0.0 else z0 - 0.6
 		_k(n, m - 5.0, m + 5.0, h + 0.4, h + 1.8, z - 0.1, z + 0.1, gruen)
 		n.fest_huelle(Vector3(m, h + 1.1, z), Vector3(10.0, 1.4, 0.3))
+		n.fest_kiste(Vector3(m, h + 1.1, z), Vector3(10.0, 1.4, 0.2))
 		var alt: Transform3D = n.basis
 		Fluss._setze(n, alt * Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3(m, h + 1.1, z + s * 0.16)))
 		Schrift.schreibe(n, Vector3.ZERO, "FISCHMARKT", 0.95, Color(0.95, 0.88, 0.65), Netz.MATT, 0.08)
