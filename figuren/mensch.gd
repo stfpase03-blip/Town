@@ -32,6 +32,10 @@ var _richt := Vector3.FORWARD
 var _quert := false              # geht gerade ueber die Strasse
 var _auto_t := 0.0               # so lange steht schon ein Auto im Weg
 var _zebra := Vector3.INF        # wartet, bis er dorthin ueber die Strasse darf
+var _fuehl := 0.0                # Weg bis zum naechsten Vorfuehlen
+var _um := Vector3.ZERO          # weicht gerade etwas Festem aus: in diese Richtung
+var _um_seite := 1.0
+var _auf := Vector3.INF          # von der Bank aufgestanden: erst hierhin, nach vorn weg
 var _seit := 0.0                 # weicht gerade zur Seite aus
 var _dreh := 0.0                 # Ueberschlag im Flug
 var _bauch := false
@@ -127,6 +131,8 @@ func setze_gespraech(ort: Vector3, blick: float, punkt: int) -> void:
 
 func _frisch() -> void:
 	verlasse_platz()
+	_auf = Vector3.INF
+	_um = Vector3.ZERO
 	versteckt = 0
 	gehalten = false
 	angst = 0.0
@@ -144,7 +150,17 @@ func verlasse_platz() -> void:
 	if platz >= 0:
 		leute.besetzt.erase(platz)
 		_ziel = wege.platz_punkt[platz]
+		_auf = position + Vector3(sin(rotation.y), 0, cos(rotation.y)) * 0.9 if wege.platz_art[platz] == 0 else Vector3.INF
 		platz = -1
+
+
+## Wer sass, geht zuerst nach vorn von der Bank weg, nicht durch die Lehne.
+func _steh_auf() -> void:
+	if _auf.is_finite():
+		if position.distance_to(_auf) < 1.1 and leute.strahl(position + Vector3.UP * 0.45, _auf + Vector3.UP * 0.45, FEST).is_empty():
+			_ziel_ort = _auf
+		else:
+			_auf = Vector3.INF
 
 
 func _geh_los() -> void:
@@ -155,6 +171,7 @@ func _geh_los() -> void:
 		_heim()
 	else:
 		_ziel_ort = _neben(_ziel)
+	_steh_auf()
 
 
 ## Schreien ("schrei") oder kurz aufstoehnen ("au"), mit der eigenen Stimme. Ein Schrei geht vor.
@@ -251,6 +268,7 @@ func _weiter() -> void:
 		was = "geht"
 		_tempo = _gang
 	figur.geh(_tempo)
+	_steh_auf()
 
 
 ## Den naechsten erreichbaren Wegpunkt suchen.
@@ -300,7 +318,12 @@ func _gehe(dt: float) -> void:
 	w.y = 0.0
 	var l := w.length()
 	var weg := _tempo * dt
-	if l < 0.45 + weg:
+	if _auf.is_finite() and l < 0.2 + weg:
+		_auf = Vector3.INF
+		_ziel_ort = _neben(_ziel) if _ziel >= 0 else position
+		return
+	if not _auf.is_finite() and l < (0.45 if _um == Vector3.ZERO else 1.2) + weg:
+		_um = Vector3.ZERO
 		_naechster()
 		return
 	var r := w / l
@@ -320,6 +343,16 @@ func _gehe(dt: float) -> void:
 			return
 	else:
 		_auto_t = move_toward(_auto_t, 0.0, dt)
+	# vorfuehlen: Baenke, Baeume, Tonnen, Zaeune, Waende
+	if (not _quert or l < 1.8 or _von >= 0 and position.distance_to(wege.orte[_von]) < 1.8) and not _auf.is_finite() and weit < 70.0:
+		_fuehl -= weg
+		if _fuehl <= 0.0:
+			_fuehl = 0.16 if weit < 30.0 else 0.3
+			_um = _taste(r, w / l, minf(l, 0.75 if was == "geht" else 1.2))
+		if _um != Vector3.ZERO:
+			r = _um
+			_seit = 0.0
+			_richt = _richt.lerp(r, minf(1.0, dt * 6.0))
 	# Bogen statt Ecke
 	_richt = _richt.lerp(r, minf(1.0, dt * (7.0 if was == "geht" else 11.0)))
 	_richt.y = 0.0
@@ -338,10 +371,35 @@ func _gehe(dt: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(_richt.x, _richt.z), minf(1.0, dt * 10.0))
 	# an einer Ecke haengen geblieben? Nach langer Zeit neu suchen
 	_fest_t += dt
-	if _fest_t > 14.0:
+	if _fest_t > (14.0 if _um == Vector3.ZERO else 5.0):
 		_fest_t = 0.0
 		if not _heim():
 			_weiter()
+
+
+## Ist der Weg in Richtung r frei? Null = ja, sonst die beste Richtung um das Hindernis herum.
+func _taste(r: Vector3, zum_ziel: Vector3, lang: float) -> Vector3:
+	if _frei(r, lang) and (_richt.dot(r) < 0.3 or _frei(_richt, lang * 0.6)):
+		return Vector3.ZERO
+	if _um == Vector3.ZERO:
+		_um_seite = 1.0 if randf() < 0.5 else -1.0
+	for grad: float in [0.0, 28.0, 55.0, 85.0, 115.0]:
+		for seite: float in [_um_seite, -_um_seite]:
+			var q := zum_ziel.rotated(Vector3.UP, deg_to_rad(grad) * seite)
+			if _frei(q, lang):
+				_um_seite = seite
+				return q
+	return -zum_ziel
+
+
+## Beide Schultern kommen vorbei?
+func _frei(r: Vector3, lang: float) -> bool:
+	var quer := Vector3(-r.z, 0, r.x) * 0.2
+	var o := position + Vector3.UP * 0.36
+	var w := _ziel_ort - position
+	# auf Treppen und Rampen mit der Steigung
+	var hin := r * lang + Vector3.UP * lang * clampf(w.y / maxf(Vector2(w.x, w.z).length(), 0.5), -0.8, 0.8)
+	return leute.strahl(o + quer, o + quer + hin, FEST).is_empty() and leute.strahl(o - quer, o - quer + hin, FEST).is_empty()
 
 
 ## Wohin er gerade laeuft (m/s), fuer die Autos.

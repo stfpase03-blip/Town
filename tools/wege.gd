@@ -112,6 +112,8 @@ func _raster() -> void:
 			var h := _strahl(Vector3(x, oben, z), Vector3(x, -4.4, z))
 			if h.is_empty() or h.normal.y < 0.85 or _strasse(x, z) and h.position.y < 6.0:
 				continue
+			if (h.collider as CollisionObject3D).collision_layer & (8 | 16):
+				continue             # auf Baenken, Kisten und Tonnen laeuft niemand
 			# zwischen den Wellen steht niemand: im Nassen nur auf Festem ueber Wasser
 			frage.transform = Transform3D(Basis(), h.position + Vector3.UP * 1.0)
 			if raum.intersect_shape(frage, 1).is_empty():
