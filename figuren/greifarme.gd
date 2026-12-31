@@ -433,6 +433,11 @@ func _treffe_auto(vor: Vector3, weit: float, wucht: float, schiebt: bool) -> voi
 	var p: Vector3 = welt.spieler.global_position + Vector3.UP * (0.9 + welt.spieler.hoch)
 	var a := _auto_vor(p, vor, weit)
 	if a.is_empty():
+		# vor mir ein Fenster?
+		var h := _strahl(p, p + vor * (weit + 0.4))
+		if not h.is_empty() and welt.schaden.wurf(h.position, h.normal, 0.6 if schiebt else wucht * 1.6):
+			welt.klang.kurz("pranke" if schiebt else "hieb", -9.0, 0.95)
+			welt.kamera.stoss(0.08 if schiebt else 0.03)
 		return
 	var r := (vor + Vector3(a.ort.x - p.x, 0, a.ort.z - p.z).normalized()).normalized()
 	welt.wracks.getroffen(a.auto.k if a.has("auto") else a.w, a.punkt, r * 9.0 + Vector3.UP * 3.5 if schiebt else r, wucht, schiebt)

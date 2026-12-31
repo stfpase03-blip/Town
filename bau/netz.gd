@@ -207,6 +207,12 @@ func fassade(a: Vector3, b: Vector3, y0: float, y1: float, farbe: Color, schicht
 	flaechen.append([basis * Vector3(a.x, y0, a.z), basis * Vector3(b.x, y0, b.z), y0, y1, farbe, muster])
 
 
+## Hier ist Glas, das springen kann (nur merken, nichts malen): alle Fenster, die nicht "fassade" malt.
+func merke_scheibe(x0: float, x1: float, y0: float, y1: float, z: float) -> void:
+	var a := basis * Vector3(x0, y0, z)
+	flaechen.append([a, basis * Vector3(x1, y0, z), a.y, (basis * Vector3(x0, y1, z)).y, Color.BLACK, SCHEIBE])
+
+
 ## Schaufenster parallel zur x-Achse bei Tiefe z (Wand-Koordinaten). Den Raum dahinter rechnet der Shader.
 func scheibe(x0: float, x1: float, y0: float, y1: float, z: float, zufall: float) -> void:
 	var i := v.size()
@@ -215,7 +221,7 @@ func scheibe(x0: float, x1: float, y0: float, y1: float, z: float, zufall: float
 	uv2[i + 1] = Vector2(x1 - x0, x1 - x0)
 	uv2[i + 2] = Vector2(x1 - x0, x1 - x0)
 	uv2[i + 3] = Vector2(0, x1 - x0)
-	flaechen.append([basis * Vector3(x0, y0, z), basis * Vector3(x1, y0, z), y0, y1, Color.BLACK, SCHEIBE])
+	merke_scheibe(x0, x1, y0, y1, z)
 
 
 ## Kiste mit abgerundeten Kanten (24 Ecken, weiche Normalen).

@@ -160,6 +160,12 @@ func _aufprall(t: Array) -> void:
 	if stark > 6.0:
 		for d in welt.stadt.dinge_nah(t[0], 1.6).slice(0, 3):
 			welt.stadt.nimm(d, welt).geworfen(t[4] * 0.5 + Vector3.UP * 3.0)
+	if t[3] == null and stark > 3.5 and absf(t[1].y) < 0.6:
+		# gegen ein Haus: Scheiben springen, mit Wucht auch die Mauer
+		var hin := -Vector3(t[1].x, 0, t[1].z).normalized()
+		var h: Dictionary = welt.menschen.strahl(t[0] - hin * 0.8, t[0] + hin * 0.7, 1)
+		if not h.is_empty():
+			welt.schaden.wurf(h.position + Vector3.UP * 0.3, h.normal, clampf((stark - 2.0) / 16.0, 0.1, 1.0), stark > 7.0)
 	if t[3] != null and is_instance_valid(t[3]) and stark > 3.5:
 		welt.wracks.angestossen(t[3], t[0], t[4])
 

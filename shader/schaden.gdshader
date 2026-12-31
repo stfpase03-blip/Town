@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_never, shadows_disabled;
 // Krater in Boden und Wand, Risse im Glas: ein Netz je Stelle (kern/schaden.gd), das Muster rechnet der Shader.
 // UV = Meter ab der Mitte, UV2.x = 0 wo nichts dahinter ist, COLOR = Farbe des Mauerwerks
-// CUSTOM0 = Halbmesser, Zufall, Staerke, Muster (-1 = nur Stein, 0..7 Fassade mit gemalten Fenstern, 9 Scheibe)
+// CUSTOM0 = Halbmesser, Zufall, Staerke, Muster (-1 = nur Stein, 0..7 Fassade mit gemalten Fenstern,
+// 20..27 ebenso, aber nur das Glas springt, 9 Scheibe)
 // CUSTOM1 = Meter vom linken Wandrand, Wandbreite
 
 varying flat vec4 was;
@@ -84,10 +85,12 @@ void fragment() {
 	float radius = was.x;
 	float stark = was.z;
 	vec2 p = UV;
-	float glas = was.w > 8.5 ? 1.0 : 0.0;
-	if (was.w > -0.5 && was.w < 8.5) {
+	bool nur_glas = was.w > 19.5;
+	float muster = nur_glas ? was.w - 20.0 : was.w;
+	float glas = muster > 8.5 ? 1.0 : 0.0;
+	if (muster > -0.5 && muster < 8.5) {
 		// Fenster aussparen: dort springt das Glas, das ein Stueck tiefer sitzt
-		int m = int(was.w + 0.5);
+		int m = int(muster + 0.5);
 		float ac = ACHSE[m];
 		float zahl = floor((wand.y - 1.2) / ac);
 		float x = (wand.x - (wand.y - zahl * ac) * 0.5) / ac;
@@ -101,6 +104,8 @@ void fragment() {
 			if (q.x < rand * ac + 0.07 || q.x > (1.0 - rand) * ac - 0.07 || q.y < UNTEN[m] * 3.8 + 0.07 || q.y > OBEN[m] * 3.8 - 0.07) discard;
 			p += weg;
 			glas = 1.0;
+		} else if (nur_glas) {
+			discard;
 		}
 	}
 	float l = length(p) / radius;

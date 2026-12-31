@@ -79,6 +79,9 @@ func _physics_process(delta: float) -> void:
 		_knall(tempo)
 		if tempo > 6.0:
 			_mitreissen(h.position)
+		if tempo > 7.0 and absf(h.normal.y) < 0.4 and not h.collider.is_in_group("auto"):
+			var s := clampf(tempo * float(Dinge.ARTEN[art].schwer) / 36.0, 0.0, 1.0)
+			welt.schaden.wurf(h.position, h.normal, s, art == "container" and tempo > 14.0)
 		q = h.position + h.normal * (halb + 0.02)
 		_v = _v.bounce(h.normal) * (0.68 if art == "ball" else 0.38 if tempo > 5.0 else 0.2)
 		_dreh = _dreh * 0.6 + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)) * minf(tempo / 15.0, 1.0)

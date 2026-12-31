@@ -1,6 +1,7 @@
 extends Node3D
 ## Schaden an der Stadt: Krater im Boden und in Hauswaenden, Spruenge in Scheiben, Brocken, Staub.
-## boden(ort, staerke) und wand(ort, normale, staerke), staerke 0..1. Aufgerufen aus figuren/greifarme.gd.
+## boden(ort, staerke), wand(ort, normale, staerke) = ich pralle dagegen, wurf(…) = etwas trifft: Glas springt,
+## Mauern nur bei Schwerem. staerke 0..1. Aufgerufen aus greifarme.gd, wurfding.gd, mensch.gd, wagen.gd.
 ## Jede Stelle ist ein kleines Netz, das sich an den festen Koerpern anschmiegt (Bordstein, Vorsprung);
 ## das Muster malt shader/schaden.gdshader. Wo Fenster und Scheiben sind, steht in stadt.flaechen.
 
@@ -8,6 +9,10 @@ const Netz := preload("res://bau/netz.gd")
 const Plan := preload("res://stadt/plan.gd")
 const STELLEN := 26                # mehr gibt es nie, die aelteste verschwindet
 const BROCKEN := 220
+const ACHSE := [4.2, 2.4, 1.6, 3.2, 3.0, 2.8, 3.6, 2.2]        # Fenster der Fassaden wie in shader/welt.gdshader
+const BREIT := [0.72, 0.5, 0.88, 0.94, 0.62, 0.46, 0.6, 0.66]
+const UNTEN := [0.22, 0.14, 0.08, 0.05, 0.26, 0.2, 0.04, 0.16]
+const OBEN := [0.82, 0.9, 0.94, 0.95, 0.80, 0.84, 0.82, 0.86]
 const TEILUNG := 11                # Strahlen je Seite
 
 var welt: Node3D
@@ -19,7 +24,8 @@ var _stein: Array = []             # fliegende Splitter
 var _staub: Array = []
 var _nr := 0
 var _pause := 0.0
-var _neben: Array = []             # Scheiben neben der Stelle: dort kein Stein
+var _wurf_pause := 0.0
+var _scheiben: Array = []          # Scheiben in Reichweite der Stelle
 
 
 func _ready() -> void:
@@ -76,13 +82,14 @@ func _ready() -> void:
 
 
 func _probe(unten: Vector3) -> void:
-	var st := {"ort": unten, "n": Vector3.UP, "s": 0.0, "r": 0.2, "seed": 0.5, "flaeche": [], "neben": [], "mi": null}
+	var st := {"ort": unten, "n": Vector3.UP, "s": 0.0, "r": 0.2, "seed": 0.5, "flaeche": [], "scheiben": [], "mauer": true, "mi": null}
 	_male(st, true)
 	stellen.append(st)
 
 
 func _physics_process(delta: float) -> void:
 	_pause -= delta
+	_wurf_pause -= delta
 
 
 func leere() -> void:
@@ -109,46 +116,93 @@ func boden(ort: Vector3, s: float) -> void:
 	welt.menschen.schreck(ort, 7.0 + 12.0 * s)
 
 
-## Gegen eine Hauswand geprallt.
+## Ich pralle gegen eine Hauswand.
 func wand(ort: Vector3, n: Vector3, s: float) -> void:
 	if _pause > 0.0:
 		return
 	_pause = 0.3
+	_treffer(ort, n, s, true)
+	welt.kamera.stoss(0.04 + 0.12 * s)
+
+
+## Etwas (Kiste, Mensch, Auto, Faust) trifft ein Haus. mauer: schwer genug fuer einen Krater im Stein.
+## Zurueck: ist Glas gesprungen?
+func wurf(ort: Vector3, n: Vector3, s: float, mauer := false) -> bool:
+	if _wurf_pause > 0.0 or absf(n.y) > 0.4 or s < 0.06:
+		return false
+	return _treffer(ort, n, s, mauer)
+
+
+func _treffer(ort: Vector3, n: Vector3, s: float, mauer: bool) -> bool:
 	var f := _flaeche(ort, n)
+	var glas := _im_fenster(f, ort) or _scheiben.any(func(g): return _in_scheibe(g, ort, 0.0))
+	if not glas and not mauer:
+		return false
+	_wurf_pause = 0.08
 	var farbe := Color(0.42, 0.39, 0.35)
-	if not f.is_empty() and f[5] != Netz.SCHEIBE:
+	if not f.is_empty():
 		farbe = (f[4] as Color).lerp(farbe, 0.45)
-	var st := _stelle(ort, n, s, 0.95 + 1.55 * s, f, farbe)
-	var scheibe: bool = not f.is_empty() and f[5] == Netz.SCHEIBE
-	if scheibe:
-		welt.wracks.truemmer.glas(ort + n * 0.3)
-		welt.klang.kurz("glas_mittel", -8.0 + 4.0 * s, randf_range(0.8, 0.9))
-	else:
-		_wolke(ort + n * 0.25, n, s * 0.8, farbe)
+	var st := _stelle(ort, n, s, 0.95 + 1.55 * s if mauer else 0.6 + 1.5 * s, f, farbe, mauer)
+	var fern: float = ort.distance_to(welt.spieler.global_position) * 0.25
 	# was herausbricht, liegt unten vor der Wand
 	var h: Dictionary = welt.menschen.strahl(ort + n * 0.7, ort + n * 0.7 - Vector3.UP * 40.0, 1)
-	if not h.is_empty() and h.normal.y > 0.6 and not scheibe:
-		for i in 3 + int(6.0 * s):
-			var q: Vector3 = h.position + n * randf_range(-0.35, 0.9) + n.cross(Vector3.UP) * randfn(0.0, st.r * 0.45)
-			_lege(q, Vector3.UP, randf_range(0.06, 0.13 + 0.12 * s), farbe)
-	welt.klang.kurz("wand_krach", -9.0 + 6.0 * s - (6.0 if scheibe else 0.0), lerpf(1.1, 0.88, s) * randf_range(0.95, 1.05))
-	welt.kamera.stoss(0.04 + 0.12 * s)
+	var unten: bool = not h.is_empty() and h.normal.y > 0.6
+	if glas:
+		welt.wracks.truemmer.glas(ort + n * 0.3)
+		if s > 0.5:
+			welt.wracks.truemmer.glas(ort + n * 0.4 + Vector3.UP * 0.5)
+		if unten:
+			for i in 4 + int(10.0 * s):
+				_scherbe(h.position + n * randf_range(-0.3, 1.3) + n.cross(Vector3.UP) * randfn(0.0, st.r * 0.5), randf_range(0.05, 0.12 + 0.1 * s))
+		if s < 0.3:
+			welt.klang.kurz("glas_sprung", -7.0 + 8.0 * s - fern, randf_range(0.92, 1.06))
+		else:
+			welt.klang.kurz("glas_bruch", -8.0 + 6.0 * s - fern, lerpf(1.05, 0.9, s) * randf_range(0.96, 1.05))
+	if mauer and (not glas or not f.is_empty()):
+		_wolke(ort + n * 0.25, n, s * 0.8, farbe)
+		if unten:
+			for i in 3 + int(6.0 * s):
+				var q: Vector3 = h.position + n * randf_range(-0.35, 0.9) + n.cross(Vector3.UP) * randfn(0.0, st.r * 0.45)
+				_lege(q, Vector3.UP, randf_range(0.06, 0.13 + 0.12 * s), farbe)
+	if mauer:
+		welt.klang.kurz("wand_krach", -9.0 + 6.0 * s - (6.0 if glas else 0.0) - fern, lerpf(1.1, 0.88, s) * randf_range(0.95, 1.05))
 	if ort.y < 12.0:
-		welt.menschen.schreck(Vector3(ort.x, welt.spieler.global_position.y, ort.z), 5.0 + 6.0 * s)
+		welt.menschen.schreck(Vector3(ort.x, Plan.boden(ort.x), ort.z), 5.0 + 6.0 * s)
+	return glas
+
+
+## Trifft es bei einer gemalten Fassade ein Fenster? (Masse wie in shader/welt.gdshader)
+func _im_fenster(f: Array, ort: Vector3) -> bool:
+	if f.is_empty():
+		return false
+	var m: int = f[5]
+	var lang: float = (f[1] as Vector3).distance_to(f[0])
+	var zahl := floorf((lang - 1.2) / ACHSE[m])
+	var x: float = ((ort - f[0]).dot((f[1] - f[0]) / lang) - (lang - zahl * ACHSE[m]) * 0.5) / ACHSE[m]
+	var y := (ort.y - 6.0) / 3.8
+	var rand: float = (1.0 - BREIT[m]) * 0.5
+	return x > 0.0 and x < zahl and y > 0.0 and absf(fposmod(x, 1.0) - 0.5) < 0.5 - rand and fposmod(y, 1.0) > UNTEN[m] and fposmod(y, 1.0) < OBEN[m]
+
+
+static func _in_scheibe(g: Array, p: Vector3, rand: float) -> bool:
+	var d: Vector3 = g[1] - g[0]
+	var u: float = (p - g[0]).dot(d.normalized())
+	return u > -rand and u < d.length() + rand and p.y > g[2] - rand and p.y < g[3] + rand
 
 
 ## Neue Stelle, oder eine alte in der Naehe wird groesser.
-func _stelle(ort: Vector3, n: Vector3, s: float, r: float, f: Array, farbe: Color) -> Dictionary:
+func _stelle(ort: Vector3, n: Vector3, s: float, r: float, f: Array, farbe: Color, mauer := true) -> Dictionary:
 	for alt in stellen:
 		if (alt.n as Vector3).dot(n) > 0.9 and ort.distance_to(alt.ort) < maxf(alt.r, r) * 0.45:
 			alt.s = minf(1.0, maxf(alt.s, s) + 0.15)
 			alt.r = minf(maxf(alt.r, r) * 1.12, 3.9 if n.y > 0.5 else 2.8)
 			alt.farbe = farbe
+			alt.mauer = alt.mauer or mauer
 			stellen.erase(alt)
 			stellen.append(alt)
 			_male(alt)
 			return alt
-	var st := {"ort": ort, "n": n, "s": s, "r": r, "seed": randf(), "flaeche": f, "neben": _neben if n.y < 0.5 and f.is_empty() else [], "farbe": farbe, "mi": null}
+	var st := {"ort": ort, "n": n, "s": s, "r": r, "seed": randf(), "flaeche": f, "scheiben": _scheiben if n.y < 0.5 else [], "mauer": mauer, "farbe": farbe, "mi": null}
 	_male(st)
 	stellen.append(st)
 	if stellen.size() > STELLEN:
@@ -156,29 +210,30 @@ func _stelle(ort: Vector3, n: Vector3, s: float, r: float, f: Array, farbe: Colo
 	return st
 
 
-## Hauswand mit gemalten Fenstern oder Scheibe an dieser Stelle, leer = einfache Mauer.
+## Hauswand mit gemalten Fenstern an dieser Stelle, leer = einfache Mauer. Sammelt auch _scheiben.
 func _flaeche(ort: Vector3, n: Vector3) -> Array:
 	var beste: Array = []
-	_neben = []
+	_scheiben = []
 	var nah := 0.75
 	for z in welt.stadt.flaechen:
 		var m := Plan.mitte(z)
 		if absf(m.x - ort.x) > Plan.RASTER * 0.6 or absf(m.z - ort.z) > Plan.RASTER * 0.6:
 			continue
 		for f: Array in welt.stadt.flaechen[z]:
-			if ort.y < f[2] - 0.6 or ort.y > f[3] + 0.6:
+			var glas: bool = f[5] == Netz.SCHEIBE
+			var rand := 2.8 if glas else 0.4
+			if ort.y < f[2] - rand or ort.y > f[3] + rand:
 				continue
 			var d: Vector3 = f[1] - f[0]
 			var lang := d.length()
 			d /= lang
 			var u: float = (ort - f[0]).dot(d)
-			var glas: bool = f[5] == Netz.SCHEIBE
-			var rand := 2.5 if glas else 0.4
 			if u < -rand or u > lang + rand or d.cross(Vector3.UP).dot(n) < 0.9:
 				continue
 			var weg := absf((ort - f[0]).dot(n))
-			if glas and weg < 0.75 and (u < 0.0 or u > lang or ort.y < f[2] or ort.y > f[3]):
-				_neben.append(f)         # daneben: der Pfeiler zwischen den Scheiben
+			if glas:
+				if weg < 0.75:
+					_scheiben.append(f)
 				continue
 			if weg < nah:
 				nah = weg
@@ -195,7 +250,7 @@ func _male(st: Dictionary, leer := false) -> void:
 		b = -b                       # am Boden: nach +z
 	var r: float = st.r * 1.1
 	var f: Array = st.flaeche
-	var muster := -1.0 if f.is_empty() else float(f[5])
+	var muster := -1.0 if f.is_empty() else float(f[5]) + (0.0 if st.mauer else 20.0)
 	var lang := 0.0
 	var tief := 0.0
 	if not f.is_empty():
@@ -210,7 +265,12 @@ func _male(st: Dictionary, leer := false) -> void:
 	var c1 := PackedFloat32Array()
 	var idx := PackedInt32Array()
 	var farbe: Color = (st.get("farbe", Color.GRAY) as Color).srgb_to_linear()
-	for j in TEILUNG:
+	# Pfeiler zwischen tief sitzenden Schaufenstern stehen etwas vor
+	var vor := 0.0
+	for g: Array in st.scheiben:
+		if (g[0] - st.ort).dot(n) < -0.2:
+			vor = 0.115
+	for j in (TEILUNG if st.mauer or muster > -0.5 else 0):
 		for i in TEILUNG:
 			var q := Vector2(i, j) / (TEILUNG - 1.0) * 2.0 - Vector2.ONE
 			q *= r
@@ -231,22 +291,42 @@ func _male(st: Dictionary, leer := false) -> void:
 						da = 0.0
 					else:
 						p = h.position
-					for g: Array in st.neben:
-						var d: Vector3 = g[1] - g[0]
-						var u: float = (p - g[0]).dot(d.normalized())
-						if u > 0.0 and u < d.length() and p.y > g[2] and p.y < g[3]:
+					for g: Array in st.scheiben:
+						if _in_scheibe(g, p, 0.0):
 							da = 0.0
-					if not st.neben.is_empty():
-						p += n * 0.115           # Pfeiler stehen etwas vor
+					p += n * vor
 			v.append(p + n * 0.012)
-			nor.append(n)
-			c.append(farbe)
 			uv.append(q)
 			uv2.append(Vector2(da, 0))
 			c0.append_array([st.r, st.seed, st.s, muster])
 			if i > 0 and j > 0:
 				var k := j * TEILUNG + i
 				idx.append_array([k, k - 1, k - TEILUNG, k - 1, k - TEILUNG - 1, k - TEILUNG])
+	# jede Scheibe in Reichweite: ein Viereck genau auf dem Glas
+	for g: Array in st.scheiben:
+		var d: Vector3 = g[1] - g[0]
+		var glang := d.length()
+		d /= glang
+		var u0: float = (st.ort - g[0]).dot(d)
+		var x0 := maxf(-u0, -r)
+		var x1 := minf(glang - u0, r)
+		var y0 := maxf(g[2] - st.ort.y, -r)
+		var y1 := minf(g[3] - st.ort.y, r)
+		if x1 - x0 < 0.05 or y1 - y0 < 0.05:
+			continue
+		var k := v.size()
+		var mitte: Vector3 = st.ort + n * ((g[0] - st.ort).dot(n) + 0.012)
+		for e: Vector2 in [Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]:
+			v.append(mitte + d * e.x + Vector3.UP * e.y)
+			uv.append(e)
+			uv2.append(Vector2(1, 0))
+			c0.append_array([st.r, st.seed, st.s, float(Netz.SCHEIBE)])
+			c1.append_array([0.0, 0.0])
+		idx.append_array([k, k + 2, k + 1, k, k + 3, k + 2])
+	nor.resize(v.size())
+	nor.fill(n)
+	c.resize(v.size())
+	c.fill(farbe)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
@@ -293,6 +373,15 @@ func _schutt(st: Dictionary, farbe: Color) -> void:
 func _lege(ort: Vector3, n: Vector3, gr: float, farbe: Color) -> void:
 	var dreh := Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU))
 	_setze(Transform3D(dreh.scaled_local(Vector3(gr, gr * randf_range(0.5, 0.8), gr * randf_range(0.6, 1.1))), ort + n * gr * 0.2), farbe)
+
+
+## Glasscherbe, flach am Boden.
+func _scherbe(ort: Vector3, gr: float) -> void:
+	var h: Dictionary = welt.menschen.strahl(ort + Vector3.UP * 0.6, ort - Vector3.UP * 0.6, 1)
+	if h.is_empty() or h.normal.y < 0.6:
+		return
+	var dreh := Basis(Vector3.UP, randf() * TAU) * Basis(Vector3.RIGHT, randf_range(-0.15, 0.15))
+	_setze(Transform3D(dreh.scaled_local(Vector3(gr, 0.012, gr * randf_range(0.4, 0.9))), h.position + Vector3.UP * 0.02), Color(0.66, 0.8, 0.84))
 
 
 func _setze(t: Transform3D, farbe: Color) -> void:

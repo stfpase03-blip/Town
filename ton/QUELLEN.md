@@ -3,7 +3,7 @@ Alles ist frei nutzbar (CC0 oder gemeinfrei).
 
 | Töne | Quelle |
 |---|---|
-| `sprung`, `landung`, `hieb`, `pranke`, `koerper`, `beule`, `crash`, `blech_*`, `plastik`, `holz_krach`, `boden_krach`, `wand_krach` | npm-Paket `game-sound-effects` 0.2.6 (Kenney, OpenGameArt, Freesound; CC0), gemischt mit `tools/ton/echt.py` |
+| `sprung`, `landung`, `hieb`, `pranke`, `koerper`, `beule`, `crash`, `blech_*`, `plastik`, `holz_krach`, `boden_krach`, `wand_krach`, `glas_sprung`, `glas_bruch` | npm-Paket `game-sound-effects` 0.2.6 (Kenney, OpenGameArt, Freesound; CC0), gemischt mit `tools/ton/echt.py` |
 | `wusch`, Luft in `sprung` | selbst gerechnet (`tools/ton/echt.py`) |
 | `stimme_m1` bis `m4` | Medieval Underground, dort von OpenGameArt: „Male grunt/yelling sounds“, „Grunts – male death and pain“ (CC0) |
 | `stimme_m5`, `m7`, `m8` (Schreie) | Freesound 556976, 416545, 325548 (CC0) |

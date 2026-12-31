@@ -60,12 +60,13 @@ Fertig und im Spiel.
 - [ ] Weiter mit dem Feinschliff (er wählt), keine neuen Viertel.
 - **Sein Auftrag vom 31.12. („Aufgabe nach Aufgabe, immer Bescheid sagen“), Reihenfolge:**
   - [x] A. („Perfekt“) Figur muskulös, ein bisschen wie Hulk, Hautfarbe wie jetzt, nicht ganz so riesig: `tools/figur/muskeln.gd` → `modelle/figuren/ich_netz.res` (`KRAFT=` macht mehr oder weniger), Größe und Schultern in `figuren/ich.gd`. Guter Stand: `97caa11`.
-  - [x] B. Boden nimmt sichtbar Schaden beim Sprung aus großer Höhe (ab etwa 6 m), die Hauswand beim Sprung oder Ziehen dagegen (`kern/schaden.gd`). Fenster in der Nähe bekommen schon Risse. Nebenbei: Landungen auf der Straße wurden nie erkannt (kein Landeton), jetzt schon. Wartet auf Test. Stand davor: `97caa11`.
-  - [ ] C. Glasscheiben: Risse, wenn etwas oder jemand mit voller Wucht dagegen fliegt (Risse gibt es schon: `schaden.wand()`, fehlt noch: Geworfenes, Menschen, Autos).
+  - [x] B. Boden nimmt sichtbar Schaden beim Sprung aus großer Höhe (ab etwa 6 m), die Hauswand beim Sprung oder Ziehen dagegen (`kern/schaden.gd`). Fenster in der Nähe bekommen schon Risse. Nebenbei: Landungen auf der Straße wurden nie erkannt (kein Landeton), jetzt schon. („Es ist perfekt“) Guter Stand: `2919f3b`.
+  - [x] C. Glasscheiben: Risse, Löcher und Scherben an allen Fenstern (Läden, Hochhäuser, Altstadt, Wohnhäuser), wenn Kisten, Bälle, Menschen, Autos, Faust oder Greifarm treffen (`schaden.wurf()`), je fester, desto größer. Eigene Töne `glas_sprung`, `glas_bruch`. Wartet auf Test. Stand davor: `2919f3b`.
   - [ ] D. Menschen haben begrenzt Leben und können sterben.
   - [ ] E. Knochenbrüche: gegen etwas geworfen humpeln sie oder halten sich den Arm.
   - [ ] F. Autos: Fahrer sitzt drin, Scheiben durchsichtig, innen Sitze und Lenkrad.
 - Gemerkt für später (31.12.): in Läden und Gebäude hineingehen, Unterschlupf, andere Outfits.
+- Offen, sehr selten (etwa 1 von 6 Härtetests in der Altstadt): beim Klettern um eine Ecke springt die Figur 3–4 m weit.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
 
 - [ ] Seine Wünsche dazu: in Läden hineingehen; Autos bekommen Schaden (Würfe, Draufspringen); Boden bricht auf bei Sprung aus großer Höhe; andere Outfits; Menschen und Verkehr müssen Sinn ergeben, nicht nur dastehen.
@@ -83,6 +84,7 @@ Fertig und im Spiel.
 - `8311c53`: Feinschliff 1–3 („ansonsten ist es top“), Stand vor den Altstadt-Höfen
 - `5108392`: Menschen (danach „weiter mit den Autos“, keine Kritik außer dem Schlag), Stand vor den Autos
 - `97caa11`: muskulöse Figur („Perfekt“), Stand vor dem Schaden an Boden und Wand
+- `2919f3b`: Schaden an Boden und Hauswand („Es ist perfekt“), Stand vor den Glasscheiben
 
 ## Teile aus meinen anderen Projekten
 Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:

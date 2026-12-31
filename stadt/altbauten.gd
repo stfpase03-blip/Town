@@ -137,6 +137,7 @@ static func _spitzfenster(n: RefCounted, x: float, y: float, z: float, b: float,
 		n.platte(Vector3(x - w, y - d, zz), Vector3(x + w, y - d, zz), Vector3(x + w, y + h, zz), Vector3(x - w, y + h, zz), q[2], Netz.GLATT, q[3])
 		n.platte(Vector3(x - w, y + h, zz), Vector3(x + w, y + h, zz), Vector3(x + w * 0.62, y + h + b * 0.55, zz), Vector3(x - w * 0.62, y + h + b * 0.55, zz), q[2], Netz.GLATT, q[3])
 		n.platte(Vector3(x - w * 0.62, y + h + b * 0.55, zz), Vector3(x + w * 0.62, y + h + b * 0.55, zz), Vector3(x, y + h + b * 0.95 + d, zz), Vector3(x, y + h + b * 0.95 + d, zz), q[2], Netz.GLATT, q[3])
+	n.merke_scheibe(x - b * 0.5, x + b * 0.5, y, y + h, z + 0.11)
 	var k: RefCounted = n.fuer_klein()
 	k.platte(Vector3(x - 0.05, y, z + 0.15), Vector3(x + 0.05, y, z + 0.15), Vector3(x + 0.05, y + h + b * 0.7, z + 0.15), Vector3(x - 0.05, y + h + b * 0.7, z + 0.15), SAND)
 	for i in int(h / 1.3):

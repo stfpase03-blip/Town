@@ -10,7 +10,7 @@ var _naechster := 0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	for i in 3:
+	for i in 4:
 		var p := CPUParticles3D.new()
 		p.emitting = false
 		p.one_shot = true

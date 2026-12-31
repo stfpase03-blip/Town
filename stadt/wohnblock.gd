@@ -95,6 +95,7 @@ static func _fenster(n: RefCounted, x: float, y: float, z: float, w: float, h: f
 	n.platte(Vector3(x - w * 0.5 - 0.1, y - 0.1, z + 0.03), Vector3(x + w * 0.5 + 0.1, y - 0.1, z + 0.03), Vector3(x + w * 0.5 + 0.1, y + h + 0.1, z + 0.03), Vector3(x - w * 0.5 - 0.1, y + h + 0.1, z + 0.03), WEISS)
 	var glas := Color(0.14, 0.22, 0.3).lerp(Color(0.55, 0.5, 0.4), 0.5 if rng.randf() < 0.25 else 0.0)
 	n.platte(Vector3(x - w * 0.5, y, z + 0.055), Vector3(x + w * 0.5, y, z + 0.055), Vector3(x + w * 0.5, y + h, z + 0.055), Vector3(x - w * 0.5, y + h, z + 0.055), glas, Netz.GLATT, Netz.METALL)
+	n.merke_scheibe(x - w * 0.5, x + w * 0.5, y, y + h, z + 0.055)
 	var k: RefCounted = n.fuer_klein()
 	_k(k, x - 0.025, x + 0.025, y, y + h, z + 0.05, z + 0.085, WEISS)
 	_k(k, x - w * 0.5, x + w * 0.5, y + h * 0.5 - 0.025, y + h * 0.5 + 0.025, z + 0.05, z + 0.09, WEISS)

@@ -148,6 +148,12 @@ for i in range(3):
     # Hauswand: kuerzer und trockener, Putz und Ziegel broeckeln
     kies = band(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, i + 1)), 500, 5000)
     schreibe("wand_krach_%d" % n, mix(0.75, (tempo(stein[1], 0.8), 1.0, 0.0), (dumpf, 0.8, 0.0), (tempo(stein[3], 1.15), 0.35, 0.09), (tempo(kies, 1.2), 0.4, 0.17), (tempo(kies, 1.4), 0.3, 0.28 + 0.02 * i), (tempo(stein[0], 1.4), 0.14, 0.4)), 0.85, 0.5)
+    # Fenster: ein Sprung (trockenes Knacken) und ein Bruch (Schlag, Scherben fallen nach) - nie hell klingelnd
+    schlag = band(lies("%sGlass_heavy_00%d.mp3" % (I, i)), 250, 3200, (700, 0.9, 2.0))
+    knick = band(lies("%s/opengameart/twig_snap-%d.mp3" % (G, 1 + i % 2)), 600, 4500)
+    scherben = [band(lies("%sGlass_medium_00%d.mp3" % (I, (i + j) % 5)), 350, 3400) for j in range(3)]
+    schreibe("glas_sprung_%d" % n, mix(0.42, (tempo(schlag, 1.15), 0.9, 0.0), (knick, 0.7, 0.004), (tempo(knick, 1.25), 0.4, 0.07 + 0.02 * i), (tempo(knick, 0.9), 0.25, 0.16)), 0.75, 0.5)
+    schreibe("glas_bruch_%d" % n, mix(1.0, (tempo(schlag, 0.78), 1.0, 0.0), (dumpf, 0.6, 0.0), (tempo(scherben[0], 0.85), 0.7, 0.03), (tempo(scherben[1], 0.8), 0.45, 0.14), (tempo(scherben[2], 0.95), 0.3, 0.27 + 0.03 * i), (tempo(scherben[0], 1.0), 0.18, 0.42), (tempo(scherben[1], 0.92), 0.1, 0.58)), 0.85, 0.5)
 # Faust: kurz, trocken, mit Klatscher
 klatsch = band(lies(G + "/opengameart/slap-1.mp3"), 500, 4000)
 for i in range(4):

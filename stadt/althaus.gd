@@ -63,6 +63,7 @@ static func fenster(n: RefCounted, x: float, y: float, z: float, b: float, h: fl
 	_p(n, x - b * 0.5 - 0.09, x + b * 0.5 + 0.09, y - 0.09, y + h + 0.09, z + 0.075, rahmen)
 	var glas := Color(0.13, 0.2, 0.26).lerp(Color(0.75, 0.6, 0.35), 0.5 if rng.randf() < 0.2 else 0.0)
 	_p(n, x - b * 0.5, x + b * 0.5, y, y + h, z + 0.11, glas, Netz.GLATT, Netz.METALL)
+	n.merke_scheibe(x - b * 0.5, x + b * 0.5, y, y + h, z + 0.11)
 	var k: RefCounted = n.fuer_klein()
 	_p(k, x - 0.03, x + 0.03, y, y + h, z + 0.145, rahmen)
 	_p(k, x - b * 0.5, x + b * 0.5, y + h * 0.62 - 0.03, y + h * 0.62 + 0.03, z + 0.145, rahmen)

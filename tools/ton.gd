@@ -147,5 +147,13 @@ func _krach(b: int) -> void:
 		_pruef("Boden bricht auf", _hat("boden_krach") and not _hat("wand_krach"), gehoert)
 		_still()
 		spiel.schaden.wand(Vector3(-50, 9, 40), Vector3.LEFT, 0.6)
+	if b == 110:
+		_still()
+		spiel.schaden.wurf(Vector3(-50, 1.7, 17), Vector3.LEFT, 0.15)
+	if b == 114:
+		_pruef("Scheibe springt", _hat("glas_sprung") and not _hat("glas_bruch"), gehoert)
+		_still()
+	if b == 122: spiel.schaden.wurf(Vector3(-50, 1.7, 17), Vector3.LEFT, 0.7)
+	if b == 126: _pruef("Scheibe bricht", _hat("glas_bruch") and not _hat("wand_krach"), gehoert)
 	if b == 95:
 		_pruef("Hauswand", _hat("wand_krach") and not _hat("boden_krach"), gehoert)

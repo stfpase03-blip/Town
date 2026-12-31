@@ -617,6 +617,7 @@ func _fliege(dt: float) -> void:
 			_blute(s)
 			if not h.collider.is_in_group("auto"):
 				welt.blut.aufprall(h.position, h.normal, s)
+				welt.schaden.wurf(h.position, h.normal, s)
 		if h.collider.is_in_group("auto"):
 			# auf Autos bleibt niemand liegen: seitlich herunter
 			if tempo > 9.0:
