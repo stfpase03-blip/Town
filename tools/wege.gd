@@ -70,7 +70,7 @@ static func _mitte(i: int) -> float:
 func _v_strasse(x: float, z: float) -> Variant:
 	var i := roundi(x / Plan.RASTER + 0.5)
 	if absf(z) > Plan.HUEGEL_Z - 1.0:
-		return i if Plan.viertel(Vector2i(i, clampi(roundi(z / Plan.RASTER), -4, 4))) != "" else null
+		return i if not Plan.viertel(Vector2i(i, clampi(roundi(z / Plan.RASTER), -4, 4))) in ["", "koloss"] else null
 	# links von Spalte i: nicht in der Altstadt selbst
 	return i if Plan.gibt(Vector2i(i, 0)) and Plan.viertel(Vector2i(i, 0)) != "altstadt" else null
 

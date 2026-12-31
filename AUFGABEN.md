@@ -73,10 +73,17 @@ Fertig und im Spiel.
   - [x] 3. Reichenviertel am Hügel im Norden: 10 Grundstücke mit Villen, Schloss, Tennisclub, Poolparty, Golfgarten, Hubschrauber; Palmen, Sportwagen, reiche Leute, eigene Töne; großer Schriftzug „TOWN“ oben. Dabei die Ferne sparsamer gemacht (halb so viele Dreiecke beim Blick vom Hügel). Wartet auf Test. Stand davor: `092b400`. Der untere Garten der Zelle (2, -4) hat für die Leute keine Verbindung zum Haus oben (nur Treppe).
   - [x] Kritik (Bilder 31.12.): Äste flogen neben dem Baum; am Rohbau fehlten Stützen an den Treppen-Ecken, Stützen waren je Etage durchgeschnitten, Stufen schwebten. Behoben (`siedlung.gd` `_ast`, `_lauf`, `_rohbau`).
   - [x] 4. Beide Hügel bis zum Meer (Beispielbilder gefielen ihm, nur ohne Wiesen am Fluss): 4 neue Grundstücke (2 Villen, Hotel, 2 Plattenbau-Höfe), Schlucht mit 2 hohen Brücken, Strand mit Seebrücke und Riesenrad, Schrottstrand mit Wrack. Wartet auf Test. Stand davor: `21248e3`.
-  - [ ] 5. (sein „zweiter Schritt“) Armenviertel: riesiger Blockbau wie Chorweiler oder französische Vorstädte, eine eigene Stadt in einem Block, auf der Höhe neben der Altstadt (Südwesten); dazwischen eine Grenze, z. B. eine Mauer.
-  - [ ] 6. (sein „letzter Schritt“) Reichenviertel länger, auch noch neben der Altstadt (Nordwesten).
-  - [ ] 7. Leben der Menschen (= D).
-  - [ ] Danach der Rest (E, F, Läden ...), Reihenfolge sagt er dann.
+    Danach weiter, keine Kritik.
+- **Sein neuer Plan: Die Welt wird eine INSEL. Diese 8 Aufgaben gelten jetzt (ersetzen alles Ältere), immer eine, dann melden:**
+  - [x] 1. Armenviertel erweitert: der „Koloss“ neben der Altstadt (Südwesten, `stadt/koloss.gd`): riesiger Blockbau wie Chorweiler / Tours Nuages, eine Stadt in einem Block. Grenzmauer mit Tor, Loch, Stacheldraht und Wachtürmen; neues Südtor in der Altstadt; Freitreppe, Garagen, Halbkreis aus 11 Häusern, 4 Wolkentürme, Hochweg, Bolzplatz, Läden, Boxclub, Heizwerk; eigene Töne. Wartet auf Test. Stand davor: `82fc257`.
+  - [ ] 2. Reichenviertel erweitern: länger, auch noch neben der Altstadt (Nordwesten, gegenüber vom Koloss).
+  - [ ] 3. Hinter der Altstadt (Westen), über die ganze Breite samt beiden Vierteln: auf der Hälfte beim Armenviertel großes Gefängnis + Polizei + Feuerwehr, auf der Hälfte beim Reichenviertel ein Flughafen, gut gesichert zur Gefängnis-Seite.
+  - [ ] 4. Alles Land drumherum weg: die Welt wird eine Insel.
+  - [ ] 5. Menschen bekommen Leben (können sterben), Autos explodieren bei zu viel Schaden.
+  - [ ] 6. Gebäude begehbar, Viertel für Viertel, zuerst das Armenviertel.
+  - [ ] 7. Neue Outfits.
+  - [ ] 8. Seinen Bunker ausbauen, Feinarbeit, alles perfekt machen. Wie, besprechen wir, wenn es so weit ist.
+  - Noch aus älteren Listen offen: Knochenbrüche (E), Fahrer und Innenraum in Autos (F), Missionen, Knopf „Probe“ ausbauen.
 - Gemerkt für später (31.12.): in Läden und Gebäude hineingehen, Unterschlupf, andere Outfits.
 - Offen, sehr selten (etwa 1 von 6 Härtetests in der Altstadt): beim Klettern um eine Ecke springt die Figur 3–4 m weit.
 - [ ] 10 Missionen. Ob er gut oder böse ist, entscheidet er dann.
@@ -110,3 +117,4 @@ Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts �
 - `ae73f7c`: Armenviertel (keine Kritik), Stand vor dem Bunker
 - `092b400`: Bunker, Aufzug und Greifen („Perfekt“), Stand vor dem Reichenviertel
 - `21248e3`: Reichenviertel (keine Kritik), Stand vor den Hügeln bis zum Meer
+- `82fc257`: Hügel bis zum Meer (keine Kritik), Stand vor dem Koloss

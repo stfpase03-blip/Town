@@ -10,6 +10,7 @@ extends Node
 ## bunker = Lueftung unten (laeuft im Kreis).
 ## Reichenviertel (kern/pools.gd): brunnen = Springbrunnen, musik = Poolparty (beide im Kreis), vogel = in den Gaerten; motor_sport = Sportwagen.
 ## Am Meer (auch kern/pools.gd): brandung = Wellen am Strand, riesenrad = Drehorgel (beide im Kreis), moewe = ab und zu.
+## Koloss (auch kern/pools.gd, alle im Kreis): beat = Musik aus Fenstern, heizwerk = Brummen, bruzzeln = Dönerbude, tropfen = Durchgaenge.
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const SCHRITT := 1.45            # Meter je Schritt

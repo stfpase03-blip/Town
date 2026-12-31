@@ -78,7 +78,9 @@ func _ready() -> void:
 	for z in range(320, 581, 13):
 		ufer.append(Vector3(640, Plan.WASSER_Y, z))
 		ufer.append(Vector3(640, Plan.WASSER_Y, -z))
-	for t in [["brunnen_1", orte, -13.0, 26.0], ["musik_1", _musik, -11.0, 70.0], ["brandung_1", ufer, -13.0, 85.0], ["riesenrad_1", PackedVector3Array([Vector3(Strand.RAD.x, 2.0, Strand.RAD.z)]), -15.0, 65.0]]:
+	for t in [["brunnen_1", orte, -13.0, 26.0], ["musik_1", _musik, -11.0, 70.0], ["brandung_1", ufer, -13.0, 85.0], ["riesenrad_1", PackedVector3Array([Vector3(Strand.RAD.x, 2.0, Strand.RAD.z)]), -15.0, 65.0],
+			["beat_1", _koloss([[104, 2, 54], [-52, 14, -30], [-3, 8, 70]]), -13.0, 48.0], ["heizwerk_1", _koloss([[-108, 3, 46]]), -15.0, 34.0],
+			["bruzzeln_1", _koloss([[20, 1, 61]]), -14.0, 15.0], ["tropfen_1", _koloss([[-60, 1, 88], [0, 1, 102], [62, 1, 86], [-40, -12, -84], [70, -12, -84]]), -14.0, 17.0]]:
 		var s: AudioStreamOggVorbis = load("res://ton/%s.ogg" % t[0])
 		s.loop = true
 		var a := AudioStreamPlayer.new()
@@ -86,6 +88,14 @@ func _ready() -> void:
 		a.volume_db = -60.0
 		add_child(a)
 		_toene.append([a, t[1], t[2], t[3]])
+
+
+## Orte im Blockbau (stadt/koloss.gd), Hoehe ueber der Platte
+func _koloss(liste: Array) -> PackedVector3Array:
+	var aus := PackedVector3Array()
+	for o: Array in liste:
+		aus.append(Vector3(Plan.KOLOSS.x + o[0], Plan.PLATTE + o[1], Plan.KOLOSS.y + o[2]))
+	return aus
 
 
 func _physics_process(delta: float) -> void:

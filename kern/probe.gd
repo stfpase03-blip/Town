@@ -223,7 +223,7 @@ func _setze_mensch(e: Dictionary, nah: float) -> void:
 	var beste := INF
 	for versuch in 60:
 		var z := Vector2i(roundi(p.x / Plan.RASTER) + _rng.randi_range(-1, 1), roundi(p.z / Plan.RASTER) + _rng.randi_range(-1, 1))
-		if not Plan.gibt(z) or Plan.viertel(z) in ["fluss", "altstadt", "kai"]:
+		if not Plan.gibt(z) or Plan.viertel(z) in ["fluss", "altstadt", "kai", "koloss"]:
 			continue
 		var a := Plan.BLOCK * 0.5 + _rng.randf_range(0.9, 2.6)
 		var s := _rng.randf() * a * 8.0

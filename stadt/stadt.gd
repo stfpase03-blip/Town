@@ -15,7 +15,7 @@ const Wurfding := preload("res://stadt/wurfding.gd")
 
 const NAH := 460.0      # bis hier wird geladen (Abstand zur Zellenmitte)
 const SOFORT := 210.0   # beim Start gleich, der Rest kommt im Nebenfaden nach
-const GANZ := 82         # bis zu so vielen Zellen bleibt die ganze Stadt im Speicher
+const GANZ := 86         # bis zu so vielen Zellen bleibt die ganze Stadt im Speicher
 const WEG := 520.0      # ab hier wieder entfernt
 const KLEIN_WEIT := 115.0   # greifbare Dinge bis zu diesem Abstand (Mitte der Zelle)
 const MITTEL_WEIT := 75.0   # Gartenmoebel und Aehnliches

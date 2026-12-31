@@ -289,6 +289,52 @@ def orgel():
 
 
 schreibe("riesenrad_1", orgel(), 0.55, 0.0005)
+
+
+def beat():
+    """Koloss: langsamer, dumpfer Hinterhof-Beat aus einem Fenster (eigener, kein fremdes Lied), 84 Schlaege je Minute, vier Takte"""
+    s = 60 / 84
+    n = int(R * s * 16)
+    x = np.zeros(n)
+    z = np.random.default_rng(9)
+
+    def dazu(t0, ton, st):
+        np.add.at(x, (int(R * t0) + np.arange(len(ton))) % n, ton * st)
+    t = np.arange(int(R * 0.3)) / R
+    kick = np.tanh(5 * np.sin(2 * np.pi * (88 * t + 7 * (1 - np.exp(-t * 24)))) * np.exp(-t * 9))
+    t2 = np.arange(int(R * 0.2)) / R
+    snare = z.standard_normal(len(t2)) * np.exp(-t2 * 22) + 0.8 * np.sin(2 * np.pi * 330 * t2) * np.exp(-t2 * 30)
+    for takt in range(4):
+        a = takt * 4 * s
+        for b in ([0, 1.75, 2.5] if takt % 2 else [0, 0.75, 2.5]):
+            dazu(a + b * s, kick, 1.0)
+        for b in (1, 3):
+            dazu(a + b * s, snare, 0.3)
+        for b in range(8):
+            t3 = np.arange(int(R * 0.04)) / R
+            dazu(a + (b * 0.5 + (0.07 if b % 2 else 0)) * s, z.standard_normal(len(t3)) * np.exp(-t3 * 110), 0.07)
+        for b, k in [(0, 0), (1.5, 3), (2, 7), (3.25, 5 if takt % 2 else 10)]:
+            t4 = np.arange(int(R * 0.9)) / R
+            hz = 220 * 2 ** (([0, 0, -4, -2][takt] + k) / 12)
+            ton = sum(np.sin(2 * np.pi * hz * m * t4) / m ** 1.4 for m in (1, 2, 3)) * np.exp(-t4 * 3.2) * np.minimum(1, t4 / 0.01)
+            dazu(a + b * s, ton, 0.22)
+    return band(np.tanh(norm(x) * 2.2), 0, 1100, (320, 0.8, 1.8))
+
+
+schreibe("beat_1", beat(), 0.6, 0.0005)
+g1 = band(np.concatenate([lies("%s/freesound/generator-%d.mp3" % (G, i)) for i in (1, 2)]), 230, 1500)
+g1 = np.tile(g1, 3)
+schreibe("heizwerk_1", rund(g1, min(6.0, len(g1) / R - 1.0), 0.6), 0.45, 0.0005)
+fett = np.tile(np.tanh(6 * norm(band(np.concatenate([norm(lies("%s/freesound/frying_sizzle-%d.mp3" % (G, i))) for i in (1, 2, 3)]), 700, 4200))), 2)
+schreibe("bruzzeln_1", rund(fett, min(6.0, len(fett) / R - 1.0), 0.6), 0.35, 0.0005)
+tr = np.zeros(int(R * 7.0))
+for i, ab in enumerate([0.2, 1.3, 1.9, 3.4, 4.2, 5.6, 6.1]):
+    d = lies("%s/freesound/drip-%d.mp3" % (G, i % 4 + 1))[:int(R * 0.8)]
+    for echo, st in [(0.0, 1.0), (0.11, 0.35), (0.23, 0.18)]:
+        o = int(R * (ab + echo))
+        m = min(len(d), len(tr) - o)
+        tr[o:o + m] += norm(d)[:m] * st
+schreibe("tropfen_1", band(tr, 300, 2600), 0.4, 0.0005)
 v8 = lies(os.path.join(ZIEL, "motor.wav"))
 v8 = np.tile(v8, 4)
 schreibe("motor_sport_1", rund(band(np.tanh(norm(tempo(v8, 1.12)) * 5), 220, 2600, (700, 1.0, 2.2)), min(3.0, len(v8) / 1.12 / R - 0.6), 0.4), 0.7, 0.0005)

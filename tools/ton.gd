@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200]]
 
 
 func _process(d: float) -> bool:
@@ -208,3 +208,13 @@ func _meer(b: int) -> void:
 		spiel.stadt.sofort(Vector3(715, 1.2, -372))
 	if b == 95:
 		_pruef("Riesenrad", P._toene[3][0].playing, "")
+
+
+func _koloss(b: int) -> void:
+	var P: Node = spiel.pools
+	var orte := [["Beat", 4, Vector3(-350, 16, 500)], ["Heizwerk", 5, Vector3(-554, 16, 502)], ["Bruzzeln", 6, Vector3(-426, 16, 502)], ["Tropfen", 7, Vector3(-446, 16, 548)]]
+	if b % 50 == 0 and b < 200:
+		_hin(orte[b / 50][2], PI)
+		spiel.stadt.sofort(orte[b / 50][2])
+	if b % 50 == 45:
+		_pruef(orte[b / 50][0], P._toene[orte[b / 50][1]][0].playing, "")

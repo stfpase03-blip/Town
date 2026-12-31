@@ -24,6 +24,7 @@ const MARKT := [Vector2i(3, 8), Vector2i(3, 9)]
 const KIRCHE := [Vector2i(2, 8), Vector2i(2, 9)]
 const RATHAUS := Vector2i(3, 7)
 const PLAETZE := [Vector2i(1, 4), Vector2i(4, 2), Vector2i(1, 12), Vector2i(4, 12)]
+const SUEDTOR := Plan.KOLOSS.x + 12.0      # Tor zum Blockbau (stadt/koloss.gd), x in der Welt
 const TORE := [3, 9, 12]            # Gassenlinien mit Stadttor an der Oststrasse
 
 
@@ -283,6 +284,13 @@ static func _mauern(n: RefCounted, zelle: Vector2i, a: Vector2, b: Vector2, rng:
 			setze(n, Transform3D(Basis(), Vector3(a.x, 0, a.y)))
 		else:
 			setze(n, Transform3D(Basis(Vector3.UP, PI), Vector3(a.x + lang, 0, b.y)))
+			if SUEDTOR > a.x and SUEDTOR < b.x:
+				# Luecke mit Tor
+				Bauten.mauer(n, a.x + lang - SUEDTOR - 5.0)
+				setze(n, Transform3D(Basis(), Vector3(SUEDTOR, 0, b.y - 0.1)))
+				Bauten.tor(n)
+				lang = SUEDTOR - 5.0 - a.x
+				setze(n, Transform3D(Basis(Vector3.UP, PI), Vector3(a.x + lang, 0, b.y)))
 		Bauten.mauer(n, lang)
 		setze(n, Transform3D())
 		if am_ost:

@@ -1,5 +1,5 @@
 extends SceneTree
-## Haertetest: drueckt SAAT=zahl zufaellig alles (WOHNEN=1, FLUSS=1, ALTSTADT=1, HAFEN=1, KAI=1, SIEDLUNG=1, VILLEN=1, MEER=1: dort) und meldet, wenn die Figur in einem Haus steckt,
+## Haertetest: drueckt SAAT=zahl zufaellig alles (WOHNEN=1, FLUSS=1, ALTSTADT=1, HAFEN=1, KAI=1, SIEDLUNG=1, VILLEN=1, MEER=1, KOLOSS=1: dort) und meldet, wenn die Figur in einem Haus steckt,
 ## aus der Stadt faellt oder nicht mehr wegkommt. godot --headless --fixed-fps 60 -s tools/toben.gd
 
 var spiel: Node
@@ -69,6 +69,10 @@ func _process(_d: float) -> bool:
 			Vector3(593, 0.8, 380), Vector3(625, -1, 500), Vector3(400, 16.5, 434), Vector3(334, -3, 420), Vector3(496, 8, 340), Vector3(496, 23, 480)][rng.seed % 12]
 		if s.position.x == 496.0:
 			s.position.y = P.hoehe(s.position.x, s.position.z) + 0.6
+		spiel.stadt.sofort(s.position)
+	if bild == 10 and OS.get_environment("KOLOSS") != "":
+		s.position = [Vector3(-434, 0.4, 340), Vector3(-446, 15.5, 436), Vector3(-536, 15.5, 420), Vector3(-350, 15.5, 434), Vector3(-446, 21.5, 512), Vector3(-540, 15.5, 552),
+			Vector3(-345, 15.5, 555), Vector3(-500, 21.5, 405), Vector3(-560, 0.4, 328), Vector3(-446, 15.5, 555)][rng.seed % 10]
 		spiel.stadt.sofort(s.position)
 	if bild == 10:
 		st.gedrueckt["arme"] = true

@@ -14,6 +14,7 @@ const Hafen := preload("res://stadt/hafen.gd")
 const Kai := preload("res://stadt/kai.gd")
 const Siedlung := preload("res://stadt/siedlung.gd")
 const Villen := preload("res://stadt/villen.gd")
+const Koloss := preload("res://stadt/koloss.gd")
 const Schlucht := preload("res://stadt/schlucht.gd")
 const Strand := preload("res://stadt/strand.gd")
 const Schrottstrand := preload("res://stadt/schrottstrand.gd")
@@ -52,6 +53,11 @@ static func baue(z: Vector2i, n: RefCounted) -> void:
 			"schlucht": Schlucht.baue(n, z, m, rng)
 			"strand": Strand.baue(n, z, m, rng)
 			"schrott": Schrottstrand.baue(n, z, m, rng)
+		return
+
+	# der Blockbau hat keine Strassen
+	if Plan.viertel(z) == "koloss":
+		Koloss.baue(n, z, rng)
 		return
 
 	# Kai: nur die Strasse im Westen, der Rest ist Ufer und Meer
@@ -137,7 +143,8 @@ static func _huegel(n: RefCounted, z: Vector2i, m: Vector3, links: float, oben: 
 	var steil := (y1 - y0) / Plan.BLOCK
 	n.basis = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, steil, 1)), Vector3(0, y0 - steil * (m.z - h), 0))
 	var zahl: int = n.kisten.size()
-	_strasse(n, links, m.z - h, true, not Plan.gibt(z + Vector2i(-1, 0)), false)
+	var links_offen: bool = Plan.viertel(z + Vector2i(-1, 0)) in ["", "koloss"]
+	_strasse(n, links, m.z - h, true, links_offen, false)
 	if rechts_offen:
 		_strasse(n, m.x + h, m.z - h, true, false, true)
 	_gehweg(n, m.x - a, m.z - h, m.x - h, m.z + h, [true, false, false, false])
@@ -145,7 +152,7 @@ static func _huegel(n: RefCounted, z: Vector2i, m: Vector3, links: float, oben: 
 	n.kisten.resize(zahl)
 	n.basis = Transform3D()
 	var streifen := [[links, m.x - h, 0.0], [m.x - a, m.x - h, Plan.KANTE], [m.x + h, m.x + a, Plan.KANTE]]
-	if not Plan.gibt(z + Vector2i(-1, 0)):
+	if links_offen:
 		streifen.append([links, links + g, Plan.KANTE])
 	if rechts_offen:
 		streifen += [[m.x + h, m.x + h + s, 0.0], [m.x + h + s - g, m.x + h + s, Plan.KANTE]]

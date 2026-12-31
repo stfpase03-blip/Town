@@ -19,7 +19,7 @@ static func baue(n: RefCounted) -> void:
 	var hz := Plan.HUEGEL_Z
 	var ende := hz + Plan.HUEGEL_REIHEN * Plan.RASTER
 	# Wiese im Westen (im Osten kommen der Huegel, die Schlucht und das Meer)
-	for q: Rect2 in [Rect2(a.x - w, a.y - w, -hx - a.x + w, w), Rect2(a.x - w, b.y, -hx - a.x + w, w), Rect2(a.x - w, a.y, w, r.size.y)]:
+	for q: Rect2 in [Rect2(a.x - w, a.y - w, Plan.west(-1.0) - a.x + w, w), Rect2(a.x - w, b.y, Plan.west(1.0) - a.x + w, w), Rect2(a.x - w, a.y, w, r.size.y)]:
 		n.platte(Vector3(q.position.x, 0, q.end.y), Vector3(q.end.x, 0, q.end.y), Vector3(q.end.x, 0, q.position.y), Vector3(q.position.x, 0, q.position.y), boden, Netz.GRAS)
 	Fluss.draussen(n, ende, ende + 440.0)
 	Fluss.draussen(n, -ende - 440.0, -ende)
@@ -29,11 +29,13 @@ static func baue(n: RefCounted) -> void:
 	n.kiste(Vector3(a.x, 0.5, 0), Vector3(0.6, 1.0, r.size.y), beton, Netz.BETON, Netz.MATT, 0.0)
 	n.fest_kiste(Vector3(a.x, 295, 0), Vector3(0.6, 610, r.size.y))
 	n.fest_kiste(Vector3(b.x, 295, 0), Vector3(0.6, 610, r.size.y))
-	for s in [-1.0, 1.0]:
-		n.kiste(Vector3((a.x - hx) * 0.5, 0.5, s * hz), Vector3(-hx - a.x, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
-		n.fest_kiste(Vector3((a.x - hx) * 0.5, 295, s * hz), Vector3(-hx - a.x, 610, 0.6))
-		n.fest_kiste(Vector3(-hx, 295, s * (hz + ende) * 0.5), Vector3(0.6, 610, ende - hz))
-		n.fest_kiste(Vector3((ox - hx) * 0.5, 295, s * ende), Vector3(ox + hx, 610, 0.6))
+	for s: float in [-1.0, 1.0]:
+		var wx := Plan.west(s)
+		if wx > a.x + 1.0:
+			n.kiste(Vector3((a.x + wx) * 0.5, 0.5, s * hz), Vector3(wx - a.x, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
+			n.fest_kiste(Vector3((a.x + wx) * 0.5, 295, s * hz), Vector3(wx - a.x, 610, 0.6))
+		n.fest_kiste(Vector3(wx, 295, s * (hz + ende) * 0.5), Vector3(0.6, 610, ende - hz))
+		n.fest_kiste(Vector3((ox + wx) * 0.5, 295, s * ende), Vector3(ox - wx, 610, 0.6))
 		n.fest_kiste(Vector3(ox, 295, s * (hz + ende) * 0.5), Vector3(0.6, 610, ende - hz))
 		n.fest_kiste(Vector3((b.x + ox) * 0.5, 295, s * hz), Vector3(ox - b.x, 610, 0.6))
 		var bx := Plan.fluss_x() + Plan.KAI_W + 3.0
@@ -66,7 +68,7 @@ static func baue(n: RefCounted) -> void:
 		var d := 0.0
 		while d < umfang:
 			var p := _am_rand(aussen, d)
-			if absf(p.y - mi.y) > r.size.y * 0.5 and p.x > -Plan.HUEGEL_X - 90.0 or Plan.im_nassen(p.x, 9.0) or p.x > Plan.meer_x() - 18.0:
+			if absf(p.y - mi.y) > r.size.y * 0.5 and p.x > Plan.west(p.y) - 90.0 or Plan.im_nassen(p.x, 9.0) or p.x > Plan.meer_x() - 18.0:
 				d += 12.0
 				continue
 			if g.randf() < 0.55:
@@ -88,7 +90,7 @@ static func baue(n: RefCounted) -> void:
 		var breit := rng.randf_range(22.0, 45.0)
 		var hoch := rng.randf_range(20.0, 110.0)
 		var p := Vector3(mitte.x + cos(w2) * d, hoch * 0.5, mitte.y + sin(w2) * d)
-		if Plan.im_nassen(p.x, breit * 0.5 + 13.0) or absf(p.z) > Plan.HUEGEL_Z and p.x > -Plan.HUEGEL_X - 160.0:
+		if Plan.im_nassen(p.x, breit * 0.5 + 13.0) or absf(p.z) > Plan.HUEGEL_Z and p.x > Plan.west(p.z) - 160.0:
 			continue
 		var x0 := p.x - breit * 0.5
 		var z0 := p.z - breit * 0.5
@@ -104,9 +106,12 @@ static func baue(n: RefCounted) -> void:
 static func _huegel(n: RefCounted, seite: float) -> void:
 	var hx := Plan.HUEGEL_X
 	var ende := Plan.HUEGEL_Z + Plan.HUEGEL_REIHEN * Plan.RASTER
+	var wx := Plan.west(seite)
 	var xs: Array[float] = []
 	for i in 9:
-		xs.append(-hx - 130.0 + i * 16.25)
+		xs.append(wx - 130.0 + i * 16.25)
+	while xs[-1] < -hx - 1.0:
+		xs.append(minf(xs[-1] + 49.6, -hx))
 	for i in range(1, 15):
 		xs.append(-hx + i * 46.0)
 	xs.erase(xs[-2])
@@ -128,7 +133,7 @@ static func _huegel(n: RefCounted, seite: float) -> void:
 	g.seed = 12 if seite > 0.0 else 13
 	for i in xs.size() - 1:
 		for j in zs.size() - 1:
-			if xs[i] >= -hx - 0.1 and zs[j + 1] <= ende + 0.1 or xs[i] == 330.0:
+			if xs[i] >= wx - 0.1 and zs[j + 1] <= ende + 0.1 or xs[i] == 330.0:
 				continue
 			var abfall := absf(Plan.hang_roh(xs[i], zs[j + 1] * seite) - Plan.hang_roh(xs[i + 1], zs[j + 1] * seite)) / (xs[i + 1] - xs[i])
 			var steil := abfall > 0.5 and xs[i] > 0.0
@@ -145,15 +150,15 @@ static func _huegel(n: RefCounted, seite: float) -> void:
 				var x: float = xs[q[0]]
 				var y: float = zs[q[1]] * seite
 				var nor := Vector3(Plan.hang_roh(x - 2.0, y) - Plan.hang_roh(x + 2.0, y), 4.0, Plan.hang_roh(x, y - 2.0) - Plan.hang_roh(x, y + 2.0)).normalized()
-				if absf(y) <= ende + 0.1 and not steil and x > -hx - 0.1:
+				if absf(y) <= ende + 0.1 and not steil and x > wx - 0.1:
 					nor = Vector3.UP
 				e.append(n._p(Vector3(x, Plan.hang_roh(x, y) + 0.02, y), nor, farbe, schicht, Netz.MATT))
 			n.viereck(e[0], e[1], e[2], e[3])
 	# Wald auf dem Ruecken und am Westhang: runde Kronen, von weitem zu sehen
 	for i in 270:
-		var p := Vector3(g.randf_range(-hx - 60.0, hx - 8.0) if i < 210 else g.randf_range(430.0, 560.0), 0, ende + 26.0 + g.randf() * g.randf() * 200.0)
+		var p := Vector3(g.randf_range(wx - 60.0, hx - 8.0) if i < 210 else g.randf_range(430.0, 560.0), 0, ende + 26.0 + g.randf() * g.randf() * 200.0)
 		if i % 4 == 0:
-			p = Vector3(-hx - g.randf_range(12.0, 70.0), 0, g.randf_range(Plan.HUEGEL_Z + 40.0, ende + 60.0))
+			p = Vector3(wx - g.randf_range(12.0, 70.0), 0, g.randf_range(Plan.HUEGEL_Z + 40.0, ende + 60.0))
 		p.z *= seite
 		if seite < 0.0 and absf(p.x) < 62.0 and p.z > -ende - 105.0:
 			continue             # hier steht der Schriftzug
@@ -166,10 +171,10 @@ static func _huegel(n: RefCounted, seite: float) -> void:
 	# Sperren und unsichtbare Waende
 	var beton := Color(0.62, 0.61, 0.57)
 	var yo := Plan.hang(0.0, seite * (ende - 1.0))
-	n.kiste(Vector3(0, yo + 0.5, seite * ende), Vector3(hx * 2.0, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
+	n.kiste(Vector3((hx + wx) * 0.5, yo + 0.5, seite * ende), Vector3(hx - wx, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
 	n.kiste(Vector3((Plan.SCHLUCHT_O + Plan.KLIPPE) * 0.5, yo + 0.5, seite * ende), Vector3(Plan.KLIPPE - Plan.SCHLUCHT_O, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
 	n.kiste(Vector3((Plan.KLIPPE_FUSS + Plan.SAND) * 0.5, 0.5, seite * ende), Vector3(Plan.SAND - Plan.KLIPPE_FUSS, 1.0, 0.6), beton, Netz.BETON, Netz.MATT, 0.0)
-	for s in [-1.0]:
+	for s in ([-1.0] if seite < 0.0 else []):      # im Sueden steht dort der Koloss
 		for k in Plan.HUEGEL_REIHEN * 2:
 			# je Reihe: steigendes Stueck, ebenes Stueck
 			var za := Plan.HUEGEL_Z + (k / 2) * Plan.RASTER + (Plan.BLOCK if k % 2 else 0.0)
