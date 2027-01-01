@@ -61,13 +61,13 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
   - [x] 2. Kämpfe besser und brutaler: Kontern (Zeichen über dem Kopf auf seinen Wunsch wieder weg, nur der Knopf zeigt es), Tritt, Zutreten, Rammen, Blocken, Blut an ihm, Zeitlupe beim Letzten („Perfekt für den Anfang“, guter Stand `b567b85`). Stand davor: `fafb0df`.
   - [ ] 3. Drei Gangs mit Gebieten und Bossen (erst Konzept besprechen, noch NICHT bauen)
 - **Neu von ihm: 3 Gangs könnten reichen statt 15, dafür vielleicht 2 Bosse je Gang. Das Spiel soll ein krank, gestört brutales Kampfspiel werden.**
-- Boss-Konzept (Vorschlag, wartet auf sein Ja; Technik echt wie Prothese und Werkzeug, niemand unbesiegbar, keine Kopfbedeckungen):
-  - Orange (Hafen, Schrottstrand): „Der Kran“ (Hydraulik-Greifer statt Arm; Schwachstelle Schlauch am Ellbogen), „Die Harpune“ (Harpune mit Seilwinde, zieht mich heran; Seil packen und sie heranreißen).
-  - Weiß (Reichenviertel, Kaskade): „Der Chirurg“ (Skalpelle, trennt Sehnen, spritzt seine Leute wieder hoch; Hände brechen), „Die Klinge“ (geschliffene Lauf-Prothesen, schnelle Tritte; kontern, Klinge bricht).
-  - Grün (Altstadt, Innenstadt): „Der Metzger“ (Fleischerhaken an Kette, Beil, spürt keinen Schmerz, kämpft ohne Arm weiter), „Der Schweißer“ (Schneidbrenner, Gasflasche auf dem Rücken, die explodieren kann).
-  - Meine Gang Rot: Armenviertel und Koloss, Bunker = Zuhause.
-  - Bosse kommen wieder: was ich abreiße, ersetzen sie durch Metall; Narben bleiben, sie kennen meinen letzten Trick.
-  - Brutalität: eigenes Ende je Boss, abgerissene Teile als Waffe, Gegner bekommen Angst und kriechen weg, Gebiete mit eigenen Spuren (Ketten, Blut, Zeichen an der Wand).
+- **Seine Kritik am ersten Boss-Konzept (Hafenkran, Harpune, Chirurg, Metzger …): zu kompliziert. Er will Metall am Körper, nah an seinen Greifarmen (Spinnenbeine wie Darth Maul, Metallarm), und KEINE Bosskämpfe: man trifft sie einfach an und kämpft normal mit ihnen wie mit den Gruppen.**
+- Anführer, zweites Konzept (wartet auf sein Ja), Metall im Stil seiner Greifarme, jeder nur EINE Sache, kein Boss-Balken, keine Arena, stehen in ihrer Gruppe:
+  - Orange (Hafen, Schrottstrand): Spinnenbeine (sechs Metallbeine statt Beine), Metallarm (ein großer Arm).
+  - Weiß (Reichenviertel, Kaskade): Klingenarme (lange Klingen statt Unterarme), Sprungbeine (Metallbeine, springt einen an).
+  - Grün (Altstadt, Innenstadt): Kettenhand (Metallhand schießt an einer Kette heraus), der Halbe (eine Körperhälfte Metall, Fäuste prallen dort ab).
+  - Meine Gang Rot: Armenviertel und Koloss, Bunker = Zuhause. Besiegte Anführer kommen später wieder.
+  - Erster Schritt: Orange mit beiden Anführern.
 - Vorschlag zum Anfangen: nur EIN Viertel mit drei Wellen, gemischten Gegnern und einem Boss.
 
 ## ERST SPÄTER, nur wenn er es sagt
