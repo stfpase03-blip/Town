@@ -67,7 +67,8 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
   - Weiß (Reichenviertel, Kaskade): Klingenarme (lange Klingen statt Unterarme), Sprungbeine (Metallbeine, springt einen an).
   - Grün (Altstadt, Innenstadt): Kettenhand (Metallhand schießt an einer Kette heraus), der Halbe (eine Körperhälfte Metall, Fäuste prallen dort ab).
   - Meine Gang Rot: Armenviertel und Koloss, Bunker = Zuhause. Besiegte Anführer kommen später wieder.
-  - [x] Orange mit Spinnenbeinen und Metallarm (wartet auf seinen Test). Stand davor: `9b79f08`.
+  - [x] Orange mit Spinnenbeinen und Metallarm. Stand davor: `9b79f08`.
+  - [x] Kritik („verdammt easy“, viel mehr Gegner, brutales Gemetzel, aber flüssig): 15 Gruppen statt 5, 25 Gegner je Kampf, bis 12 zugleich, greifen von selbst an, Anführer zäher (wartet auf seinen Test). Stand davor: `531b681`.
   - [ ] Weiß mit Klingenarmen und Sprungbeinen
   - [ ] Grün mit Kettenhand und dem Halben
   - [ ] Gebiete sichtbar machen (Zeichen an den Wänden), Gangs kämpfen gegeneinander

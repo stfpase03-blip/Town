@@ -1,7 +1,8 @@
 extends Node3D
 ## Schlaegerbanden: feste Treffpunkte auf der ganzen Karte (immer dieselben). Nur die naechste Bande steht wirklich da.
 ## Sie tun nichts, bis ich einen von ihnen angreife (figuren/schlaeger.gd ruft alarm()). Dann kaempfen alle,
-## bis sie mich verlieren. Wer besiegt ist, kommt erst nach NEU Sekunden wieder.
+## bis sie mich verlieren. In Gang-Gebieten (GANG) greifen sie an, sobald sie mich sehen, sind viel mehr und holen Nachschub.
+## Wer besiegt ist, kommt erst nach NEU Sekunden wieder.
 
 const Plan := preload("res://stadt/plan.gd")
 const Schlaeger := preload("res://figuren/schlaeger.gd")
@@ -24,6 +25,11 @@ const FARBEN := ["#0e4a48", "#14265a", "#16401f", "#7a5a14", "#3a1c55", "#8f8b80
 const GANG := {"hafen": "orange", "kai": "orange", "schrott": "orange"}
 const HEMDEN := {"orange": ["#d8590c", "#c24c08", "#e0701a"]}
 const ANFUEHRER := ["beine", "arm"]
+const GANG_LEUTE := 9           # so viele stehen an einem Treffpunkt ...
+const NACHSCHUB := 16           # ... und so viele kommen im Kampf noch angerannt
+const GANG_ABSTAND := 55.0
+const SIEHT := 15.0             # so nah darf ich an eine Gang heran
+const VORRAT := 18              # Figuren (Lebende und Tote zusammen)
 const DUNKEL := ["#1c1d20", "#2b2a2c", "#33302b"]
 const WAFFEN := ["", "keule", "messer", "", "rohr", "", "keule"]
 
@@ -46,6 +52,8 @@ var _waffen: Array = []         # aus der Hand geschlagen: {k, v, t, n}
 var womit := ""                 # so schlage ich gerade: faust, haken, arm ("" = etwas anderes)
 var geblockt := false           # der letzte Schlag ging ins Leere
 var _gefeiert := false
+var _nach_t := 0.0
+var _friede := 0.0              # bis dahin greift keiner von selbst an (gerade aufgewacht)
 
 
 func _ready() -> void:
@@ -68,6 +76,29 @@ func _ready() -> void:
 
 func aktive() -> int:
 	return leute.size()
+
+
+## Ist hier gerade eine Gang da?
+func gebiet() -> bool:
+	return aktiv >= 0 and orte[aktiv].gang != ""
+
+
+## So viele Fussgaenger gibt es in einem Gang-Gebiet weniger: die Rechenzeit gehoert den Kaempfern.
+func statt(soll: int) -> int:
+	return roundi(soll * 0.55) if gebiet() else 0
+
+
+## So viele kaempfen zugleich in einer Gang
+func _hoechstens() -> int:
+	var s: int = welt.menschen.soll
+	return 12 if s >= 40 else 10 if s >= 30 else 8 if s >= 22 else 6
+
+
+func lebende() -> int:
+	var n := 0
+	for m in leute:
+		n += int(not m.was in ["tot", "weg", "kriecht"])
+	return n
 
 
 ## Schlaegt sich gerade jemand mit mir?
@@ -114,8 +145,27 @@ func _suche_orte() -> void:
 			if orte.any(func(a): return Vector2(a.ort.x - o.x, a.ort.z - o.z).length() < ABSTAND):
 				continue
 			orte.append({"ort": o, "blick": w.platz_blick[i], "platz": i, "zahl": art[1], "voll": art[1], "farbe": FARBEN[orte.size() % FARBEN.size()], "neu": 0.0,
-				"gang": GANG.get(Plan.viertel(z), ""), "chef": "", "chef_bis": -1.0})
+				"gang": GANG.get(Plan.viertel(z), ""), "chef": "", "chef_bis": -1.0, "rest": 0})
 			break
+	# Gang-Gebiete: dicht an dicht
+	for z: Vector2i in zellen:
+		var gang: String = GANG.get(Plan.viertel(z), "")
+		if gang == "":
+			continue
+		var waende: Array = Array(w.plaetze_in(z)).filter(func(i): return w.platz_art[i] == 3)
+		for versuch in mini(60, waende.size()):
+			var i: int = waende[rng.randi() % waende.size()]
+			var o: Vector3 = w.platz_ort[i]
+			if w.raum[w.platz_punkt[i]] < 0.8 or o.distance_to(Plan.BUNKER) < 45.0 or o.distance_to(welt.spieler.position) < 35.0:
+				continue
+			if orte.any(func(a): return Vector2(a.ort.x - o.x, a.ort.z - o.z).length() < GANG_ABSTAND):
+				continue
+			orte.append({"ort": o, "blick": w.platz_blick[i], "platz": i, "zahl": 0, "voll": 0, "farbe": "", "neu": 0.0, "gang": gang, "chef": "", "chef_bis": -1.0, "rest": 0})
+	for o in orte:
+		if o.gang != "":
+			o.zahl = GANG_LEUTE
+			o.voll = GANG_LEUTE
+			o.rest = NACHSCHUB
 
 
 # ---------------------------------------------------------------- Je Bild
@@ -143,7 +193,7 @@ func _process(delta: float) -> void:
 
 ## Zurueck: kommt noch eine?
 func baue_naechsten() -> bool:
-	if _pool.size() < 6:
+	if _pool.size() < VORRAT:
 		_baue_einen()
 	elif _chefs.size() < ANFUEHRER.size():
 		_baue_chef(ANFUEHRER[_chefs.size()])
@@ -152,8 +202,8 @@ func baue_naechsten() -> bool:
 
 func _baue_einen() -> void:
 	var s := Figur.zufall(randi())
-	s.frau = _pool.size() == 5
-	s.haar = "Haar_Knoten" if s.frau else ["Haar_Kurz", "", "Haar_Kurz", "", "Haar_Scheitel"][_pool.size()]
+	s.frau = _pool.size() % 6 == 5
+	s.haar = "Haar_Knoten" if s.frau else ["Haar_Kurz", "", "Haar_Kurz", "", "Haar_Scheitel"][_pool.size() % 6]
 	s.bart = not s.frau and _pool.size() % 2 == 1
 	s.breite = 1.05 if s.frau else randf_range(1.12, 1.22)
 	s.groesse = randf_range(1.0, 1.06)
@@ -170,7 +220,8 @@ func _baue_chef(art: String) -> void:
 	s.breite = 1.3 if art == "arm" else 1.2
 	s.groesse = 1.1 if art == "arm" else 1.06
 	s.schuhe = "#1a1a1c"
-	var m := _neuer(s, 0.3)
+	var m := _neuer(s, 0.2)
+	m.haerte = 0.35
 	m.metall = Metall.new()
 	m.add_child(m.metall)
 	m.metall.baue(m, art)
@@ -207,7 +258,8 @@ func _waehle() -> void:
 	var weit := DA
 	for i in orte.size():
 		var d: float = orte[i].ort.distance_to(ich)
-		if d < weit:
+		# besiegt: dann ist der naechste dran
+		if d < weit and i != aktiv and (orte[i].zahl > 0 or _zeit > orte[i].neu):
 			weit = d
 			best = i
 	if best < 0:
@@ -215,9 +267,12 @@ func _waehle() -> void:
 	var o: Dictionary = orte[best]
 	if o.zahl < o.voll and _zeit > o.neu:
 		o.zahl = o.voll
+		o.rest = NACHSCHUB if o.gang != "" else 0
 	# nicht vor meinen Augen auftauchen
 	if o.zahl <= 0 or weit < 50.0 and welt.menschen._sichtbar(o.ort) and welt.menschen._einsehbar(o.ort):
 		return
+	if aktiv >= 0:
+		_schliesse_ab()
 	_stelle_auf(best)
 
 
@@ -228,7 +283,8 @@ func _stelle_auf(nr: int) -> void:
 	var o: Dictionary = orte[nr]
 	var vor := Vector3(sin(o.blick), 0, cos(o.blick))
 	var mitte: Vector3 = o.ort + vor * 1.05
-	var zahl: int = mini(o.zahl, 4) if welt.menschen.soll <= 22 else o.zahl
+	var zahl: int = mini(o.zahl, _hoechstens()) if o.gang != "" else mini(o.zahl, 4) if welt.menschen.soll <= 22 else o.zahl
+	o.rest += o.zahl - zahl if o.gang != "" else 0
 	# wer dort lehnt, geht woanders hin
 	for m in welt.menschen.liste:
 		if not m.gehalten and m.position.distance_to(mitte) < 2.6:
@@ -245,8 +301,8 @@ func _stelle_auf(nr: int) -> void:
 		if i > 0:
 			var gut := false
 			for versuch in 5:
-				var a: float = o.blick + [0.0, 0.1, -0.95, 1.1, -2.0, 2.1][i] + rng.randf_range(-0.15, 0.15) + versuch * 0.4
-				var weit := rng.randf_range(1.05, 1.3) - versuch * 0.05 + (0.45 if i == 1 and chef == "beine" else 0.0)
+				var a: float = o.blick + [0.0, 0.1, -0.95, 1.1, -2.0, 2.1, 0.55, -0.5, 1.45][i] + rng.randf_range(-0.15, 0.15) + versuch * 0.4
+				var weit := rng.randf_range(1.05, 1.3) - versuch * 0.05 + (0.45 if i == 1 and chef == "beine" else 1.5 if i >= 6 else 0.0)
 				p = mitte + Vector3(sin(a), 0, cos(a)) * weit
 				if welt.menschen.strahl(mitte + Vector3.UP * 0.6, p + (p - mitte) * 0.3 + Vector3.UP * 0.6, Schlaeger.FEST).is_empty() \
 						and not leute.any(func(m): return m.position.distance_squared_to(p) < 0.6):
@@ -255,21 +311,158 @@ func _stelle_auf(nr: int) -> void:
 			if not gut:
 				continue
 			blick = atan2(mitte.x - p.x, mitte.z - p.z)
-			art = ["", "stehen", "rauchen", "reden", "trinken", "stehen"][i]
+			art = ["", "stehen", "rauchen", "reden", "trinken", "stehen", "rauchen", "stehen", "reden"][i]
 		var h: Dictionary = welt.menschen.strahl(p + Vector3.UP * 0.9, p - Vector3.UP * 1.2, 1 | 16)
 		if not h.is_empty():
 			p.y = h.position.y
 		elif boden:
 			continue
-		var m: Node3D = _chefs[chef] if i == 1 and chef != "" else _pool[i]
-		m.waffe = WAFFEN[(nr + i) % WAFFEN.size()]
-		var hemd: String = o.farbe if i % 2 == 0 else DUNKEL[(i + nr) % 3]
-		if o.gang != "":
-			hemd = HEMDEN[o.gang][0 if m.metall else (i + nr) % 3]
-		m.figur.kleide(hemd, ["#17181b", "#26324a", "#3a3a36"][(i + nr) % 3], 1.0 if i % 3 else 0.0)
-		leute.append(m)
-		welt.menschen.liste.append(m)
+		var m: Node3D = _chefs[chef] if i == 1 and chef != "" and not _chefs[chef] in leute else _hole()
+		if m == null:
+			break
+		_ruest_aus(m, o, nr, i)
 		m.stelle_hin(p, blick, art)
+
+
+## Waffe und Kleidung, und ab jetzt gehoert er dazu.
+func _ruest_aus(m: Node3D, o: Dictionary, nr: int, i: int) -> void:
+	m.waffe = WAFFEN[(nr + i) % WAFFEN.size()]
+	var hemd: String = o.farbe if i % 2 == 0 else DUNKEL[(i + nr) % 3]
+	if o.gang != "":
+		hemd = HEMDEN[o.gang][0 if m.metall else (i + nr) % 3]
+	if m.metall == null:
+		m.zaeh = 1.5 if o.gang != "" else 0.55      # viele, dafuer fallen sie schneller
+	m.figur.kleide(hemd, ["#17181b", "#26324a", "#3a3a36"][(i + nr) % 3], 1.0 if i % 3 else 0.0)
+	leute.append(m)
+	welt.menschen.liste.append(m)
+
+
+## Eine freie Figur: eine unbenutzte, sonst ein Toter, den ich gerade nicht sehe.
+func _hole() -> Node3D:
+	var tot: Node3D = null
+	for m in _pool:
+		if not m in leute:
+			return m
+		if m.gehalten or not m.was in ["tot", "weg"]:
+			continue
+		if m.was == "weg" and m._t > 1.0:
+			_nimm_weg(m)
+			return m
+		if m.was == "tot" and m._t > 3.0 and (tot == null or m._t > tot._t) and not (welt.menschen._sichtbar(m.position) and welt.menschen._einsehbar(m.position)):
+			tot = m
+	if tot:
+		_nimm_weg(tot)
+	return tot
+
+
+func _nimm_weg(m: Node3D) -> void:
+	if m.gehalten:
+		welt.arme.lass_los()
+	m.verlasse_platz()
+	m.gehalten = false
+	m.was = "weg"
+	m.visible = false
+	m.nachschub = false
+	leute.erase(m)
+	_vorn.erase(m)
+	welt.menschen.liste.erase(m)
+
+
+# ---------------------------------------------------------------- Nachschub einer Gang
+
+func _schicke_nach(dt: float) -> void:
+	var o: Dictionary = orte[aktiv]
+	_nach_t -= dt
+	# wer weit weg haengen geblieben ist, kommt neu
+	for m in leute.duplicate():
+		if m.was in ["kampf", "platz"] and not m.gehalten and (wuetend or m.nachschub):
+			var d: float = m.position.distance_to(ich)
+			if (d > 45.0 or m._stockt > 2.5 and d > 9.0 or not wuetend) and not (welt.menschen._sichtbar(m.position) and welt.menschen._einsehbar(m.position)):
+				if m.metall:
+					o.zweiter = false       # der Anfuehrer kommt auch wieder
+				_nimm_weg(m)
+				o.rest += 1
+	if not wuetend or o.rest <= 0 or _nach_t > 0.0 or lebende() >= _hoechstens():
+		return
+	_nach_t = randf_range(0.5, 1.1)
+	var weg := _hinterhalt()
+	if weg.is_empty():
+		return
+	var m: Node3D = null
+	if o.rest < NACHSCHUB * 0.6 and not o.get("zweiter", false):
+		# gegen Ende kommt auch der andere Anfuehrer
+		o.zweiter = true
+		for art in ANFUEHRER:
+			if not _chefs[art] in leute:
+				m = _chefs[art]
+	if m == null:
+		m = _hole()
+	if m == null:
+		return
+	o.rest -= 1
+	_ruest_aus(m, o, aktiv, randi() % 21)
+	m.stelle_hin(weg[0], atan2(ich.x - weg[0].x, ich.z - weg[0].z), "stehen")
+	m.nachschub = true
+	m.ueber = weg[1]
+	m._los()
+	if randf() < 0.4:
+		m.ruf("schrei", -6.0)
+
+
+## Wo kommt einer her? Ein Wegpunkt, den ich nicht sehe, von dem aus er aber zu mir laufen kann.
+## Zurueck: [Ort, erst dorthin laufen (INF = gleich zu mir)]
+func _hinterhalt() -> Array:
+	var w: Resource = welt.menschen.wege
+	var da: Array = w.punkte_in(w.zelle(ich))
+	if da.is_empty():
+		return []
+	var strahlen := 0
+	for versuch in 90:
+		var i: int = da[randi() % da.size()]
+		var p: Vector3 = w.orte[i]
+		var d := p.distance_to(ich)
+		if d < 13.0 or d > 42.0 or absf(p.y - ich.y) > 3.0 or w.raum[i] < 0.5:
+			continue
+		if d < 34.0 and welt.menschen._sichtbar(p) and welt.menschen._einsehbar(p):
+			continue
+		strahlen += 1
+		if strahlen > 5:
+			return []
+		var frei: Dictionary = welt.menschen.strahl(p + Vector3.UP * 1.2, ich + Vector3.UP * 1.2, 1)
+		if frei.is_empty():
+			return [p, Vector3.INF]
+		for k in range(w.ab[i], w.ab[i + 1]):
+			var q: Vector3 = w.orte[w.nach[k]]
+			if q.distance_to(ich) < d and welt.menschen.strahl(q + Vector3.UP * 1.2, ich + Vector3.UP * 1.2, 1).is_empty():
+				return [p, q]
+	return []
+
+
+## Alle besiegt: die Toten bleiben liegen, der Treffpunkt ist fuer eine Weile leer.
+func _schliesse_ab() -> void:
+	var o: Dictionary = orte[aktiv]
+	welt.menschen.besetzt.erase(o.platz)
+	o.zahl = 0
+	o.rest = 0
+	o.neu = _zeit + NEU
+	o.chef_bis = -1.0
+	o.zweiter = false
+	wuetend = false
+	aktiv = -1
+
+
+## Sie haben mich gesehen.
+func _entdeckt() -> void:
+	wuetend = true
+	_gefeiert = false
+	_blind = 0.0
+	_wurf_t = 2.5
+	_nach_t = 2.0
+	for m in leute:
+		if m.leben > 0.0:
+			m.los_in = randf_range(0.1, 1.1)
+			if randf() < 0.3:
+				m._ruf_in = randf_range(0.05, 0.9)
 
 
 ## Alle weg. Wer tot ist, fehlt der Bande eine Weile.
@@ -278,6 +471,7 @@ func _raeume() -> void:
 		return
 	var o: Dictionary = orte[aktiv]
 	var tot := 0
+	var lebende_zahl := lebende()
 	for m in leute:
 		if m.was in ["tot", "weg", "kriecht"]:
 			tot += 1
@@ -290,9 +484,17 @@ func _raeume() -> void:
 		m.gehalten = false
 		m.was = "weg"
 		m.visible = false
+		m.nachschub = false
 		welt.menschen.liste.erase(m)
 	welt.menschen.besetzt.erase(o.platz)
-	if tot > 0:
+	if o.gang != "":
+		var da := lebende_zahl + int(o.rest)
+		o.zahl = mini(da, o.voll)
+		o.rest = da - o.zahl
+		o.zweiter = false
+		if da < GANG_LEUTE + NACHSCHUB:
+			o.neu = _zeit + NEU
+	elif tot > 0:
 		o.zahl = maxi(0, o.zahl - tot)
 		o.neu = _zeit + NEU
 	leute.clear()
@@ -316,20 +518,37 @@ func _pruefe(dt: float) -> void:
 		nah = minf(nah, d)
 		if m.gehalten:
 			nah = 0.0
-		if m.wehrt_sich():
+		if m.wehrt_sich() or not wuetend and m.was == "platz":
 			kann.append([d, m])
 			if not sieht and wuetend and d < 48.0:
 				sieht = welt.menschen.strahl(m.position + Vector3.UP * 1.6, ich + Vector3.UP * 1.2, 1).is_empty()
 	if o.ort.distance_to(ich) > WEG and nah > 75.0 or welt.bunker.innen:
 		_raeume()
 		return
+	if o.gang != "":
+		if not wuetend and nah < SIEHT and _zeit > _friede and welt.leben.ko <= 0.0 and not welt.probe.an:
+			for e in kann:
+				if e[0] < SIEHT and absf(e[1].position.y - ich.y) < 4.0 and welt.menschen.strahl(e[1].position + Vector3.UP * 1.6, ich + Vector3.UP * 1.2, 1).is_empty():
+					_entdeckt()
+					break
+		_schicke_nach(dt)
+		if o.rest <= 0 and lebende() == 0:
+			_waehle()                 # hier ist Schluss: steht in der Naehe die naechste Gruppe?
+			return
+		if not wuetend and lebende() < 3 and o.rest > 0:
+			# wieder ruhig, aber kaum noch einer da: die uebrigen sammeln sich am Treffpunkt
+			var da: int = o.rest
+			_schliesse_ab()
+			o.zahl = mini(da, o.voll)
+			o.rest = da - o.zahl
+			return
 	if not wuetend:
 		return
 	kann.sort_custom(func(a, b): return a[0] < b[0])
 	# wer schon vorn ist, bleibt es: sonst wechseln sie dauernd
 	_vorn = _vorn.filter(func(m): return m.wehrt_sich() and m.position.distance_to(ich) < 6.0)
 	for e in kann:
-		if _vorn.size() >= ZUGLEICH:
+		if _vorn.size() >= (ZUGLEICH + 1 if o.gang != "" else ZUGLEICH):
 			break
 		if not e[1] in _vorn:
 			_vorn.append(e[1])
@@ -386,11 +605,16 @@ func konter_ziel(weit: float) -> Node3D:
 
 ## Wie viele noch kaempfen koennen
 func uebrig() -> int:
-	return leute.filter(func(m): return m.leben > 0.22 and not m.was in ["tot", "weg", "kriecht"] and not m.gibt_auf).size()
+	return leute.filter(func(m): return m.leben > 0.22 and not m.was in ["tot", "weg", "kriecht"] and not m.gibt_auf).size() + (orte[aktiv].rest if aktiv >= 0 else 0)
 
 
-## Einer ist tot. War es der letzte: Zeitlupe.
-func gefallen() -> void:
+## Einer ist tot: das gibt mir etwas Kraft zurueck. War es der letzte: Zeitlupe.
+func gefallen(wer: Node3D) -> void:
+	if wuetend and not wer.gezaehlt and welt.leben.ko <= 0.0:
+		welt.leben.wert = minf(1.0, welt.leben.wert + (0.15 if wer.metall else 0.05))
+	wer.gezaehlt = true
+	if aktiv >= 0 and orte[aktiv].rest > 0:
+		return
 	if wuetend and not _gefeiert and leute.size() > 2 and leute.all(func(m): return m.was in ["tot", "weg"]):
 		_gefeiert = true
 		welt.kampf.zeitlupe()
@@ -432,11 +656,16 @@ func _waffen_fallen(dt: float) -> void:
 			w.k.visible = false
 
 
+## Je mehr es sind, desto weniger tut der einzelne Schlag weh: sonst ist nach fuenf Sekunden Schluss.
+func _halb() -> float:
+	return 1.0 / (1.0 + 0.17 * maxi(0, lebende() - 4)) if gebiet() else 1.0
+
+
 func triff(s: float, vor: Vector3, ton: String, _ort: Vector3) -> void:
 	if welt.leben.schutz > 0.0:
 		return
 	welt.klang.kurz(ton, -4.0, randf_range(0.94, 1.06))
-	welt.leben.treffer(s, vor)
+	welt.leben.treffer(s * _halb(), vor)
 	if ton == "metallarm" and not welt.leben.liegt():
 		welt.spieler.weggehauen(vor)
 	if ton in ["messer", "stachel"]:
@@ -474,7 +703,7 @@ func _fliege(dt: float) -> void:
 		var d := c - ich
 		if Vector2(d.x, d.z).length() < 0.42 and d.y > 0.0 and d.y < 2.0:
 			trifft = true
-			welt.leben.treffer(0.07, Vector3(f.v.x, 0, f.v.z).normalized())
+			welt.leben.treffer(0.07 * _halb(), Vector3(f.v.x, 0, f.v.z).normalized())
 		else:
 			var h: Dictionary = welt.menschen.strahl(a, b, Schlaeger.FEST)
 			if not h.is_empty():

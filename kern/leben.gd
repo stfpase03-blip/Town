@@ -88,6 +88,7 @@ func _process(delta: float) -> void:
 func _wache_auf() -> void:
 	wert = 1.0
 	welt.banden.beruhige()
+	welt.banden._friede = welt.banden._zeit + 12.0
 	var w: Resource = welt.menschen.wege
 	var sp: CharacterBody3D = welt.spieler
 	var best := Vector3.INF
@@ -101,6 +102,9 @@ func _wache_auf() -> void:
 		var o: Vector3 = w.orte[i]
 		var d := Vector2(o.x - sp.position.x, o.z - sp.position.z).length()
 		var g: float = minf(w.raum[i], 1.5) * 10.0 - absf(d - 85.0)
+		for a in welt.banden.orte:
+			if a.gang != "" and a.zahl > 0 and a.ort.distance_to(o) < 32.0:
+				g -= 60.0
 		if g > gut and sp._hat_platz(o):
 			gut = g
 			best = o

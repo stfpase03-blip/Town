@@ -40,6 +40,13 @@ func _vor_ort(i: int, weit: float) -> Vector3:
 func _da(b: int) -> void:
 	b_ = spiel.banden
 	if b == 0:
+		var t0 := Time.get_ticks_usec()
+		while b_.baue_naechsten():
+			pass
+		print("    alle gebaut in %.0f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
+		if OS.get_environment("NR") == "":
+			while b_.orte[nr_].gang != "" or b_.orte[nr_].voll < 6:
+				nr_ += 1
 		spiel.stadt.sofort(b_.orte[nr_].ort)
 		spiel.spieler.position = b_.orte[nr_].ort + Vector3(0, 60, 0)
 	if b < 170:
@@ -49,12 +56,14 @@ func _da(b: int) -> void:
 		_hin(_vor_ort(nr_, 3.6), b_.orte[nr_].blick + PI)
 	if b == 199:
 		_pruef("Bande steht da", b_.aktiv == nr_ and b_.leute.size() >= 3, [b_.orte[nr_], b_.leute.size()])
-		_pruef("ist ruhig", not b_.wuetend)
+		_pruef("ist ruhig (eine Gang nicht)", not b_.wuetend or b_.orte[nr_].gang != "")
 
 
 func _orte(b: int) -> void:
 	b_ = spiel.banden
 	if b == 0:
+		while b_.baue_naechsten():
+			pass
 		var je := {}
 		for o in b_.orte:
 			var v: String = preload("res://stadt/plan.gd").viertel(Vector2i(roundi(o.ort.x / 124.0), roundi(o.ort.z / 124.0)))
@@ -88,7 +97,7 @@ func _orte(b: int) -> void:
 			if fest or h.is_empty() or absf(h.position.y - m.position.y) > 0.12:
 				_pruef("steht richtig", false, [merk.nr, m.position, "steckt fest" if fest else "Hoehe", h.get("position")])
 		leute_gut += b_.leute.size()
-		if b_.aktiv != merk.nr or b_.leute.size() < 3 or b_.wuetend:
+		if b_.aktiv != merk.nr or b_.leute.size() < 3 or b_.wuetend and o.gang == "":
 			_pruef("Bande da", false, [merk.nr, b_.aktiv, b_.leute.size(), o.ort, b_.wuetend])
 		merk.nr += 4
 		merk.t = 0
@@ -141,7 +150,8 @@ func _kampf(b: int) -> void:
 
 
 func _wecke() -> void:
-	b_.leute[1].schlag(Vector3(0, 0, 2), false, 0.1)
+	if b_.leute.size() > 1:
+		b_.leute[1].schlag(Vector3(0, 0, 2), false, 0.1)
 
 
 func _flucht(b: int) -> void:
@@ -302,6 +312,9 @@ func _toben(b: int) -> void:
 	if b % 400 == 399:
 		# naechster Treffpunkt
 		nr_ = randi() % b_.orte.size()
+		if OS.get_environment("GANG") != "":
+			while b_.orte[nr_].gang == "":
+				nr_ = randi() % b_.orte.size()
 		spiel.stadt.sofort(b_.orte[nr_].ort)
 		_hin(_vor_ort(nr_, 50.0) + Vector3(0, 30, 0), 0.0)
 	if b % 400 == 20 and b > 20:

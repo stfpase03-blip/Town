@@ -31,6 +31,7 @@ var _nr := 0
 var _frage := PhysicsRayQueryParameters3D.new()
 var _neu_t := 0.0
 var _leichen_t := 0.0
+var _pause: Array = []          # warten unsichtbar, solange eine Gang den Platz braucht
 var _paar := {}                 # der zweite eines Gespraechs: {ort, blick, punkt}
 
 
@@ -69,18 +70,29 @@ func _process(delta: float) -> void:
 	_nr += 1
 	_neu_t -= delta
 	var zahl: int = liste.size() - welt.banden.aktive()      # die Schlaeger kommen dazu
-	if zahl < soll and _neu_t <= 0.0:
+	var will: int = soll - welt.banden.statt(soll)
+	if zahl < will and _neu_t <= 0.0:
 		_neu_t = 0.12
-		_neuer()
-	elif zahl > soll:
+		if _pause.is_empty():
+			_neuer()
+		else:                    # schon fertig gebaut: kostet nichts
+			var m: Node3D = _pause.pop_back()
+			liste.append(m)
+			_stelle(m, false)
+	elif zahl > will:
 		var fern: Node3D = null
 		for m in liste:
-			if not m.gehalten and not m.bande and (fern == null or m.weit > fern.weit):
+			if not m.gehalten and not m.bande and (m.weit > 60.0 or not _sichtbar(m.position)) and (fern == null or m.weit > fern.weit):
 				fern = m
 		if fern != null and fern.weit > 30.0:
 			fern.verlasse_platz()
 			liste.erase(fern)
-			fern.queue_free()
+			if zahl > soll:
+				fern.queue_free()
+			else:
+				fern.was = "weg"
+				fern.visible = false
+				_pause.append(fern)
 	var kam: Vector3 = welt.kamera.global_position
 	var ich: Vector3 = welt.spieler.global_position
 	_leichen_t -= delta

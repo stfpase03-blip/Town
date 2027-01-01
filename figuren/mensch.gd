@@ -67,6 +67,7 @@ var _hand := ""                  # was er gerade in der Hand hat
 var reich := false               # aus dem Reichenviertel: Schmuck, Sonnenbrille, Handtasche
 # --- Verletzungen
 var leben := 1.0                 # 0 = tot
+var haerte := 1.0                # kleiner = Aufprall und Sturz tun weniger weh (Anfuehrer)
 var zaeh := 1.0                  # kleiner = haelt mehr Schlaege aus
 var brueche := {}                # gebrochen: arm_l, arm_r, bein_l, bein_r
 var ab := {}                     # abgerissen: kopf, unterarm_l/_r, unterbein_l/_r
@@ -403,8 +404,8 @@ func schritt(delta: float, nr: int) -> void:
 	elif was != "fliegt" and not gehalten:
 		var nah := 9.0 if leute.sparen else 20.0
 		takt = 1 if weit < nah else 2 if weit < 38.0 else 4 if weit < 60.0 else 6
-		if takt < 4 and weit > 4.0 and was != "kampf" and not welt.kamera.is_position_in_frustum(position + Vector3.UP):
-			takt = 4                # sieht gerade keiner
+		if takt < (2 if was == "kampf" else 4) and weit > 4.0 and not welt.kamera.is_position_in_frustum(position + Vector3.UP):
+			takt = 2 if was == "kampf" else 4                # sieht gerade keiner
 	if nr % takt != 0:
 		return
 	var dt := _dt
@@ -826,7 +827,7 @@ func umwerfen(wucht := 5.0) -> void:
 	if wucht > 21.0:
 		platzen(Vector3.DOWN * 3.0, 0.7)
 		return
-	leben -= clampf((wucht - 4.0) / 16.0, 0.05, 1.0) * 0.9
+	leben -= clampf((wucht - 4.0) / 16.0, 0.05, 1.0) * 0.9 * haerte
 	if wucht > 9.0:
 		brich(["arm_l", "arm_r", "bein_l", "bein_r"].pick_random())
 	if leben <= 0.0:
@@ -912,7 +913,7 @@ func _fliege(dt: float) -> void:
 		if tempo > 9.0:
 			var s := clampf((tempo - 6.0) / 22.0, 0.15, 1.0)
 			_blute(s)
-			leben -= pow(s, 1.5) * 0.75
+			leben -= pow(s, 1.5) * 0.75 * haerte
 			if tempo > 35.0 or leben < -0.3 and tempo > 22.0:
 				position = h.position + h.normal * 0.3 - Vector3.UP * MITTE
 				welt.schaden.wurf(h.position, h.normal, s)
@@ -1134,7 +1135,7 @@ func zertreten(stoss: Vector3) -> void:
 		return
 	_blute(0.6)
 	welt.blut.treffer(ort_von("spine_03"), stoss, 0.8)
-	leben -= 0.3 * zaeh + 0.06
+	leben -= 0.3 * zaeh + 0.06 * haerte
 	if kopf:
 		leben = 0.0
 		reiss_ab("kopf", stoss, true)
@@ -1162,7 +1163,7 @@ func geschmettert(ort: Vector3, n: Vector3) -> void:
 		elif randf() < 0.6:
 			reiss_ab(["unterarm_l", "unterarm_r", "unterbein_l", "unterbein_r"].pick_random(), Vector3(randf_range(-4, 4), 4, randf_range(-4, 4)))
 		return
-	leben -= 0.5 * zaeh + 0.12
+	leben -= 0.5 * zaeh + 0.12 * haerte
 	brich(["arm_l", "arm_r", "bein_l", "bein_r"].pick_random())
 	if leben <= 0.0:
 		sterben(Vector3.ZERO)

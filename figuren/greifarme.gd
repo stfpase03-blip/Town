@@ -592,6 +592,7 @@ func _schlag_takt(vorher: float) -> void:
 		welt.banden.womit = "arm"
 		welt.banden.geblockt = false
 		_schlag_wen.schlag(w * 11.0 + Vector3.UP * 4.0, true, 0.8)
+		_reisse_mit(_schlag_wen, w)
 		welt.banden.womit = ""
 		if welt.banden.geblockt:          # weggetaucht
 			welt.klang.kurz("wusch", -5.0, 0.8)
@@ -603,6 +604,17 @@ func _schlag_takt(vorher: float) -> void:
 	else:
 		var vor: Vector3 = _schlag_ort - p
 		_treffe_auto(Vector3(vor.x, 0, vor.z).normalized(), SCHLAG_WEIT, 0.6, true)
+
+
+## Der Arm fegt weiter: wer dicht daneben steht (nur Schlaeger), fliegt mit.
+func _reisse_mit(wen: Node3D, w: Vector3) -> void:
+	var noch := 2
+	for o in welt.banden.leute.duplicate():
+		if noch > 0 and o != wen and o.steht() and not o.gehalten and o.mitte().distance_squared_to(_schlag_ort) < 3.2 and erreichbar(o.mitte(), 0.8):
+			noch -= 1
+			var war: bool = welt.banden.geblockt
+			o.schlag(w * 8.0 + Vector3.UP * 3.0, true, 0.62)
+			welt.banden.geblockt = war
 
 
 ## Was man bei einem Treffer spuert: kurz stecken bleiben, Ruck, Blick zieht zu, Blut an mir.

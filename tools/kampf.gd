@@ -11,7 +11,7 @@ func _initialize() -> void:
 	super()
 	seed(int(OS.get_environment("SAAT")) + 3)
 	match OS.get_environment("TEIL"):
-		"schwer": schritte = [[_da, 200], [_schwer_, 3600]]
+		"schwer": schritte = [[_da, 200], [_schwer_, 7000]]
 		"bild": schritte = [[_da, 200], [_aufnahme, 400]]
 		_: schritte = [[_da, 200], [_block, 400], [_konter.bind(false), 150], [_konter.bind(true), 150], [_stampf, 300], [_schmetter, 400], [_zeit, 200], [_reihe, 500]]
 
@@ -21,6 +21,7 @@ func _allein(weit := 1.1, waffe := "") -> void:
 	b_._raeume()
 	b_.orte[nr_].zahl = 6
 	b_.orte[nr_].neu = 0.0
+	b_.orte[nr_].rest = 0
 	b_.set_process(true)
 	_hin(_vor_ort(nr_, 3.6), b_.orte[nr_].blick + PI)
 	spiel.steuerung.stick = Vector2.ZERO
@@ -182,10 +183,16 @@ func _schwer_(b: int) -> void:
 	merk.min = minf(merk.min, spiel.leben.wert)
 	merk.fl += b_._flaschen.filter(func(f): return f.t > 3.98).size()
 	var lebt: Array = b_.leute.filter(func(m): return not m.was in ["tot", "weg", "kriecht"] and not m.gibt_auf)
-	if spiel.leben.ko > 0.0 or lebt.is_empty() or b == 3590:
-		merk.ende = "verloren" if spiel.leben.ko > 0.0 else "gewonnen" if lebt.is_empty() else "offen"
-		print("  SCHWER ", wie, " Saat ", OS.get_environment("SAAT"), ": ", merk.ende, " nach %.0f s, Leben mindestens %.2f, Gegner uebrig %d, Konter %d, Flaschen %d" % [(b - 30) / 60.0, merk.min, lebt.size(), merk.konter, merk.fl])
-		seit = 3599
+	var rest_: int = b_.orte[b_.aktiv].rest if b_.aktiv >= 0 else 0
+	merk.da = maxi(merk.get("da", 0), lebt.size())
+	merk.nah = maxi(merk.get("nah", 0), lebt.filter(func(m): return m.position.distance_to(spiel.spieler.position) < 7.0).size())
+	if spiel.leben.ko > 0.0 or lebt.is_empty() and rest_ <= 0 or b == 6990:
+		merk.ende = "verloren" if spiel.leben.ko > 0.0 else "gewonnen" if lebt.is_empty() and rest_ <= 0 else "offen"
+		print("  SCHWER ", wie, " Saat ", OS.get_environment("SAAT"), ": ", merk.ende, " nach %.0f s, Leben mindestens %.2f, Gegner uebrig %d, Konter %d, Flaschen %d" % [(b - 30) / 60.0, merk.min, lebt.size(), merk.konter, merk.fl], ", Nachschub uebrig ", rest_, ", hoechstens da ", merk.da, ", um mich ", merk.nah)
+		seit = 6999
+		return
+	if lebt.is_empty():
+		spiel.steuerung.stick = Vector2.ZERO
 		return
 	lebt.sort_custom(func(x, y): return x.position.distance_to(spiel.spieler.position) < y.position.distance_to(spiel.spieler.position))
 	var d: Vector3 = lebt[0].position - spiel.spieler.position

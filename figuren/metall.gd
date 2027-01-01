@@ -20,7 +20,7 @@ var m: Node3D                    # der Mensch (schlaeger.gd)
 var art := ""
 var hub := 0.0
 var fehlt := {}                  # abgerissene Beine
-var heil := 2                    # so viele Konter mit der Faust haelt der Arm aus
+var heil := 3                    # so viele Konter mit der Faust haelt der Arm aus
 var _ober: MultiMesh
 var _unter: MultiMesh
 var _mi: Array = []
@@ -105,7 +105,7 @@ func _mass(sk: Skeleton3D) -> float:
 ## Alles wieder dran (er steht neu da).
 func neu() -> void:
 	fehlt.clear()
-	heil = 2
+	heil = 3
 	var sk: Skeleton3D = m.skelett()
 	for name in (["hand_r"] if art == "arm" else ["thigh_l", "thigh_r"]):
 		sk.set_bone_pose_scale(sk.find_bone(name), Vector3.ONE * 0.001)

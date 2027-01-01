@@ -19,6 +19,8 @@ func _initialize() -> void:
 func _vorher(b: int) -> void:
 	b_ = spiel.banden
 	if b == 0:
+		while b_.baue_naechsten():
+			pass
 		if OS.get_environment("NR") == "":
 			for i in b_.orte.size():
 				if b_.orte[i].gang == "orange":
@@ -86,10 +88,11 @@ func _einzeln(b: int) -> void:
 			_knopf("schlagen")
 	if b in [345, 495]:
 		_pruef("Knopf heisst Kontern", merk.text == "Kontern", merk.text)
-		var ab_: int = m_.metall.fehlt.size() if chef_ == "beine" else 2 - m_.metall.heil
-		_pruef("Konter trifft das Metall", ab_ == (1 if b == 345 else 2) and m_.leben > 0.3, [ab_, m_.leben, m_.was, m_.ab])
+		var ab_: int = m_.metall.fehlt.size() if chef_ == "beine" else 3 - m_.metall.heil
+		_pruef("Konter trifft das Metall", ab_ == (1 if b == 345 or chef_ == "beine" else 2) and m_.leben > 0.3, [ab_, m_.leben, m_.was, m_.ab])
 	if b == 520:
 		if chef_ == "arm":
+			m_.gekontert(Vector3.FORWARD, true)
 			_pruef("Arm ab, kaempft mit links", m_.ab.has("unterarm_r") and m_.waffe == "links" and m_.leben > 0.3, [m_.ab, m_.waffe, m_.leben])
 		_pruef("Metall liegt da", b_._waffen.any(func(w): return w.k.visible), 0)
 	if b == 530:

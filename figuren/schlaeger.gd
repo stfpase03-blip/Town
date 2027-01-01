@@ -35,6 +35,10 @@ var _ansage := 0.0               # holt noch aus
 var _folge := 0                  # Schlaege in dieser Reihe
 var _gewehrt := 0                # so oft hat er hintereinander geblockt oder ist weggetaucht
 var _weich := Vector3.ZERO       # taucht zur Seite weg
+var nachschub := false           # kam im Kampf dazu
+var ueber := Vector3.INF         # erst dorthin (um die Ecke), dann zu mir
+var gezaehlt := false
+var _ring := 3.1
 var gibt_auf := false            # schwer verletzt und allein: haut ab
 var _platz_w := 0.0              # wo im Kreis um mich
 var _v := 0.0                    # laeuft gerade so schnell
@@ -53,6 +57,10 @@ func stelle_hin(ort: Vector3, blick: float, art: String) -> void:
 	_hieb = []
 	_v = 0.0
 	gibt_auf = false
+	nachschub = false
+	ueber = Vector3.INF
+	gezaehlt = false
+	_stockt = 0.0
 	_gewehrt = 0
 	_weich = Vector3.ZERO
 	if metall:
@@ -100,13 +108,11 @@ func abgefangen() -> void:
 func gekontert(vor: Vector3, arme: bool) -> void:
 	_gewehrt = 0
 	if metall and waffe != "links":
-		# mit den Greifarmen reisst das Metall sofort ab, mit der Faust beim zweiten Mal (ein Spinnenbein immer)
+		# mit den Greifarmen reisst das Metall beim zweiten Mal ab, mit der Faust beim dritten (ein Spinnenbein immer)
 		leben -= 0.1
 		metall.heil -= 2 if arme else 1
 		if metall.art == "beine":
 			_bein_ab(vor)
-			if arme:
-				_bein_ab(vor)
 		elif metall.heil <= 0:
 			reiss_ab("unterarm_r", vor * 5.0)
 		else:
@@ -228,6 +234,7 @@ func _los() -> void:
 	_hieb = []
 	_pause = randf_range(0.1, 0.5)
 	_platz_w = randf() * TAU
+	_ring = randf_range(2.9, 4.6) if bande.gebiet() else 3.1
 	nimm(waffe)
 
 
@@ -263,6 +270,8 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 		if leben > 0.0:
 			return
 	_hieb = []
+	if metall and bande.womit in ["arm", "haken"] and randf() < 0.65:
+		stark = false            # steht fest auf seinem Metall: taumelt nur
 	if bande.womit != "":
 		_treffer = 0             # umfallen erst beim Tritt, nicht schon beim dritten Treffer
 	super(stoss, stark, wunde)
@@ -276,7 +285,7 @@ func _wehrt_ab(stoss: Vector3) -> bool:
 	var vor := Vector3(sin(rotation.y), 0, cos(rotation.y))
 	if vor.dot(Vector3(stoss.x, 0, stoss.z).normalized()) > -0.4:
 		return false             # von hinten sieht er nichts
-	if bande.womit == "faust" and _gewehrt < 2 and randf() < 0.42:
+	if bande.womit == "faust" and _gewehrt < 2 and randf() < (0.6 if metall else 0.42):
 		_gewehrt += 1
 		_pause = minf(_pause, 0.25)
 		_block_t = 0.3
@@ -285,7 +294,7 @@ func _wehrt_ab(stoss: Vector3) -> bool:
 		if metall and waffe != "links":
 			leute.ton("metall_block", mitte(), -2.0)
 		return true
-	if bande.womit == "arm" and _gewehrt < 2 and randf() < 0.5:
+	if bande.womit == "arm" and _gewehrt < 2 and randf() < (0.62 if metall else 0.5):
 		_gewehrt += 1
 		was = "duckt"
 		_t = 0.35
@@ -307,7 +316,7 @@ func sterben(stoss: Vector3) -> void:
 	var lebte := leben > 0.0 or was != "tot"
 	super(stoss)
 	if lebte:
-		bande.gefallen()
+		bande.gefallen(self)
 
 
 func zertreten(stoss: Vector3) -> void:
@@ -335,7 +344,7 @@ func platzen(stoss: Vector3, kraft: float) -> void:
 	bande.alarm(self)
 	super(stoss, kraft)
 	if was == "weg":
-		bande.gefallen()
+		bande.gefallen(self)
 
 
 ## Die laufen nicht weg und gaffen nicht.
@@ -384,6 +393,13 @@ func _kampf(dt: float) -> void:
 		else:
 			_steh(ich, dt)
 		return
+	if ueber.is_finite():
+		if l < 9.0 or _stockt > 1.5 or Vector2(ueber.x - position.x, ueber.z - position.z).length() < 1.5:
+			ueber = Vector3.INF
+			_stockt = 0.0
+		else:
+			_renn(ueber, 6.0, dt)
+			return
 	var nah: bool = absf(hoehe) < 1.5
 	if nah and bande.darf_ran(self):
 		var h: Array = HIEBE[waffe].pick_random()
@@ -414,10 +430,10 @@ func _kampf(dt: float) -> void:
 		figur.einmal("wurf", 1.0)
 		return
 	_platz_w += dt * 0.25
-	var ring := 3.1 if nah and not welt.arme.draussen() else 6.5       # vor den Greifarmen halten die hinteren Abstand und werfen
+	var ring := _ring if nah and not welt.arme.draussen() else 6.5       # vor den Greifarmen halten die hinteren Abstand und werfen
 	var ziel := ich + Vector3(sin(_platz_w), 0, cos(_platz_w)) * ring
 	if l > ring + 2.5:
-		_renn(ich, 5.4, dt)
+		_renn(ich, 6.0 if l > 9.0 else 5.4, dt)
 	elif Vector2(ziel.x - position.x, ziel.z - position.z).length() > 1.1:
 		_renn(ziel, 2.6, dt)
 		if _stockt > 0.7:
@@ -470,7 +486,7 @@ func _schlage(dt: float, ich: Vector3, hoehe: float, l: float) -> void:
 		if w_art != "wurf" and _folge < 3 and l < 1.5 and absf(hoehe) < 1.0 and bande.darf_ran(self) and randf() < NOCHMAL.get(waffe, 0.0):
 			_hol_aus(HIEBE[waffe].pick_random())
 			return
-		_pause = randf_range(0.35, 1.1)
+		_pause = randf_range(0.35, 1.1) * (0.45 if metall else 1.0)
 		nimm(waffe)
 
 
