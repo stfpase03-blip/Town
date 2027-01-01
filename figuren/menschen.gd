@@ -65,13 +65,14 @@ func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	_nr += 1
 	_neu_t -= delta
-	if liste.size() < soll and _neu_t <= 0.0:
+	var zahl: int = liste.size() - welt.banden.aktive()      # die Schlaeger kommen dazu
+	if zahl < soll and _neu_t <= 0.0:
 		_neu_t = 0.12
 		_neuer()
-	elif liste.size() > soll:
+	elif zahl > soll:
 		var fern: Node3D = null
 		for m in liste:
-			if not m.gehalten and (fern == null or m.weit > fern.weit):
+			if not m.gehalten and not m.bande and (fern == null or m.weit > fern.weit):
 				fern = m
 		if fern != null and fern.weit > 30.0:
 			fern.verlasse_platz()
@@ -87,6 +88,8 @@ func _process(delta: float) -> void:
 		var m: Node3D = liste[i]
 		m.weit = m.position.distance_to(kam)
 		m.schritt(delta, _nr + i)
+		if m.bande:
+			continue               # um die kuemmert sich kern/banden.gd
 		if (_nr + i) % 12 == 0:
 			_umsicht(m)
 			var d := Vector2(m.position.x - ich.x, m.position.z - ich.z).length()
@@ -106,7 +109,7 @@ func _process(delta: float) -> void:
 ## Tote liegen lange da. Zu viele, oder lange nicht gesehen: dann kommt woanders jemand Neues.
 ## Wer lebt und einen sieht, erschrickt.
 func _leichen(ich: Vector3) -> void:
-	var tote: Array = liste.filter(func(m): return m.was == "tot" and not m.gehalten)
+	var tote: Array = liste.filter(func(m): return m.was == "tot" and not m.gehalten and not m.bande)
 	var weg: Node3D = null
 	for t in tote:
 		if (tote.size() > LEICHEN or t._t > 70.0) and t.position.distance_to(ich) > 14.0 and not _sichtbar(t.position) and (weg == null or t._t > weg._t):
@@ -229,7 +232,7 @@ func _umsicht(m: Node3D) -> void:
 		if o == m:
 			continue
 		var w: Vector3 = o.position - m.position
-		if absf(w.x) + absf(w.z) > 3.5 or absf(w.y) > 1.5:
+		if not o.visible or absf(w.x) + absf(w.z) > 3.5 or absf(w.y) > 1.5:
 			continue
 		var laengs := w.dot(vor)
 		var quer := w.dot(Vector3(-vor.z, 0, vor.x))

@@ -94,7 +94,9 @@ Fertig und im Spiel.
     - [x] Häuser im Reichenviertel: 9 Villen begehbar (zwei Stockwerke, Küche, Kamin, Billard, Bad, Tresor; Partyhaus mit DJ, Clubhaus mit Bar und Fitness), Haustür und Glastüren gehen von selbst auf, eigene Töne. Wartet auf Test. Stand davor: `798bbfc`.
     - [x] Hochhäuser: **nur Läden** (seine Entscheidung). 46 Läden, je Hochhaus einer: Bäckerei, Café, Pizzeria, Buchladen, Schuhladen, Frisör; Tür geht von selbst auf, eigene Töne. Einfach gehalten. Wartet auf Test. Stand davor: `c60b551`.
     - [ ] Irgendwann später (sein Wunsch): die Läden weiter ausbauen.
-  - Danach will er langsam **Gameplay, vielleicht Kämpfen**: vorher mit ihm besprechen.
+  - **Kämpfen, in Stufen** (immer nur die nächste, wenn er es sagt):
+    - [x] Schlägergruppen auf der ganzen Karte, wehren sich nur, wenn ich sie angreife (sein Wunsch). Dazu mein Lebensbalken. Wartet auf Test. Stand davor: `cd218f1`.
+    - [ ] Polizei, Spezialeinheit, Militär, Endgegner: nur Vorschlag, noch nicht bestellt.
   - [ ] 7. Neue Outfits.
   - [ ] 8. Seinen Bunker ausbauen, Feinarbeit, alles perfekt machen. Wie, besprechen wir, wenn es so weit ist.
   - Noch aus älteren Listen offen: Fahrer und Innenraum in Autos (F), Missionen, Knopf „Probe“ ausbauen.
@@ -122,6 +124,7 @@ Fertig und im Spiel.
 - `798bbfc`: Sofas, Flackern und Schatten in den Häusern behoben (danach „Weiter“, keine Kritik)
 - `10e20a6`: Häuser im Armenviertel und Koloss begehbar („An sich ist es top“)
 - `c60b551`: Villen begehbar (keine Kritik), Stand vor den Läden in den Hochhäusern
+- `cd218f1`: Läden in den Hochhäusern (keine Kritik), Stand vor den Schlägern
 
 ## Teile aus meinen anderen Projekten
 Er will, dass Passendes übernommen oder umgebaut wird (nur lesen, dort nichts ändern). Jeweils erst bei der Aufgabe:

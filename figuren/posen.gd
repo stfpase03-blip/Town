@@ -646,6 +646,20 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 		[0.22, box.call({"dreh": -0.60, "dreh_kopf": 0.52, "neig": 0.2, "al": [Vector3(0.55, 0.0, 0.84), Vector3(-0.86, 0.10, 0.50)], "fl": Vector3(0, -1, -0.2)})],
 		[0.30, box.call({"dreh": -0.85, "dreh_kopf": 0.70, "neig": 0.2, "al": [Vector3(0.20, -0.05, 0.98), Vector3(-0.92, 0.08, 0.36)], "fl": Vector3(0, -1, -0.2)})],
 		[0.42, box.call({"dreh": -0.5, "dreh_kopf": 0.42, "al": [Vector3(0.16, -0.60, 0.78), Vector3(-0.40, 0.60, 0.70)], "fl": Vector3(-0.7, -0.5, -0.3)})], [0.56, hut]]))
+	# --- Schlaeger (figuren/schlaeger.gd): wachsam stehen, Keule oder Rohr von oben, Messerstich, Flasche werfen
+	var deckung := b.animation([[0.0, hut], [0.45, box.call({"neig": 0.17, "dreh": -0.2, "dreh_kopf": 0.17, "al": [Vector3(0.12, -0.84, 0.55), Vector3(-0.2, 0.66, 0.72)]})], [0.9, hut]])
+	deckung.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("deckung", deckung)
+	var weit_aus: Dictionary = box.call({"dreh": -0.55, "dreh_kopf": 0.5, "neig": -0.1, "ar": [Vector3(-0.72, 0.5, -0.1), Vector3(0.05, 0.9, -0.45)], "fr": Vector3(1, 0, 0)})
+	var unten: Dictionary = box.call({"dreh": 0.55, "dreh_kopf": -0.45, "neig": 0.5, "ar": [Vector3(0.0, -0.42, 0.9), Vector3(0.3, -0.72, 0.62)], "fr": Vector3(1, 0, -0.1), "br": [Vector3(-0.10, -1, -0.20), Vector3(-0.02, -0.85, -0.60)]})
+	lib.add_animation("hieb", b.animation([[0.0, hut], [0.24, weit_aus], [0.36, weit_aus],
+		[0.42, box.call({"dreh": 0.1, "neig": 0.2, "ar": [Vector3(-0.25, 0.25, 0.92), Vector3(0.1, 0.55, 0.8)], "fr": Vector3(1, 0, 0)})], [0.48, unten], [0.62, unten], [0.95, hut]]))
+	var stich: Dictionary = box.call({"dreh": 0.5, "dreh_kopf": -0.42, "neig": 0.28, "sr": 0.2, "ar": [Vector3(-0.02, -0.4, 0.95), Vector3(0.08, -0.05, 1)], "fr": Vector3(0.3, 1, 0), "br": [Vector3(-0.10, -1, -0.20), Vector3(-0.02, -0.85, -0.60)]})
+	lib.add_animation("stich", b.animation([[0.0, hut], [0.16, box.call({"dreh": -0.5, "dreh_kopf": 0.42, "ar": [Vector3(-0.35, -0.8, -0.45), Vector3(0.05, -0.15, 1)], "fr": Vector3(0.5, 0.8, 0)})],
+		[0.27, stich], [0.36, stich], [0.6, hut]]))
+	var los: Dictionary = box.call({"dreh": 0.55, "dreh_kopf": -0.48, "neig": 0.42, "ar": [Vector3(0.0, 0.15, 1), Vector3(0.1, -0.15, 1)], "fr": Vector3(0, -1, 0), "br": [Vector3(-0.10, -1, -0.20), Vector3(-0.02, -0.85, -0.60)]})
+	lib.add_animation("wurf", b.animation([[0.0, hut], [0.22, box.call({"dreh": -0.6, "dreh_kopf": 0.54, "neig": -0.18, "ar": [Vector3(-0.7, 0.45, -0.35), Vector3(-0.1, 0.8, -0.6)], "fr": Vector3(0.3, 0, 1)})],
+		[0.31, box.call({"dreh": 0.0, "neig": 0.05, "ar": [Vector3(-0.4, 0.6, 0.45), Vector3(0.0, 0.8, 0.4)], "fr": Vector3(0.3, 0, 1)})], [0.37, los], [0.47, los], [0.75, hut]]))
 	b.genau = false
 	lib.add_animation("getroffen", b.animation([[0.0, deck], [0.08, mit.call({"neig": -0.38, "kopf": -0.45, "dreh": 0.3, "al": [Vector3(0.7, -0.6, 0.0), Vector3(0.3, -0.2, 0.8)], "ar": [Vector3(-0.7, -0.6, 0.0), Vector3(-0.3, -0.2, 0.8)]})], [0.45, deck]]))
 	# im Liegen gelten die Richtungen am Koerper: -y zu den Fuessen, +z zum Himmel

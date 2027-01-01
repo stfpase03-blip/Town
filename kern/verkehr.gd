@@ -675,6 +675,8 @@ func um_mich() -> void:
 		if e.v > 3.0 and (_nr + nr) % 3 == 0:
 			for m in welt.menschen.liste:
 				if absf(m.position.y - e.ort.y) < 1.0 and (m.steht() or m.unten() and m._hieb_t <= 0.0) and absf(m.position.x - e.ort.x) + absf(m.position.z - e.ort.z) < 4.5 and _beruehrt(e, m.position, 0.3):
+					if m.bande:
+						m.bande.fremd = 0.3   # das war nicht ich
 					if m.unten():             # ueberrollt
 						m.schlag(e.h * e.v * 0.35 + Vector3.UP * 1.5, true, clampf(e.v / 14.0, 0.3, 0.9))
 						m._hieb_t = 1.2

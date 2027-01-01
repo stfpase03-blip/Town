@@ -9,7 +9,7 @@ const Material_ := preload("res://bau/material.gd")
 static var _netze := {}
 
 
-## Zubehoer an die Figur haengen. art: "flasche", "dose", "kippe"
+## Zubehoer an die Figur haengen. art: "flasche", "dose", "kippe", Waffen: "keule", "rohr", "messer"
 static func gib(figur: Node3D, art: String, farbe := Color.WHITE) -> void:
 	var sk: Skeleton3D = figur.find_children("*", "Skeleton3D", true, false)[0]
 	var b := BoneAttachment3D.new()
@@ -72,6 +72,22 @@ static func _hole(art: String, farbe: Color) -> ArrayMesh:
 			n.rolle(Vector3(0, -0.05, 0), 0.0365, 0.0365, 0.08, Color(0.85, 0.8, 0.65), Netz.GLATT, Netz.MATT, 7, Basis(), false)
 		"dose":
 			n.rolle(Vector3(0, -0.06, 0), 0.034, 0.034, 0.13, farbe, Netz.GLATT, Netz.METALL, 8)
+		"keule":
+			var holz := Color(0.62, 0.42, 0.22)
+			n.rolle(Vector3(0, -0.13, 0), 0.026, 0.026, 0.025, holz, Netz.GLATT, Netz.LACK, 8)
+			n.rolle(Vector3(0, -0.105, 0), 0.016, 0.017, 0.24, Color(0.12, 0.12, 0.13), Netz.GLATT, Netz.MATT, 8)
+			n.rolle(Vector3(0, 0.135, 0), 0.017, 0.033, 0.3, holz, Netz.GLATT, Netz.LACK, 9)
+			n.rolle(Vector3(0, 0.435, 0), 0.033, 0.034, 0.22, holz, Netz.GLATT, Netz.LACK, 9)
+			n.kugel(Vector3(0, 0.655, 0), Vector3(0.034, 0.016, 0.034), holz, Netz.GLATT, Netz.LACK, 9, 5)
+		"rohr":
+			var rost := Color(0.42, 0.4, 0.39)
+			n.rolle(Vector3(0, -0.12, 0), 0.018, 0.018, 0.72, rost, Netz.GLATT, Netz.METALL, 8)
+			n.rolle(Vector3(0, 0.56, 0), 0.027, 0.027, 0.07, Color(0.5, 0.28, 0.16), Netz.GLATT, Netz.METALL, 8)
+		"messer":
+			n.kiste(Vector3(0, -0.005, 0), Vector3(0.018, 0.12, 0.028), Color(0.09, 0.08, 0.08), Netz.GLATT, Netz.LACK, 0.0)
+			n.kiste(Vector3(0, 0.062, 0), Vector3(0.022, 0.012, 0.045), Color(0.6, 0.6, 0.62), Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.14, 0), Vector3(0.005, 0.15, 0.028), Color(0.82, 0.84, 0.88), Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.222, 0.004), Vector3(0.0045, 0.02, 0.015), Color(0.82, 0.84, 0.88), Netz.GLATT, Netz.METALL, 0.0)
 		"kippe":
 			n.rolle(Vector3(0, 0.035, 0.05), 0.0055, 0.0055, 0.075, Color(0.93, 0.92, 0.88), Netz.GLATT, Netz.MATT, 5, Basis(Vector3.RIGHT, 0.9))
 			n.rolle(Vector3(0, 0.08, 0.108), 0.0065, 0.0065, 0.012, Color(1.0, 0.4, 0.1), Netz.GLATT, Netz.LEUCHT, 5, Basis(Vector3.RIGHT, 0.9))

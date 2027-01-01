@@ -9,7 +9,7 @@ var _vorher := {}
 func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
-	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60], [_verletzt, 90], [_knall, 420], [_haeuser, 620], [_stadtlaeden, 460]]
+	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60], [_verletzt, 90], [_knall, 420], [_haeuser, 620], [_stadtlaeden, 460], [_schlaeger, 200]]
 
 
 func _process(d: float) -> bool:
@@ -359,3 +359,34 @@ func _stadtlaeden(b: int) -> void:
 		_hin(merk.v.t * Vector3(0.6, 0.05, -4.4), 0.0)
 	if q == 79:
 		_pruef("Laden: %s, Tuer zu" % proben[i][1], g._klang_art == proben[i][1] and g._quelle.volume_db > -34.0 and _hat("ladentuer_zu"), [g._klang_art, g._quelle.volume_db, gehoert])
+
+
+## Schlaeger: jede Waffe klingt anders, Flasche zerspringt, umfallen, Herz bei wenig Leben
+func _schlaeger(b: int) -> void:
+	var bande: Node = spiel.banden
+	if b == 0:
+		_hin(Vector3(-52.2, 0.2, 20), PI)
+		_arme(false)
+	if b in [40, 60, 80, 100]:
+		var art: String = ["faust_ich", "keule", "rohr", "messer"][(b - 40) / 20]
+		_still()
+		bande.triff(0.01, Vector3.FORWARD, art, Vector3.ZERO)
+	if b in [44, 64, 84, 104]:
+		var art: String = ["faust_ich", "keule", "rohr", "messer"][(b - 44) / 20]
+		_pruef("Schlaeger trifft: " + art, _hat(art), gehoert)
+	if b == 110:
+		_still()
+		var f: Dictionary = bande._flaschen[0]
+		bande.set_process(true)
+		f.k.position = spiel.spieler.position + Vector3(0, 1.1, 2.0)
+		f.v = Vector3(0, 0, -14)
+		f.t = 3.0
+	if b == 130:
+		_pruef("Flasche zerspringt", _hat("flasche"), gehoert)
+		spiel.leben.wert = 0.2
+	if b == 135:
+		_pruef("Herz klopft bei wenig Leben", spiel.leben._herz.playing)
+		_still()
+		spiel.leben.treffer(1.0, Vector3.FORWARD)
+	if b == 145:
+		_pruef("umgehauen", _hat("umgehauen") and not spiel.leben._herz.playing, gehoert)

@@ -61,6 +61,8 @@ func _arme(an: bool) -> void:
 
 ## Alle anderen weg, einer steht vor mir.
 func _einer(abstand: float, seite := 0.0) -> void:
+	spiel.banden._raeume()          # die Schlaeger stoeren hier
+	spiel.banden.set_process(false)
 	for m in spiel.menschen.liste:
 		m._frisch()
 	while spiel.menschen.liste.size() > 1:

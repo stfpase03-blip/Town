@@ -14,6 +14,7 @@ const FEST := 1 | 8 | 16 | 64
 
 var welt: Node3D
 var leute: Node3D                # figuren/menschen.gd
+var bande: Node3D                # nur Schlaeger: kern/banden.gd
 var wege: Resource
 var figur: Node3D
 var was := "geht"                # geht, platz, staunt, duckt, taumelt, fliegt, liegt, steht_auf, flieht, gehalten, schwimmt, gestrandet, kriecht, tot, weg (zerplatzt)
@@ -64,6 +65,7 @@ var _hand := ""                  # was er gerade in der Hand hat
 var reich := false               # aus dem Reichenviertel: Schmuck, Sonnenbrille, Handtasche
 # --- Verletzungen
 var leben := 1.0                 # 0 = tot
+var zaeh := 1.0                  # kleiner = haelt mehr Schlaege aus
 var brueche := {}                # gebrochen: arm_l, arm_r, bein_l, bein_r
 var ab := {}                     # abgerissen: kopf, unterarm_l/_r, unterbein_l/_r
 var schlaff: RefCounted          # figuren/schlaff.gd, nur bei Toten
@@ -146,7 +148,7 @@ func _weg_damit(name: String) -> void:
 
 
 func steht() -> bool:
-	return was in ["geht", "platz", "staunt", "duckt", "taumelt", "flieht", "steht_auf", "gestrandet"]
+	return was in ["geht", "platz", "staunt", "duckt", "taumelt", "flieht", "steht_auf", "gestrandet", "kampf"]
 
 
 # ---------------------------------------------------------------- Hinstellen
@@ -440,6 +442,8 @@ func schritt(delta: float, nr: int) -> void:
 			_schwimme(dt)
 		"gestrandet":
 			_schau(welt.spieler.global_position, dt)
+		"kampf":
+			_kampf(dt)
 	if was in ["tot", "weg"]:
 		return
 	if leben <= 0.0 and not was in ["fliegt", "gehalten", "schwimmt"]:
@@ -456,6 +460,11 @@ func schritt(delta: float, nr: int) -> void:
 		_schatten = nah
 		for mi in _schattig:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nah else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Nur figuren/schlaeger.gd
+func _kampf(_dt: float) -> void:
+	pass
 
 
 ## Nach einer Stoerung: wegrennen, weitergehen, oder (kein Weg in der Naehe) stehen bleiben.
@@ -758,7 +767,7 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 		return
 	if wunde > 0.0:
 		_blute(wunde)
-		leben -= wunde * wunde * 0.33 + wunde * 0.09
+		leben -= (wunde * wunde * 0.33 + wunde * 0.09) * zaeh
 		if wunde >= 0.5 and randf() < wunde * 0.5:
 			brich(["arm_l", "arm_r", "arm_l", "arm_r", "bein_l", "bein_r"].pick_random())
 		var kopf := Vector3.UP * (0.25 if unten() else 0.8 if tief() else 1.5 if wunde < 0.4 else 1.15)

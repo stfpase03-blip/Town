@@ -29,6 +29,8 @@ var _drin := 0                 # so viele Schritte stecke ich schon in etwas Fes
 var _schmal := CapsuleShape3D.new()     # etwas schlanker als ich: fuer die Frage, ob hier Platz ist
 var _raus := Vector3.INF       # dorthin gleite ich aus etwas Niedrigem heraus
 var _klemmt := 0.0             # so lange (s) will ich weg und komme nicht vom Fleck
+var liegt := false             # umgehauen (kern/leben.gd)
+var _zuck := Vector2.ZERO     # ein Treffer laesst mich zucken
 var _seite := 1.0           # an welcher Seite an Masten vorbei
 
 
@@ -141,8 +143,10 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	# Hineinlehnen in Kurven, beim Anhalten leicht zurueck
 	var rate := angle_difference(dreh_alt, blick) / maxf(delta, 0.001)
 	_neige = lerpf(_neige, clampf(-rate * neu * 0.012, -0.14, 0.14) if _wende <= 0.0 else 0.0, minf(1.0, delta * 10.0))
-	figur.rotation.z = _neige
+	_zuck = _zuck.lerp(Vector2.ZERO, minf(1.0, delta * 9.0))
+	figur.rotation.z = _neige + _zuck.y
 	figur.rotation.x = lerpf(figur.rotation.x, 0.2 * minf(1.0, neu / 14.0) if getragen > 0.0 and hoch > 0.3 else -0.1 if _los_v > 1.5 or (_wende > 0.0 and _wende < 0.12) else 0.0, minf(1.0, delta * 14.0))
+	figur.rotation.x += _zuck.x * delta * 12.0
 	var waag := Vector3(sin(blick), 0, cos(blick)) * neu
 	velocity.x = waag.x
 	velocity.z = waag.z
@@ -242,7 +246,9 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	figur.position.y = hoch
 	_schlag_t -= delta
 	var steht := Vector2(velocity.x, velocity.z).length() < 0.4
-	if (_schlag_t > 0.0 or _schlag_t > -0.35 and _schlag_nr > 0 and steht and getragen <= 0.0) and am_boden and hoch < 0.3 and figur.jetzt.begins_with("x/schlag"):
+	if liegt:
+		pass
+	elif (_schlag_t > 0.0 or _schlag_t > -0.35 and _schlag_nr > 0 and steht and getragen <= 0.0) and am_boden and hoch < 0.3 and figur.jetzt.begins_with("x/schlag"):
 		pass                 # der Faustschlag laeuft gerade, danach bleiben die Faeuste kurz oben
 	elif not am_boden and kraft and velocity.length() > 9.0:
 		figur.zustand("x/fliegt")
@@ -252,6 +258,22 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		figur.zustand("x/getragen", 0.6 + v * 0.07)
 	else:
 		figur.laufe(v)
+
+
+## Ein Schlag trifft mich: ich zucke und rutsche ein Stueck, mehr nicht.
+func getroffen(vor: Vector3, s: float) -> void:
+	var laengs := vor.dot(Vector3(sin(blick), 0, cos(blick)))
+	var quer := vor.dot(Vector3(cos(blick), 0, -sin(blick)))
+	_zuck = Vector2(laengs, -quer) * (0.16 + s * 1.6)
+	if getragen <= 0.0 and am_boden and not liegt:
+		_ran = vor * (0.1 + s * 2.5)
+
+
+## Umgehauen: liegen bleiben, bis kern/leben.gd mich wieder aufstellt.
+func falle() -> void:
+	liegt = true
+	_ran = Vector3.ZERO
+	figur.einmal("umfallen", 1.0)
 
 
 ## Ein Auto hat mich erwischt: ein Satz zur Seite, sonst nichts.

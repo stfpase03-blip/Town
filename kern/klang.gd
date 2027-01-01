@@ -21,6 +21,7 @@ extends Node
 ## Laeden: ladenglocke = Tuer geht auf; kuehlschrank, automaten = Spielhalle (im Kreis).
 ## Villen: villentuer_auf/_zu = schwere Holztuer, schiebetuer_auf/_zu = Glastuer rollt, kamin = Feuer im Kamin (im Kreis).
 ## Laeden der Hochhaeuser: ladentuer_auf/_zu (Glastuer mit weicher Glocke), im Kreis: kaffee, foehn, uhr, ofen.
+## Schlaeger (kern/banden.gd): faust_ich, keule, rohr, messer = trifft mich, flasche = zerspringt; umgehauen = ich falle um, herz = fast kein Leben (im Kreis, kern/leben.gd).
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const SCHRITT := 1.45            # Meter je Schritt
@@ -31,7 +32,8 @@ const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_s
 	"schloss": 2, "tor_auf": 1, "tor_zu": 1, "aufzug_halt": 1, "vogel": 3, "moewe": 3, "schiffshorn": 2, "boje": 2,
 	"knochen": 3, "platzen": 3, "fetzen": 3, "abriss": 2, "zuendet": 1, "explosion": 3,
 	"haustuer_auf": 1, "haustuer_zu": 1, "tuer_auf": 2, "tuer_zu": 2, "tuer_tritt": 2, "ladenglocke": 1,
-	"schiebetuer_auf": 1, "schiebetuer_zu": 1, "villentuer_auf": 1, "villentuer_zu": 1, "ladentuer_auf": 1, "ladentuer_zu": 1}
+	"schiebetuer_auf": 1, "schiebetuer_zu": 1, "villentuer_auf": 1, "villentuer_zu": 1, "ladentuer_auf": 1, "ladentuer_zu": 1,
+	"faust_ich": 3, "keule": 2, "rohr": 2, "messer": 2, "flasche": 2, "umgehauen": 1}
 
 # Sprecher -> [Schreie, kurze Laute]
 const SPRECHER := {

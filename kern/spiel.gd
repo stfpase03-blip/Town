@@ -24,6 +24,8 @@ var anzeige: Label
 var probe: Node3D
 var menschen: Node3D
 var verkehr: Node3D
+var banden: Node3D             # Schlaeger (kern/banden.gd)
+var leben: Control              # mein Leben (kern/leben.gd)
 var wracks: Node3D
 var regler: Node
 var blut: Node3D
@@ -76,6 +78,9 @@ func _ready() -> void:
 
 	var ebene := CanvasLayer.new()
 	add_child(ebene)
+	leben = preload("res://kern/leben.gd").new()
+	leben.welt = self
+	ebene.add_child(leben)
 	steuerung = preload("res://ui/steuerung.gd").new()
 	ebene.add_child(steuerung)
 	anzeige = preload("res://ui/anzeige.gd").new()
@@ -89,7 +94,10 @@ func _ready() -> void:
 	add_child(haeuser)
 	menschen = preload("res://figuren/menschen.gd").new()
 	menschen.welt = self
+	banden = preload("res://kern/banden.gd").new()
+	banden.welt = self
 	add_child(menschen)
+	add_child(banden)
 	verkehr = preload("res://kern/verkehr.gd").new()
 	verkehr.welt = self
 	add_child(verkehr)
@@ -215,6 +223,11 @@ func _physics_process(delta: float) -> void:
 	var r: Vector2 = steuerung.richtung()
 	var richtung: Vector3 = kamera.vorwaerts() * r.y + kamera.rechts() * r.x
 	var sprung: bool = steuerung.gehalten.has("sprung") or Input.is_physical_key_pressed(KEY_SPACE)
+	if leben.liegt():
+		richtung = Vector3.ZERO
+		r = Vector2.ZERO
+		sprung = false
+		steuerung.gedrueckt.clear()
 	for name in steuerung.gedrueckt:
 		match name:
 			"arme": arme.umschalten()
@@ -224,6 +237,7 @@ func _physics_process(delta: float) -> void:
 				probe.umschalten()
 				steuerung.probe_an = probe.an
 				menschen.ruhe(probe.an)
+				banden.ruhe(probe.an)
 				verkehr.ruhe(probe.an)
 			"schlagen":
 				arme.schlag()

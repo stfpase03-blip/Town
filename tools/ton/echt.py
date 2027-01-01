@@ -592,3 +592,21 @@ schreibe("uhr_1", band(schlaege, 230, 1500), 0.45, 0.0005)
 n_ = int(R * 6)
 u_ = np.arange(n_) / R
 schreibe("ofen_1", rund(mix(6.0, (band(zl.standard_normal(n_), 210, 480), 0.5, 0.0), (np.sin(2 * np.pi * 236 * u_) * (1 + 0.2 * np.sin(2 * np.pi * 1.5 * u_)), 0.16, 0.0)), 5.0, 0.8), 0.42, 0.0005)
+
+# Schlaeger: was mich trifft, klingt dumpfer als meine eigenen Schlaege; Flasche zerspringt
+zb = np.random.default_rng(150)
+for i in range(3):
+    schreibe("faust_ich_%d" % (i + 1), mix(0.3, (band(rau(tempo(lies("%sPunch_medium_00%d.mp3" % (I, i)), 0.85), 5), 210, 900, (380, 0.8, 1.8)), 1.0, 0.0), (band(zb.standard_normal(int(R * 0.05)) * np.linspace(1, 0, int(R * 0.05)), 300, 1100), 0.25, 0.0)), 0.75, 0.4)
+for i in range(2):
+    punch = band(rau(tempo(lies("%sPunch_heavy_00%d.mp3" % (I, i)), 0.9), 5), 210, 1000)
+    schreibe("keule_%d" % (i + 1), mix(0.45, (punch, 0.9, 0.0), (band(tempo(lies("%sWood_medium_00%d.mp3" % (I, i)), 0.85), 260, 1900), 0.8, 0.0)), 0.85, 0.35)
+    schreibe("rohr_%d" % (i + 1), mix(0.6, (punch, 0.8, 0.0), (band(tempo(lies("%sMetal_medium_00%d.mp3" % (I, i)), 0.55), 230, 1300), 0.7, 0.0)), 0.8, 0.35)
+    schreibe("messer_%d" % (i + 1), mix(0.4, (band(luft(0.14, 1500, 700, 0.4, zb), 400, 1900), 0.5, 0.0), (band(tempo(lies(RP + "knifeSlice%s.mp3" % ("" if i == 0 else "2")), 0.62), 300, 1700), 0.7, 0.03), (punch, 0.35, 0.08)), 0.65, 0.35)
+    schreibe("flasche_%d" % (i + 1), mix(0.8, (band(tempo(lies("%sGlass_heavy_00%d.mp3" % (I, i + 1)), 0.9), 350, 3000), 1.0, 0.0), (band(tempo(lies("%sGlass_medium_00%d.mp3" % (I, i)), 1.1), 500, 3200), 0.4, 0.07), (band(tempo(lies("%sGlass_light_00%d.mp3" % (I, i)), 1.0), 500, 3000), 0.3, 0.17)), 0.65, 0.35)
+schreibe("umgehauen_1", mix(1.1, (band(rau(tempo(lies(I + "Punch_heavy_003.mp3"), 0.6), 6), 205, 700), 1.0, 0.0), (band(rau(tempo(lies(I + "Plank_medium_001.mp3"), 0.5), 5), 205, 600), 0.6, 0.4), (band(luft(0.8, 700, 260, 0.2, zb), 210, 900), 0.25, 0.1)), 0.8, 0.35)
+# Herzschlag: zwei dumpfe Schlaege je Sekunde
+hz_ = np.zeros(int(R * 2))
+for a_, st_ in ((0.05, 1.0), (0.3, 0.65), (1.05, 1.0), (1.3, 0.65)):
+    l_ = int(R * 0.16); t_ = np.arange(l_) / R
+    hz_[int(R * a_):int(R * a_) + l_] += st_ * np.sin(2 * np.pi * (95 * t_ + 1.2 * np.exp(-t_ * 30))) * np.exp(-t_ * 24) * np.minimum(1, t_ / 0.006)
+schreibe("herz_1", band(np.tanh(hz_ * 4), 205, 620), 0.6, 0.0005)
