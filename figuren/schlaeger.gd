@@ -312,7 +312,7 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 		bande.geblockt = true
 		return
 	_gewehrt = 0
-	if wunde >= 0.55 and not bande.matt and bande.womit in ["klinge", "arm", "haken"]:
+	if wunde >= 0.55 and not bande.matt and bande.womit in ["klinge", "arm", "haken", "wucht"]:
 		if metall and waffe != "links" and waffe != "tritt":
 			_metall_ab(stoss.normalized(), wunde)
 		elif metall == null and waffe != "" and randf() < 0.3:

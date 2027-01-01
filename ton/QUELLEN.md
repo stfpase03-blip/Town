@@ -22,7 +22,8 @@ Alles ist frei nutzbar (CC0 oder gemeinfrei).
 | `beil`, `hammer`, `ring`, `stein`, `packen`, `kette_los`, `kette_zieh`, `kettengriff`, `metallfaust`, `abprall` (Gang Grün) | npm `game-sound-effects` (Kenney; CC0) und selbst gerechnet (`tools/ton/echt.py`) |
 | `spinne`, `stachel`, `metallarm`, `metall_block`, `metall_ab` (Anführer) | npm `game-sound-effects` (Kenney; CC0), gemischt mit `tools/ton/echt.py` |
 | `anzug_an`, `anzug_aus`, `einrasten`, `panzer`, `eisenfaust`, `eisentritt`, `eisensprung`, `eisenlandung`, `eisenschritt` (Metallanzug) | npm `game-sound-effects` (Kenney; CC0) und selbst gerechnet (`tools/ton/echt.py`) |
-| `katana_zug`, `katana_wucht`, `katana_sturm`, `katana_schnitt`, `katana_klirr` (Katana) | npm `game-sound-effects` 0.2.6 (Kenney, OpenGameArt; CC0) und selbst gerechnet (`tools/ton/echt.py`) |
+| `griff`, `schleuder`, `ramme`, `einschlag` (so kämpft der Metallanzug) | npm `game-sound-effects` 0.2.6 (Kenney, OpenGameArt; CC0) und selbst gerechnet (`tools/ton/echt.py`) |
+| `katana_zug`, `katana_wucht`, `katana_sturm`, `katana_schnitt`, `katana_klirr` (Katana, zurzeit unbenutzt) | npm `game-sound-effects` 0.2.6 (Kenney, OpenGameArt; CC0) und selbst gerechnet (`tools/ton/echt.py`) |
 | `kamin` (Villen) | selbst gerechnet (`tools/ton/echt.py`) |
 | `beat` (Koloss) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
 | `motor_sport` | aus `motor.wav` (Wikimedia „Rover-v8-rr79“, gemeinfrei) |

@@ -28,9 +28,6 @@ var _blut_da := -1.0
 var gezogen := Vector3.ZERO     # an der Kette (figuren/schlaeger.gd): so schnell und dorthin
 var zug_t := 0.0               # ... und so lange noch (wird dauernd erneuert)
 var _ran := Vector3.ZERO    # Schritt nach vorn beim Zuschlagen
-var _satz := Vector3.ZERO   # Katana: soll ab diesem Zeitpunkt des Hiebs noch so weit vor
-var _satz_ab := 0.0
-var _satz_v := 10.0
 var getragen := 0.0         # > 0: die Arme tragen mich in diesem Tempo
 var decke := INF            # Hoehe der Decke ueber mir (Bruecke), sonst INF
 var hoch := 0.0             # so hoch heben sie mich
@@ -198,6 +195,14 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 			arme.welt.klang.kurz("eisensprung", -4.0, randf_range(0.95, 1.05))
 		elif arme != null:
 			arme.welt.klang.kurz("sprung", -7.0, randf_range(0.95, 1.1))
+	if anzug and not am_boden:
+		# Gegner in der Naehe: auf sie zu und schneller hinunter
+		var hin: Vector3 = arme.welt.geraet.wucht.stuerze()
+		if hin.is_finite():
+			if velocity.y < 0.0:
+				velocity.y -= 16.0 * delta
+			velocity.x = move_toward(velocity.x, hin.x, delta * 60.0)
+			velocity.z = move_toward(velocity.z, hin.z, delta * 60.0)
 	# Sturz: die Arme fangen mich kurz vor dem Boden ab
 	var fall := velocity.y
 	velocity.y = maxf(velocity.y, -30.0)
@@ -233,16 +238,6 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		else:
 			collision_mask |= 16
 			_raus = Vector3.INF
-	if _satz != Vector3.ZERO:
-		var t := hieb_t()
-		if t < 0.0:
-			_satz = Vector3.ZERO
-		elif t >= _satz_ab:
-			var stueck := _satz.limit_length(_satz_v * delta)
-			_satz -= stueck
-			move_and_collide(stueck)
-			if _satz.length_squared() < 0.0001:
-				_satz = Vector3.ZERO
 	if _ran != Vector3.ZERO:
 		var teil := _ran.limit_length(10.0 * delta)
 		_ran -= teil
@@ -286,6 +281,8 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	if am_boden and war_oben and fall < -5.0 and arme != null:
 		arme.gelandet(-fall)
 	if am_boden:
+		if anzug:
+			arme.welt.geraet.wucht._opfer = null
 		if war_oben and arme != null and spitze - position.y > 6.0:
 			arme.aufgeschlagen(spitze - position.y)
 		spitze = position.y
@@ -319,22 +316,16 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		figur.laufe(v)
 
 
-## Metallanzug: bei vollem Stick in gut einer Sekunde auf volles Tempo. Dicht vor Gegnern, beim Schlagen, im Haus
-## und im Bunker bleibt es beim normalen Rennen, sonst schiesst man im Kampf vorbei.
+## Metallanzug: bei vollem Stick in gut einer Sekunde auf volles Tempo, im Kampf schneller (wer im Weg steht, fliegt:
+## figuren/wucht.gd). Im Haus und im Bunker bleibt es beim normalen Rennen.
 func _nimm_anlauf(delta: float, anzug: bool, m: float, richtung: Vector3) -> void:
 	var darf: bool = anzug and m > 0.85 and _schlag_t <= 0.0 and _wende <= 0.0 and not liegt and not arme.welt.haeuser.drin and not arme.welt.bunker.innen
 	if anlauf > 0.6 and tempo_jetzt < 4.0:       # gegen eine Wand gerannt
 		darf = false
-	if darf and arme.welt.banden.wuetend:
-		for g in arme.welt.banden.leute:
-			var w: Vector3 = g.position - position
-			if g.visible and g.steht() and w.length() < 9.0 and w.dot(richtung) > 0.0:
-				darf = false
-				break
 	var vorher := anlauf
 	if darf:
 		if am_boden:      # in der Luft bleibt er, wie er ist
-			anlauf = minf(1.0, anlauf + delta / 1.1)
+			anlauf = minf(1.0, anlauf + delta / (0.65 if arme.welt.banden.wuetend else 1.1))
 	else:
 		anlauf = maxf(0.0, anlauf - delta / 0.25)
 	if vorher < 0.35 and anlauf >= 0.35:
@@ -392,27 +383,6 @@ func faust(richtung: Vector3, naeher := 0.0, art := "") -> int:
 	_ran = richtung * clampf(naeher, 0.0, 1.3)
 	figur.einmal("schlag_tritt" if _schlag_nr == 4 else "schlag%d" % _schlag_nr, 1.15)
 	return _schlag_nr
-
-
-## Hieb mit dem Katana (tools/figur/katana.gd): weg = so weit geht oder schiesst er dabei vor. false = geht gerade nicht
-func katana_hieb(richtung: Vector3, weg: float, name: String) -> bool:
-	if _schlag_t > 0.06 or not am_boden:
-		return false
-	_schlag_nr = 1
-	_schlag_t = figur.anim.get_animation("x/schlag_k_" + name).length * 0.87
-	blick = atan2(richtung.x, richtung.z)
-	anlauf = 0.0
-	_ran = Vector3.ZERO
-	_satz = richtung * weg
-	_satz_ab = {"breit": 0.10, "oben": 0.22, "sturm": 0.20}[name]
-	_satz_v = 15.0 if name == "sturm" else 9.0
-	figur.einmal("schlag_k_" + name, 1.0)
-	return true
-
-
-## Wie weit ist der Hieb? -1 = keiner (mehr)
-func hieb_t() -> float:
-	return figur.anim.current_animation_position if figur.jetzt.begins_with("x/schlag_k_") and not liegt else -1.0
 
 
 ## Der Schlag sitzt: kurz stecken bleiben. Nur meine Figur, nie das ganze Bild.

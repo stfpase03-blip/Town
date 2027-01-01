@@ -45,7 +45,6 @@ var _haus_rest := 0.0
 var _gerade := false
 const FOLGE := 2               # so viele Schlaege kommen nach einem Tipp von allein
 var _folge := 0
-var _wunsch := 0.0             # Katana: gewuenschter Hieb, so lange gilt der Tipp noch
 var _halte := 0.0              # so lange ist "Schlagen" schon gedrueckt
 var rand: Node3D               # Wiese, Huegel und Haeuser ausserhalb der Stadt (im Bunker unsichtbar)
 
@@ -286,7 +285,7 @@ func _physics_process(delta: float) -> void:
 			"schlagen":
 				arme.matt = false
 				if geraet.traegt():
-					_wunsch = 0.45        # ein Tipp = ein Hieb; zu frueh getippt, kommt er gleich danach
+					geraet.wucht.knopf()        # packen oder werfen, sofort
 				else:
 					arme.schlag()
 					_folge = FOLGE
@@ -299,14 +298,10 @@ func _physics_process(delta: float) -> void:
 	# Gedrueckt halten = weiterschlagen, und ein Tipp macht bei Gegnern und Autos gleich drei Schlaege: jedes Aufsetzen
 	# und Loslassen eines Fingers kann das iPhone bis 0,1 s aufhalten (ausserhalb vom Spiel), darum wenig tippen muessen
 	# Nur halten ist die faule Art: matte Schlaege, die sie meistens abwehren. Ein Tipp oder ein kurzes Wischen mit
-	# liegendem Finger (steuerung.gd) gibt drei volle. Mit dem Katana zaehlt nur der Tipp, Halten tut nichts.
+	# liegendem Finger (steuerung.gd) gibt drei volle. Im Metallanzug packt und wirft jeder Tipp, Halten tut nichts.
 	_halte = _halte + delta if steuerung.gehalten.has("schlagen") and not leben.liegt() else 0.0
-	_wunsch -= delta
 	if geraet.traegt():
 		_folge = 0
-		if _wunsch > 0.0 and arme.kann_schlagen():
-			_wunsch = 0.0
-			arme.schlag()
 	elif _halte > 1.0 and _folge == 0 and arme.kann_schlagen():
 		arme.matt = true
 		arme.schlag()

@@ -334,6 +334,7 @@ func um_mich(delta: float) -> void:
 		return
 	var getragen: bool = sp.getragen > 0.0 or sp.hoch > 0.5
 	var voraus := 1.2 + tempo * 0.36
+	var wucht: Node = welt.geraet.wucht if welt.geraet.traegt() else null
 	for m in liste:
 		var w: Vector3 = m.position - p
 		if absf(w.x) > 9.0 or absf(w.z) > 9.0 or absf(w.y) > 3.0 or m.gehalten or not m.visible:
@@ -347,6 +348,12 @@ func um_mich(delta: float) -> void:
 			continue
 		if not m.steht():
 			continue
+		if wucht and wucht.rammt(tempo):
+			if l < (1.4 if m.bande else 0.7) and absf(hoehe) < 1.5 and w.dot(vor) > -0.3:
+				wucht.ramme(m, w, vor, tempo)
+			continue
+		if wucht and not sp.am_boden and sp.velocity.y < -3.0:
+			continue                     # gleich kommt der Einschlag
 		# von oben auf jemanden gesprungen
 		if l < 0.62 and sp.velocity.y < -3.0 and not sp.am_boden and hoehe < -0.4 and hoehe > -2.1:
 			m.umwerfen(-sp.velocity.y)

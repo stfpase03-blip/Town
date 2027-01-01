@@ -190,6 +190,16 @@ func _schwer_(b: int) -> void:
 	var d: Vector3 = lebt[0].position - spiel.spieler.position
 	spiel.kamera.gier = lerp_angle(spiel.kamera.gier, atan2(d.x, d.z), 0.15)
 	d.y = 0
+	if wie == "rammen":              # nur rennen, nie druecken
+		if b % 90 < 50:
+			spiel.steuerung.stick = Vector2(0, -1.0)
+		return
+	if wie == "springen":            # nur springen
+		spiel.steuerung.stick = Vector2(0, -0.9) if d.length() > 1.5 else Vector2.ZERO
+		spiel.steuerung.gehalten["sprung"] = b % 30 < 15
+		if b % 30 == 15:
+			spiel.steuerung.gehalten.erase("sprung")
+		return
 	spiel.steuerung.stick = Vector2(0, -0.6) if d.length() > (3.0 if wie == "arme" else 1.7) else Vector2.ZERO
 	if wie == "halten":
 		spiel.steuerung.gehalten["schlagen"] = true

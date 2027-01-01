@@ -62,7 +62,7 @@ var _flaschen: Array = []
 var _waffen: Array = []         # aus der Hand geschlagen: {k, v, t, n}
 var matt := false               # dieser Schlag kommt nur vom Gedrueckthalten (spiel.gd)
 var spruenge := 0              # ueber Zaeune (nur fuer die Pruefung)
-var womit := ""                 # so schlage ich gerade: faust, haken, arm, klinge ("" = etwas anderes)
+var womit := ""                 # so schlage ich gerade: faust, haken, arm, wucht = Metallanzug ("" = etwas anderes)
 var geblockt := false           # der letzte Schlag ging ins Leere
 var _gefeiert := false
 var _nach_t := 0.0
@@ -704,7 +704,7 @@ func gefesselt() -> bool:
 
 
 func darf_packen() -> bool:
-	return halter == null and zieht == null and _griff_t <= 0.0 and welt.spieler.hoch < 0.4 and not welt.arme.steuert() and lebende() > 1
+	return halter == null and zieht == null and _griff_t <= 0.0 and welt.spieler.anlauf < 0.3 and welt.spieler.hoch < 0.4 and not welt.arme.steuert() and lebende() > 1
 
 
 func halte(wer: Node3D) -> void:

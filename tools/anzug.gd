@@ -1,7 +1,7 @@
 extends "res://tools/kampf.gd"
 ## Pruefung von Werkbank und Metallanzug (kern/geraet.gd, figuren/anzug.gd).
-## TEIL=zuege (Werkbank, Anzug an/aus, Springen, Leben, Umfallen, Katana; SAAT, NR)
-## TEIL=schwer (WIE=lahm/wild/halten, NR: wer gewinnt?) bild (OUT; WAS=bank/karte/stand/start/blut/an/haltung/breit/oben/sturm, MIT=1)
+## TEIL=zuege (Werkbank, Anzug an/aus, Springen, Leben, Umfallen, Packen, Rammen, Einschlag; SAAT, NR)
+## TEIL=schwer (WIE=lahm/wild/rammen/springen/halten, NR: wer gewinnt?) bild (OUT; WAS=bank/karte/stand/start/blut/an/packen/ramme/einschlag, MIT=1)
 
 const P := preload("res://stadt/plan.gd")
 const UNTEN := P.BUNKER.y - P.BUNKER_TIEF + 0.05
@@ -12,8 +12,8 @@ func _initialize() -> void:
 	match OS.get_environment("TEIL"):
 		"schwer": schritte = [[_da, 200], [_zieh_an, 70], [_schwer_, 7000]]
 		"bild":
-			schritte = ([[_da, 200], [_zieh_an, 70]] if OS.get_environment("WAS") in ["breit", "oben", "sturm", "haltung"] else []) + [[_fotos, 200 if OS.get_environment("WAS") == "haltung" else 130]]
-		_: schritte = [[_bank, 480], [_springen, 760], [_leben, 560], [_da, 200], [_zieh_an, 70], [_folgen, 1900], [_viele, 390]]
+			schritte = ([[_da, 200], [_zieh_an, 70]] if OS.get_environment("WAS") in ["packen", "ramme", "einschlag"] else []) + [[_fotos, 130]]
+		_: schritte = [[_bank, 480], [_springen, 760], [_leben, 560], [_da, 200], [_zieh_an, 70], [_packen_, 900], [_rammen_, 240], [_springen_, 260]]
 
 
 func _tipp(p: Vector2) -> void:
@@ -118,65 +118,118 @@ func _leben(b: int) -> void:
 		_foto("aufgewacht")
 
 
-## Viele Hiebe auf einen nach dem anderen: kommen alle drei vor, treffen sie?
-func _folgen(b: int) -> void:
+## Fuenf stehen um mich herum (nur so weit, wie weit sagt), die anderen sind weg
+func _fuenf(weit: float, breit := 0.5, tief := 0.0) -> void:
+	_allein(weit)
+	var p: Vector3 = spiel.spieler.position
+	# dorthin, wo am meisten frei ist
+	var best := 0.0
+	for i in 16:
+		var r := Vector3(sin(i * TAU / 16), 0, cos(i * TAU / 16))
+		var frei := 16.0
+		for quer in [-1.2, 0.0, 1.2]:
+			var o: Vector3 = p + Vector3.UP * 0.6 + r.cross(Vector3.UP) * quer
+			var h: Dictionary = spiel.menschen.strahl(o, o + r * 16.0, 1 | 8 | 16)
+			if not h.is_empty():
+				frei = minf(frei, o.distance_to(h.position))
+			for l in [4.0, 8.0, 12.0]:
+				if l < frei and absf(P.boden(o.x + r.x * l, o.z + r.z * l, p.y) - p.y) > 0.8:
+					frei = l
+		if frei > best:
+			best = frei
+			spiel.spieler.blick = atan2(r.x, r.z)
+	spiel.kamera.gier = spiel.spieler.blick
+	for i in 5:
+		var m = b_.leute[i]
+		var w: float = spiel.spieler.blick + (i - 2) * breit
+		m.stelle_hin(p + Vector3(sin(w), 0, cos(w)) * (weit + tief * i), w + PI, "stehen")
+		m.visible = true
+		m.leben = 1.0
+		m._los()
+		m._pause = 9.0
+
+
+func _ruhig() -> void:
+	for i in 5:
+		b_.leute[i]._pause = 9.0
+	spiel.leben.wert = 1.0
+
+
+## Jeder Druck packt oder wirft sofort, auch beim Rennen
+func _packen_(b: int) -> void:
 	if b == 0:
-		merk = {"arten": {}, "hiebe": 0, "getroffen": 0, "um": 0, "block": 0, "zuviel": 0, "art": "", "klinge": 0.0}
-	var k := b % 80
+		merk = {"n": 0, "pack": 0, "wurf": 0, "um": 0, "steht": 0, "hoch": 0.0, "nah": 9.0, "text": {}}
+	var k := b % 90
 	if k == 2:
-		_allein(1.5 + 0.5 * (b / 80 % 4))
-		m_._pause = 9.0
-	if k in [6, 9, 12]:          # wildes Druecken ist trotzdem nur ein Hieb
+		_fuenf(2.4)
+	if k > 2:
+		_ruhig()
+	var rennt := b >= 450
+	spiel.steuerung.stick = Vector2(0, -0.6) if rennt and k > 20 and k < 60 else Vector2.ZERO
+	if k == 30:
+		merk.n += 1
 		_knopf("schlagen")
-	if k == 6:
-		merk.hiebe += 1
-	if k == 14:
-		merk.art = spiel.spieler.figur.jetzt
-		merk.arten[merk.art] = merk.arten.get(merk.art, 0) + 1
-	if k == 50 and spiel.spieler.figur.jetzt != merk.art:
-		merk.zuviel += 1
-	merk.klinge = maxf(merk.klinge, spiel.geraet._klinge)
-	if k == 66 and b > 0:
-		if m_.leben < 1.0:
-			merk.getroffen += 1
-		elif b_.geblockt:
-			merk.block += 1
-		if m_.was in ["fliegt", "liegt", "tot", "weg", "kriecht", "schlaff"]:
-			merk.um += 1
-	if b == 1899:
-		_pruef("alle drei Hiebe kommen vor, nach Zufall", merk.arten.size() == 3 and merk.arten.keys().all(func(a): return a.begins_with("x/schlag_k_")), merk.arten)
-		_pruef("fast alle treffen", merk.getroffen + merk.block >= merk.hiebe - 3 and merk.getroffen > merk.hiebe * 0.6, merk)
-		_pruef("ein Druck = ein Hieb", merk.zuviel == 0, merk.zuviel)
-		_pruef("Blut an der Klinge", merk.klinge > 0.08, merk.klinge)
+	if k == 32:
+		merk.pack += 1 if spiel.arme.traegt != null else 0
+		merk.wen = spiel.arme.traegt
+	if k == 44 and spiel.arme.traegt:
+		merk.text[spiel.steuerung._schlag] = true
+		var m: Node3D = spiel.arme.traegt
+		merk.hoch = maxf(merk.hoch, m.position.y - spiel.spieler.position.y)
+		merk.nah = minf(merk.nah, Vector2(m.position.x - spiel.spieler.position.x, m.position.z - spiel.spieler.position.z).length())
+		merk.steht += 1 if rennt and spiel.spieler.tempo_jetzt < 1.0 else 0
+	if k == 46:
+		_knopf("schlagen")
+	if k == 48:
+		merk.wurf += 1 if spiel.arme.traegt == null and merk.wen and merk.wen.was in ["fliegt", "tot", "weg", "liegt"] else 0
+	if k == 85:
+		merk.um += b_.leute.slice(0, 5).filter(func(m): return m.leben < 1.0 and m != merk.wen).size()
+	if b == 899:
+		_pruef("jeder Druck packt", merk.pack == merk.n, merk)
+		_pruef("der naechste wirft", merk.wurf == merk.n, merk)
+		_pruef("Knopf heisst Werfen, dann Greifen", merk.text.keys() == ["Werfen"] and spiel.steuerung._schlag == "Greifen", [merk.text, spiel.steuerung._schlag])
+		_pruef("er haengt an der Hand in der Luft", merk.hoch > 0.25 and merk.nah > 0.35 and merk.nah < 1.3, [merk.hoch, merk.nah])
+		_pruef("er reisst andere um", merk.um >= merk.n, merk.um)
+		_pruef("ich bleibe dabei nicht stehen", merk.steht == 0, merk.steht)
 
 
-## Fuenf stehen dicht um mich: breiter Hieb und Sturm treffen mehrere, der von oben einen
-func _viele(b: int) -> void:
-	var k := b % 130
-	var art: String = ["breit", "oben", "sturm"][mini(b / 130, 2)]
-	if k == 2:
-		_allein(1.6)
-		spiel.geraet.nur = art
-		var p: Vector3 = spiel.spieler.position
-		for i in 5:
-			var m = b_.leute[i]
-			var w: float = spiel.spieler.blick + (i - 2) * (0.55 if art != "sturm" else 0.12)
-			m.stelle_hin(p + Vector3(sin(w), 0, cos(w)) * (1.9 if art != "sturm" else 1.2 + 0.75 * i), w + PI, "stehen")
-			m.visible = true
-			m.leben = 1.0
-			m._los()
-			m._pause = 9.0
-			m._gewehrt = 9
-	if k > 2 and k < 60:
-		for i in 5:
-			b_.leute[i]._pause = 9.0
-	if k == 5:
-		_knopf("schlagen")
-	if k == 60:
-		var n: int = b_.leute.slice(0, 5).filter(func(m): return m.leben < 1.0).size()
-		_pruef("%s: trifft %d" % [art, n], n == 1 if art == "oben" else n >= 3)
-	if b == 389:
-		spiel.geraet.nur = ""
+## Mit vollem Stick durch fuenf hindurch, ohne Knopf
+func _rammen_(b: int) -> void:
+	if b == 2:
+		_fuenf(7.0, 0.06, 1.0)
+		merk = {"tempo": 99.0, "flog": {}}
+	if b < 20:
+		return
+	_ruhig()
+	spiel.steuerung.stick = Vector2(0, -1.0) if b < 130 else Vector2.ZERO
+	for i in 5:
+		if b_.leute[i].was in ["fliegt", "tot", "weg"]:
+			merk.flog[i] = true
+	if not merk.flog.is_empty() and b < 90:
+		merk.tempo = minf(merk.tempo, spiel.spieler.tempo_jetzt)
+	if b == 239:
+		_pruef("gerammt: mindestens 3 von 5 fliegen", merk.flog.size() >= 3, merk.flog.keys())
+		_pruef("und ich werde nicht langsamer", merk.tempo > 7.0, merk.tempo)
+
+
+## Hoch und mitten in sie hinein
+func _springen_(b: int) -> void:
+	if b == 2:
+		_fuenf(6.0, 0.14)
+		merk = {"flog": {}, "stand": 0}
+	if b < 20:
+		return
+	_ruhig()
+	spiel.steuerung.stick = Vector2(0, -1.0) if b < 60 else Vector2.ZERO
+	if b == 24:
+		spiel.steuerung.gehalten["sprung"] = true
+	if b == 40:
+		spiel.steuerung.gehalten.clear()
+	for i in 5:
+		if b_.leute[i].was in ["fliegt", "tot", "weg"]:
+			merk.flog[i] = true
+	if b == 259:
+		_pruef("Einschlag: mindestens 3 von 5 fliegen", merk.flog.size() >= 3, [merk.flog.keys(), spiel.spieler.position.distance_to(b_.leute[2].position)])
 
 
 func _fotos(b: int) -> void:
@@ -219,20 +272,8 @@ func _fotos(b: int) -> void:
 				spiel.kamera.gier = 2.2 + PI * 0.8
 			if b == 60: _knopf("arme")
 			if b in [75, 88, 100, 125]: _foto("an%d" % b)
-		"breit", "oben", "sturm":
-			_hieb_foto(b, was)
-		"haltung":
-			if b == 0:
-				merk = {"k": _kamera()}
-				_allein(5.0)
-				m_.visible = false
-			b_.ich = Vector3(0, 500, 0) if b < 60 else spiel.spieler.position
-			spiel.geraet.katana.kampf = b >= 60
-			spiel.steuerung.stick = Vector2(0, -1.0) if b >= 100 and b < 190 else Vector2.ZERO
-			RenderingServer.render_loop_enabled = b < 3 or [40, 95, 128, 180].any(func(x): return b >= x - 3 and b < x + 5)
-			spiel.leben.schutz = 9.0
-			_schau_zu(merk.k, 0.6 if b < 150 else 2.4)
-			if b in [40, 95, 128, 180]: _foto("haltung%d" % b)
+		"packen", "ramme", "einschlag":
+			_kampf_foto(b, was)
 
 
 func _kamera() -> Camera3D:
@@ -256,27 +297,28 @@ func _schau_zu(k: Camera3D, w: float, weit := 5.2) -> void:
 	k.look_at_from_position(p + Vector3(sin(a), 0.22, cos(a)) * weit, p)
 
 
-## Ein Hieb Bild fuer Bild; MIT=1 mit Gegnern
-func _hieb_foto(b: int, was: String) -> void:
+## Ein Angriff Bild fuer Bild
+func _kampf_foto(b: int, was: String) -> void:
 	if b == 0:
 		merk = {"k": _kamera()}
+		merk.k.fov = 42.0
 	if b == 20:
-		_allein(3.2 if was == "sturm" else 1.9)
-		m_._pause = 9.0
-		m_._gewehrt = 9
-		m_.visible = OS.get_environment("MIT") != ""
-		if not m_.visible:
-			m_.position.y += 50.0
-			m_.was = "weg"
-		spiel.geraet.nur = was
-		spiel.spieler.beschmiere(0.35)
-		spiel.geraet._klinge = 0.7
-	if b == 40:
-		spiel.geraet.katana.kampf = true
+		_fuenf({"packen": 2.3, "ramme": 7.0, "einschlag": 6.0}[was], 0.06 if was == "ramme" else 0.3, 1.0 if was == "ramme" else 0.0)
+		spiel.spieler.beschmiere(0.3)
+	if b > 20:
+		_ruhig()
+	var t := b - 40
+	if was == "packen" and t in [0, 30]:
 		_knopf("schlagen")
-	_schau_zu(merk.k, -0.75 if was != "oben" else -1.2)
-	var bilder: Array = {"breit": [10, 17, 20, 22, 24, 27, 36, 52], "oben": [12, 20, 25, 27, 29, 32, 42, 58], "sturm": [10, 16, 21, 24, 26, 28, 36, 54]}[was]
-	RenderingServer.render_loop_enabled = b < 3 or b > 46 and bilder.any(func(x): return b - 40 >= x - 3 and b - 40 <= x + 1)
-	if b - 40 in bilder:
+	if was != "packen":
+		spiel.steuerung.stick = Vector2(0, -1.0) if t > 0 and t < (60 if was == "ramme" else 30) else Vector2.ZERO
+	if was == "einschlag" and t == 2:
+		spiel.steuerung.gehalten["sprung"] = true
+	if t == 20:
+		spiel.steuerung.gehalten.clear()
+	_schau_zu(merk.k, -1.1 if was != "packen" else -0.8 if OS.get_environment("HINTEN").is_empty() else 2.9, 6.4)
+	var bilder: Array = {"packen": [2, 5, 10, 24, 32, 35, 40, 48], "ramme": [20, 30, 36, 42, 46, 50, 56, 62], "einschlag": [30, 62, 74, 80, 83, 86, 92, 100]}[was]
+	RenderingServer.render_loop_enabled = b < 3 or b > 30 and bilder.any(func(x): return t >= x - 3 and t <= x + 1)
+	if t in bilder:
 		warte = 3                # gleich dieses Bild, nicht erst vier spaeter
-		_foto("%s%s%02d" % [was, "m" if OS.get_environment("MIT") else "", b - 40])
+		_foto("%s%02d" % [was, t])

@@ -69,6 +69,7 @@ var reich := false               # aus dem Reichenviertel: Schmuck, Sonnenbrille
 # --- Verletzungen
 var leben := 1.0                 # 0 = tot
 var haerte := 1.0                # kleiner = Aufprall und Sturz tun weniger weh (Anfuehrer)
+var wurf_weit := 0.95            # so nah an seiner Flugbahn reisst er andere um (figuren/wucht.gd)
 var zaeh := 1.0                  # kleiner = haelt mehr Schlaege aus
 var brueche := {}                # gebrochen: arm_l, arm_r, bein_l, bein_r
 var ab := {}                     # abgerissen: kopf, unterarm_l/_r, unterbein_l/_r
@@ -985,7 +986,7 @@ func _fliege(dt: float) -> void:
 		figur.spiele("x/zappelt", 0.9)
 		return
 	if tempo > 7.0:
-		leute.treffe(self, q, 0.95, v)
+		leute.treffe(self, q, wurf_weit, v)
 	var tief: float = Plan.boden(q.x, q.z, q.y) + 0.3
 	if q.y < tief and leute.strahl(q + Vector3.UP * 0.1, q - Vector3.UP * 12.0, 1).is_empty():       # wie in schlaff.gd
 		q.y = tief
@@ -1013,6 +1014,7 @@ func _lege(ort: Vector3) -> void:
 		ort = h.position
 	ort = _platz_zum_liegen(ort)
 	was = "liegt"
+	wurf_weit = 0.95
 	_t = 0.0
 	_bauch = wrapf(_achse.rotation.x, -PI, PI) > 0.0 or _schwer()
 	_warte = randf_range(1.4, 3.0) + (1.0 - leben) * 5.0      # wer viel abbekommt, bleibt laenger liegen

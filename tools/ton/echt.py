@@ -684,6 +684,23 @@ for i in range(3):
     sch_ = gedaempft(tempo(lies(RP + "knifeSlice%s.mp3" % ("" if i % 2 == 0 else "2")), 0.42 + 0.05 * i), 1150)
     nass_ = gedaempft(rau(tempo(lies("%sPunch_medium_00%d.mp3" % (I, i)), 0.55), 4), 780)
     schreibe("katana_schnitt_%d" % (i + 1), mix(0.5, (sch_, 1.0, 0.0), (nass_, 0.9, 0.015), (gedaempft(tempo(lies("%sSoft_medium_00%d.mp3" % (I, i)), 0.7), 620), 0.6, 0.0), (gedaempft(tempo(lies("%s/cloth%d.mp3" % (G + "/rpg-audio", i + 1)), 0.7), 1000), 0.35, 0.05), (gedaempft(tempo(lies("%sWood_light_00%d.mp3" % (I, i)), 0.5), 800), 0.3, 0.05)), 0.86, 0.45)
+# So kaempft der Anzug (figuren/wucht.gd), alles dumpf: griff = Metallhand schliesst sich um ihn (Stoff, satter Griff, ein Knack),
+# schleuder = er fliegt los (Luftzug mit Stoff), ramme = ich renne ihn um (Masse und Knochen), einschlag = ich lande zwischen ihnen
+# (grosser tiefer Schlag, Stein bricht, Brocken fallen nach)
+zw = np.random.default_rng(520)
+for i in range(3):
+    fl_ = lies("%sPunch_heavy_00%d.mp3" % (I, i))
+    sh_ = lies("%sSoft_heavy_00%d.mp3" % (I, i))
+    ho_ = lies("%sWood_light_00%d.mp3" % (I, i))
+    st_ = lies("%sfootstep_concrete_00%d.mp3" % (G + "/impact-sounds/", i))
+    tu_ = lies("%scloth%d.mp3" % (G + "/rpg-audio/", i + 1))
+    schreibe("ramme_%d" % (i + 1), mix(0.42, (gedaempft(rau(tempo(sh_, 0.62 + 0.05 * i), 7), 520), 1.0, 0.0), (gedaempft(rau(tempo(fl_, 0.72), 5), 640), 0.9, 0.006), (nur_anschlag(gedaempft(tempo(ho_, 0.5 + 0.06 * i), 860), 0.06), 0.5, 0.035), (gedaempft(tempo(tu_, 0.8), 900), 0.25, 0.05)), 0.9, 0.45)
+    if i == 2:
+        continue
+    schreibe("griff_%d" % (i + 1), mix(0.26, (nur_anschlag(gedaempft(tempo(lies("%sMetal_medium_00%d.mp3" % (I, i)), 0.42), 640), 0.03), 0.6, 0.0), (gedaempft(rau(tempo(sh_, 0.95), 4), 600), 1.0, 0.0), (gedaempft(tempo(tu_, 0.9), 980), 0.5, 0.02), (nur_anschlag(gedaempft(tempo(ho_, 0.75), 900), 0.03), 0.35, 0.075)), 0.72, 0.5)
+    schreibe("schleuder_%d" % (i + 1), mix(0.5, (gedaempft(tempo(lies(G + "/opengameart/whoosh-%d.mp3" % (2 + 2 * i)), 0.72), 820), 1.0, 0.0), (gedaempft(luft(0.36, 320, 760, 0.3, zw), 860), 0.7, 0.0), (gedaempft(tempo(tu_, 0.7), 900), 0.35, 0.02)), 0.72, 0.4)
+    schreibe("einschlag_%d" % (i + 1), mix(1.15, (gedaempft(rau(tempo(sh_, 0.36), 9), 420), 1.0, 0.0), (gedaempft(rau(tempo(fl_, 0.48), 6), 520), 0.8, 0.0), (gedaempft(tempo(st_, 0.42), 700), 0.6, 0.02),
+        (gedaempft(tempo(st_, 0.6), 780), 0.35, 0.17), (gedaempft(tempo(st_, 0.75), 800), 0.22, 0.31), (gedaempft(tempo(st_, 0.9), 800), 0.13, 0.46), (gedaempft(luft(0.9, 420, 230, 0.12, zw), 560), 0.35, 0.04)), 0.94, 0.4)
 # der Anzug faltet sich Platte fuer Platte aus dem Geraet, am Ende sitzt er satt; zurueck andersherum.
 # Jede Platte ist ein dumpfes Klacken von Holz und Sack, kein Blech
 for name_, um_ in (("anzug_an_1", False), ("anzug_aus_1", True)):

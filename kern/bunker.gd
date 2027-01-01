@@ -379,15 +379,6 @@ func _stelle_anzug() -> void:
 	mat.set_shader_parameter("blut", 0.0)
 	mi.set_surface_override_material(0, mat)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	preload("res://figuren/katana.gd").haenge_an(sk).material_override = _blank()
-
-
-## Das Katana am Staender ist immer sauber
-func _blank() -> ShaderMaterial:
-	var m: ShaderMaterial = preload("res://figuren/katana.gd").material().duplicate()
-	m.set_shader_parameter("blut", 0.0)
-	m.set_shader_parameter("offen", 1.0)
-	return m
 
 
 ## Nur was gerade nicht in meinem Geraet steckt, liegt hier.
