@@ -126,6 +126,7 @@ func _laeuft(b: int, o: Vector3) -> void:
 	if b % 600 == 599:
 		for q in V.autos:
 			if q.steht > 18: print("      STAU b%d kn%s r%d l%d s%.0f nach%d kurve%s frei%s steht%.0f ziel%.1f %s" % [b, q.kn, q.r, q.l, q.s, q.nach, q.kurve, q.frei, q.steht, q.ziel_v, q.ort])
+	spiel.banden._friede = 1e9          # keine Streife: wer kaempft, liegt auch ohne Auto
 	if b % 10 == 0:
 		for i in V.autos.size():
 			for j in i:

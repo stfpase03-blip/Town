@@ -1,6 +1,6 @@
 extends "res://tools/kampf.gd"
 ## Pruefung der Anfuehrer mit Metall (figuren/metall.gd). CHEF=beine/arm (Orange), klingen/sprung (Weiss), kette/halb (Gruen), NR=Ort (sonst der erste seiner Gang)
-## TEIL=gruen (CHEF=kette: festhalten, Hammer, Stein, befreien)
+## TEIL=gruen NR=52 (festhalten, Hammer, Stein, befreien)
 ## TEIL=zuege (Treffer, Konter, abreissen, tot, wieder heil) schwer (WIE=wild/kontern/arme, mit der ganzen Gruppe) lauf (kommt er ueberall zu mir?) bild (WAS=steht/stich/ab/tot/gehalten, OUT)
 
 var chef_ := ""
@@ -25,7 +25,7 @@ func _vorher(b: int) -> void:
 			pass
 		if OS.get_environment("NR") == "":
 			for i in b_.orte.size():
-				if b_.orte[i].gang == ("orange" if chef_ in ["beine", "arm"] else "weiss" if chef_ in ["klingen", "sprung"] else "gruen"):
+				if b_.orte[i].gang == ("hafen" if chef_ in ["beine", "arm"] else "villen" if chef_ in ["klingen", "sprung"] else "mitte"):
 					nr_ = i
 					break
 		for g in b_.ART:

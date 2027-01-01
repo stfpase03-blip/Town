@@ -29,6 +29,10 @@ func _allein(weit := 1.1, waffe := "") -> void:
 	spiel.leben.schutz = 0.0
 	spiel.spieler.beschmiere(-1.0)
 	b_._stelle_auf(nr_)
+	if b_._opfer:                # steht sonst im Weg
+		var op: Node3D = b_._opfer
+		b_._lass_opfer()
+		spiel.menschen._stelle(op, false)
 	b_.orte[nr_].rest = 0        # kein Nachschub, sonst kommt derselbe als neuer Mann wieder
 	m_ = b_.leute[0]
 	for o in b_.leute:

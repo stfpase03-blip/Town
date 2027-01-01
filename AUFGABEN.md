@@ -78,7 +78,8 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
   - [ ] Grafik Schritt 2: Farben, Licht, weniger körnige Muster. Schritt 3: Figuren und Autos runder.
   - [ ] Weitere Teile für die Werkbank, wenn er welche nennt
   - [x] Grün mit Kettenhand und dem Halben (Altstadt, Innenstadt; packen einen fest, Beil, Vorschlaghammer, Schlagring, Pflastersteine). Wartet auf seinen Test. Stand davor: `b1607fe`.
-  - [ ] Gebiete sichtbar machen (Zeichen an den Wänden), Gangs kämpfen gegeneinander
+  - [x] **Sein neuer Plan (Video 1.1., 16:12), ersetzt die 3/15 Gangs: EINE Gang, alle gleiche Farbe (Grün), in der ganzen Stadt, unterdrückt und quält die Bewohner, ich mache sie platt; Anführer bleiben in ihren Gegenden; viel mehr Gegner, dauernd kämpfen. Kampf und scharfe Grafik haben Vorrang, an anderem darf gespart werden.** Dazu: nur Halten ist schwach (machte alles platt), Wischen auf dem Schlagknopf = neuer Schlag ohne Abheben (gegen die Tipp-Hänger), Regler macht das Bild nicht mehr unnötig unscharf, Gegner springen über Zäune. Wartet auf seinen Test. Stand davor: `1e66cb0`.
+  - [ ] Zeichen der Gang an den Wänden
 - Vorschlag zum Anfangen: nur EIN Viertel mit drei Wellen, gemischten Gegnern und einem Boss.
 
 ## ERST SPÄTER, nur wenn er es sagt

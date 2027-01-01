@@ -6,6 +6,7 @@ const Kreise := preload("res://ui/kreise.gd")
 ## (Am Rechner zum Testen: WASD, Leertaste, Umschalt, Q = Arme, E = Greifen, F = Ziehen, R = Schlagen.)
 
 const TOT := 0.12
+const RUCK := 20.0                 # so weit muss der Finger auf "Schlagen" ruecken, dann zaehlt es wie ein Tipp
 
 var stick := Vector2.ZERO
 var wischen := Vector2.ZERO
@@ -13,6 +14,7 @@ var gehalten := {}                 # Name -> bool
 var gedrueckt := {}                # Name -> true, einmal je Druck (kern/spiel.gd leert es)
 var groesse := 1.0
 var finger_t := -9999              # wann zuletzt ein Finger kam oder ging (ms)
+var finger_us := 0                 # ... und der erste Finger seit dem letzten Bild (kern/zeiten.gd)
 var _arme := false
 var _geraet := "Arme"
 var _geraet_an := false
@@ -28,6 +30,7 @@ var _stick_finger := -1
 var _stick_mitte := Vector2.ZERO
 var _blick_finger := -1
 var _knopf_finger := {}
+var _ruck := {}                     # Finger auf "Schlagen" -> ab hier wird gemessen
 var _rand := Vector2.ZERO
 var _schrift: Font
 
@@ -59,6 +62,7 @@ func leeren() -> void:
 	_stick_finger = -1
 	_blick_finger = -1
 	_knopf_finger = {}
+	_ruck = {}
 	queue_redraw()
 
 
@@ -66,6 +70,7 @@ func _loslassen(finger: int) -> void:
 	if _knopf_finger.has(finger):
 		gehalten.erase(_knopf_finger[finger])
 		_knopf_finger.erase(finger)
+		_ruck.erase(finger)
 	if finger == _stick_finger:
 		_stick_finger = -1
 		stick = Vector2.ZERO
@@ -153,6 +158,8 @@ func _input(ev: InputEvent) -> void:
 			KEY_R: gedrueckt["schlagen"] = true
 	if ev is InputEventScreenTouch:
 		finger_t = Time.get_ticks_msec()
+		if finger_us == 0:
+			finger_us = Time.get_ticks_usec()
 		var p: Vector2 = ev.position
 		if ev.pressed:
 			# Das Loslassen kann verloren gehen (z. B. auf der Xogot-Leiste):
@@ -163,6 +170,8 @@ func _input(ev: InputEvent) -> void:
 					_knopf_finger[ev.index] = k.name
 					gehalten[k.name] = true
 					gedrueckt[k.name] = true
+					if k.name == "schlagen":
+						_ruck[ev.index] = p
 					queue_redraw()
 					return
 			if p.x < size.x * 0.42 and p.y > size.y * 0.28:
@@ -184,6 +193,12 @@ func _input(ev: InputEvent) -> void:
 			queue_redraw()
 		elif ev.index == _blick_finger:
 			wischen += ev.relative
+		elif _ruck.has(ev.index):
+			# Finger liegen lassen und wischen = neuer Schlag. Das iPhone verschluckt Bilder nur beim Aufsetzen und
+			# Loslassen eines Fingers, nicht beim Wischen.
+			if ev.position.distance_to(_ruck[ev.index]) > RUCK:
+				_ruck[ev.index] = ev.position
+				gedrueckt["schlagen"] = true
 
 
 ## Stick oder Tasten, als (rechts, vor). Laenge 0..1, stufenlos ab der toten Zone.

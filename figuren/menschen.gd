@@ -82,7 +82,7 @@ func _process(delta: float) -> void:
 	elif zahl > will:
 		var fern: Node3D = null
 		for m in liste:
-			if not m.gehalten and not m.bande and (m.weit > 60.0 or not _sichtbar(m.position)) and (fern == null or m.weit > fern.weit):
+			if not m.gehalten and not m.bande and not m.opfer and (m.weit > 60.0 or not _sichtbar(m.position)) and (fern == null or m.weit > fern.weit):
 				fern = m
 		if fern != null and fern.weit > 30.0:
 			fern.verlasse_platz()
@@ -122,8 +122,20 @@ func _process(delta: float) -> void:
 				if m._t > 5.0:
 					m._t = 0.0
 					_stelle(m, false)
-			elif not m.gehalten and (d > WEG or m.versteckt > (90 if m.was == "tot" else 20)):
+			elif not m.gehalten and not m.opfer and (d > WEG or m.versteckt > (90 if m.was == "tot" else 20)):
 				_stelle(m, false)
+
+
+## Ein Bewohner, den ich gerade nicht sehe (fuer kern/banden.gd)
+func einer_frei() -> Node3D:
+	if not _pause.is_empty():
+		var m: Node3D = _pause.pop_back()
+		liste.append(m)
+		return m
+	for m in liste:
+		if not m.bande and not m.gehalten and m.was in ["geht", "platz", "weg"] and (not m.visible or m.weit > 25.0 and not _sichtbar(m.position)):
+			return m
+	return null
 
 
 ## Tote liegen lange da. Zu viele, oder lange nicht gesehen: dann kommt woanders jemand Neues.

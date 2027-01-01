@@ -57,6 +57,10 @@ var _weich := Vector3.ZERO       # taucht zur Seite weg
 var nachschub := false           # kam im Kampf dazu
 var ueber := Vector3.INF         # erst dorthin (um die Ecke), dann zu mir
 var gezaehlt := false
+var _huerde_t := -1.0            # springt ueber einen Zaun: laeuft seit
+var _huerde_von := Vector3.ZERO
+var _huerde_bis := Vector3.ZERO
+var _huerde_in := 0.0            # so lange nicht wieder suchen
 var _satz_t := -1.0              # Sprungbeine: laeuft seit (unter DUCK: geht in die Knie)
 var _satz_in := 0.0
 var _satz_von := Vector3.ZERO
@@ -72,7 +76,10 @@ var gibt_auf := false            # schwer verletzt und allein: haut ab
 var _platz_w := 0.0              # wo im Kreis um mich
 var _v := 0.0                    # laeuft gerade so schnell
 var _stockt := 0.0
+var naechst := 1e9               # so nah war er mir schon, und seit wann kommt er nicht naeher
+var naechst_t := 0.0
 var _weg_t := 0.0
+var _zu_t := 0.0                 # tritt gerade einen Bewohner
 
 
 ## An seinen Platz, ganz gesund.
@@ -87,6 +94,8 @@ func stelle_hin(ort: Vector3, blick: float, art: String) -> void:
 	_v = 0.0
 	gibt_auf = false
 	nachschub = false
+	naechst = 1e9
+	naechst_t = 0.0
 	ueber = Vector3.INF
 	gezaehlt = false
 	_satz_t = -1.0
@@ -110,6 +119,13 @@ func _ruhig() -> void:
 	_haltung(heim_art)
 	if heim_art == "stehen":
 		nimm(waffe)
+
+
+## Steht ruhig da und tritt nebenbei den Bewohner vor ihm (bande._quaele)
+func tritt_zu(blick: float) -> void:
+	_zu_t = 0.85
+	rotation.y = blick
+	figur.einmal("schlag_tritt" if randf() < 0.7 else "schlag2", 0.85)
 
 
 func nimm(art: String) -> void:
@@ -263,12 +279,21 @@ func _schiebe(w: Vector3) -> bool:
 
 
 func schritt(delta: float, nr: int) -> void:
+	if _zu_t > 0.0:
+		_zu_t -= delta
+		if _zu_t <= 0.0 and was == "platz":
+			rotation.y = heim_blick
+			_haltung(heim_art)
 	if los_in > 0.0:
 		los_in -= delta
 		if los_in <= 0.0 and bande.wuetend and was in ["platz", "staunt", "kampf"]:
 			if randf() < 0.6:
 				ruf("au", -5.0)
 			_los()
+	if _huerde_t >= 0.0 and was != "kampf":
+		if not gehalten and was != "weg":           # mitten im Sprung erwischt: nie im Zaun bleiben
+			position = _huerde_bis if _huerde_t > 0.22 else _huerde_von
+		_huerde_t = -1.0
 	if was == "duckt" and _weich != Vector3.ZERO:
 		_schiebe(_weich * delta)
 		_weich = _weich.lerp(Vector3.ZERO, minf(1.0, delta * 5.0))
@@ -287,7 +312,7 @@ func _los() -> void:
 	_hieb = []
 	_pause = randf_range(0.1, 0.5)
 	_platz_w = randf() * TAU
-	_ring = randf_range(2.9, 4.6) if bande.gebiet() else 3.1
+	_ring = randf_range(2.9, 6.0) if bande.gebiet() else 3.1
 	_kette_aus()
 	nimm(waffe)
 
@@ -315,6 +340,10 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 	if was in ["tot", "weg"]:
 		super(stoss, stark, wunde)
 		return
+	if bande.matt:
+		stoss *= 0.6
+		stark = false
+		wunde *= 0.5
 	if _prallt():
 		bande.geblockt = true
 		leute.ton("abprall", mitte(), 1.0)
@@ -368,6 +397,13 @@ func _wehrt_ab(stoss: Vector3) -> bool:
 	var vor := Vector3(sin(rotation.y), 0, cos(rotation.y))
 	if vor.dot(Vector3(stoss.x, 0, stoss.z).normalized()) > -0.4:
 		return false             # von hinten sieht er nichts
+	if bande.matt and _gewehrt < 5 and randf() < 0.75:
+		# nur gedrueckt gehalten: das kommt immer gleich, er wehrt ab und schlaegt zurueck
+		_gewehrt += 1
+		_pause = 0.0
+		_block_t = 0.18
+		figur.einmal("block", 1.0)
+		return true
 	if bande.womit == "faust" and metall == null and _gewehrt < 2 and randf() < bande.stil("weicht", 0.0):
 		# Weiss: taucht weg und schlaegt sofort zurueck
 		_gewehrt += 1
@@ -475,6 +511,16 @@ func _kampf(dt: float) -> void:
 	if _satz_t >= 0.0:
 		_satz(dt)
 		return
+	_huerde_in -= dt
+	if _huerde_t >= 0.0:
+		_huerde_t += dt
+		var u := minf(1.0, _huerde_t / 0.45)
+		position = _huerde_von.lerp(_huerde_bis, u) + Vector3.UP * 5.2 * u * (1.0 - u)
+		if u >= 1.0:
+			_huerde_t = -1.0
+			_stockt = 0.0
+			leute.ton("tritt", position, -14.0)
+		return
 	if not bande.wuetend:
 		_heimweg(dt)
 		return
@@ -508,6 +554,8 @@ func _kampf(dt: float) -> void:
 		return
 	if metall and metall.art == "kette" and waffe == "kette" and _satz_in <= 0.0 and l > 3.2 and l < KETTE - 1.5 and absf(hoehe) < 4.0 and _kette_los(ich):
 		return
+	if _stockt > 0.3 and _huerde(w / maxf(l, 0.01)):
+		return
 	var nah: bool = absf(hoehe) < 1.5
 	if nah and bande.darf_ran(self):
 		var h: Array = HIEBE[waffe].pick_random()
@@ -519,7 +567,11 @@ func _kampf(dt: float) -> void:
 				_renn(ich + Vector3(sin(a), 0, cos(a)) * (1.9 if _spinne() else 1.15), 2.4, dt)
 				return
 			_steh(ich, dt)
-			if _pause <= 0.0 and leute.strahl(mitte(), ich + Vector3.UP * 1.1, 1).is_empty():
+			if _pause <= 0.0 and not _kommt_durch(ich):
+				if not _huerde(w / maxf(l, 0.01)):
+					_pause = 0.4            # ein Zaun dazwischen
+					_stockt = 0.0
+			elif _pause <= 0.0:
 				_folge = 0
 				_hol_aus(GRIFF if waffe in ["", "ring"] and metall == null and randf() < bande.stil("packt", 0.0) and bande.darf_packen() else h)
 				if randf() < 0.3:
@@ -698,6 +750,45 @@ func _satz(dt: float) -> void:
 		bande.triff(0.17, Vector3(d.x, 0, d.z).normalized(), "metalltritt", mitte())
 
 
+## Nie durch Zaeune und Waende schlagen: gleiche Regel wie fuer mich (ich komme da auch nicht durch).
+func _kommt_durch(ich: Vector3) -> bool:
+	return not welt.arme.versperrt(get_world_3d().direct_space_state, position + Vector3.UP * 1.35, ich + Vector3.UP * 1.1)
+
+
+## Ein Zaun, eine Hecke oder Mauer bis etwa 2 m im Weg: mit einem Satz hinueber, wenn dahinter Platz ist.
+func _huerde(r: Vector3) -> bool:
+	if _huerde_in > 0.0 or _spinne() or brueche.has("bein_l") or brueche.has("bein_r") or r == Vector3.ZERO:
+		return false
+	_huerde_in = 0.5
+	var da: Dictionary = leute.strahl(position + Vector3.UP * 0.9, position + Vector3.UP * 0.9 + r * 1.6, 1 | 8 | 16)
+	if da.is_empty():
+		return false
+	for i in 7:
+		var p := position + r * (1.3 + i * 0.3)
+		if (p - bande.ich).length() < 0.8:
+			continue
+		if not leute.strahl(position + Vector3.UP * 2.3, p + Vector3.UP * 2.3, FEST).is_empty():
+			return false
+		var h: Dictionary = leute.strahl(p + Vector3.UP * 2.3, p - Vector3.UP * 1.0, 1 | 8 | 16)
+		if h.is_empty() or absf(h.position.y - position.y) > 0.7:
+			continue
+		var m: Vector3 = h.position + Vector3.UP * 0.9
+		var quer := Vector3(r.z, 0, -r.x) * 0.35
+		if leute.strahl(m, m - r * 0.35, FEST).is_empty() and leute.strahl(m, m + r * 0.35, FEST).is_empty() and leute.strahl(m - quer, m + quer, FEST).is_empty() \
+				and (not Plan.im_nassen(p.x, 0.0, p.z) or h.position.y > Plan.WASSER_Y + 0.15):
+			_huerde_von = position
+			_huerde_bis = h.position
+			_huerde_t = 0.0
+			bande.spruenge += 1
+			_hieb = []
+			_v = 0.0
+			rotation.y = atan2(r.x, r.z)
+			figur.einmal("schlag_tritt", 1.1)
+			leute.ton("wusch", position, -12.0)
+			return true
+	return false
+
+
 ## Steht ein anderer fast auf meiner Stelle? Dann in die andere Richtung um mich herum (-1 / 1, 0 = gut so).
 func _platz_machen(ich: Vector3) -> float:
 	var meiner := atan2(position.x - ich.x, position.z - ich.z)
@@ -736,7 +827,7 @@ func _schlage(dt: float, ich: Vector3, hoehe: float, l: float) -> void:
 				var vor := Vector3(sin(rotation.y), 0, cos(rotation.y))
 				var w := ich - position
 				w.y = 0.0
-				if l < float(_hieb[4]) and absf(hoehe) < 1.5 and (l < 0.5 or vor.angle_to(w) < 0.9):
+				if l < float(_hieb[4]) and absf(hoehe) < 1.5 and (l < 0.5 or vor.angle_to(w) < 0.9) and _kommt_durch(ich):
 					bande.triff(_hieb[5], vor, _hieb[6], mitte())
 				else:
 					leute.ton("wusch", mitte(), -13.0)

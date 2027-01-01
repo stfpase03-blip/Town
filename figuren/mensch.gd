@@ -26,6 +26,7 @@ var platz := -1                  # besetzter Platz im Wegenetz
 var gehalten := false
 var angst := 0.0                 # so lange rennt er noch weg
 var weit := 0.0                  # Abstand zur Kamera
+var opfer := false               # wird gerade von der Gang gequaelt (kern/banden.gd)
 var versteckt := 0               # so lange schon hinter Haeusern
 var _achse: Node3D               # dreht sich beim Fliegen um die Koerpermitte
 var _t := 0.0
@@ -732,6 +733,8 @@ func ausweichen(seite: float) -> void:
 
 
 func staunen(lang: float) -> void:
+	if opfer:
+		return
 	if was in ["geht", "platz"] and _neugier <= 0.0:
 		if _ort_art() == "sitzen" or tief():
 			return               # wer sitzt, bleibt sitzen
@@ -743,6 +746,8 @@ func staunen(lang: float) -> void:
 
 
 func erschrick(lang: float, verzug := 0.0) -> void:
+	if opfer:
+		return                   # kann nicht weg
 	if tief() and not _ort_art() in ["hocken", "sonnen"] and randf() < 0.45:
 		return                   # weggetreten: merkt es nicht
 	if unten() and was == "platz":

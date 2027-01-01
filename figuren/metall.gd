@@ -9,9 +9,7 @@ const Netz := preload("res://bau/netz.gd")
 const Stoffe := preload("res://bau/material.gd")
 const DUNKEL := Color(0.3, 0.32, 0.36)
 const HELL := Color(0.55, 0.57, 0.62)
-const LICHT := Color(1.0, 0.42, 0.05)
-const WEISS := Color(0.75, 0.9, 1.0)
-const GRUEN := Color(0.2, 1.0, 0.42)
+const GRUEN := Color(0.2, 1.0, 0.42)      # Farbe der Gang
 const GLIED := 0.13              # Abstand der Kettenglieder
 const HUB := 0.42                # so viel hoeher sitzt er auf den Spinnenbeinen
 const HUB_FEDER := 0.13
@@ -198,7 +196,7 @@ static func _hole(name: String) -> ArrayMesh:
 			n.rolle(Vector3(0, 0, 0.1), 0.082, 0.118, 0.78, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer)
 			n.rolle(Vector3(0, 0, 0.3), 0.108, 0.108, 0.1, HELL, Netz.GLATT, Netz.METALL, 8, quer)
 			n.rolle(Vector3(0, 0, 0.86), 0.128, 0.128, 0.16, HELL, Netz.GLATT, Netz.METALL, 8, quer)
-			n.rolle(Vector3(0, 0, 1.02), 0.05, 0.045, 0.05, LICHT, Netz.GLATT, Netz.NEON, 8, quer)
+			n.rolle(Vector3(0, 0, 1.02), 0.05, 0.045, 0.05, GRUEN, Netz.GLATT, Netz.NEON, 8, quer)
 			for i in 4:
 				# dicke Finger: auf der Handflaeche drei, einer gegenueber
 				var d := Basis(Vector3.BACK, [-0.6, 0.0, 0.6, PI][i])
@@ -272,13 +270,13 @@ static func _hole(name: String) -> ArrayMesh:
 			n.rolle(Vector3(0, -0.02, 0), 0.2, 0.185, 0.12, DUNKEL, Netz.BLECH, Netz.METALL, 12)
 			n.rolle(Vector3(0, 0.02, 0), 0.212, 0.212, 0.035, HELL, Netz.GLATT, Netz.METALL, 12)
 			n.rolle(Vector3(0, -0.2, 0), 0.07, 0.2, 0.18, DUNKEL, Netz.BLECH, Netz.METALL, 10)
-			n.rolle(Vector3(0, -0.225, 0), 0.045, 0.05, 0.03, LICHT, Netz.GLATT, Netz.NEON, 8)
+			n.rolle(Vector3(0, -0.225, 0), 0.045, 0.05, 0.03, GRUEN, Netz.GLATT, Netz.NEON, 8)
 		"klinge_arm":
 			# Manschette, dann die Klinge weit ueber die Hand hinaus (1 = Handgelenk)
 			n.rolle(Vector3(0, 0, 0.12), 0.066, 0.06, 0.7, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer)
 			n.rolle(Vector3(0, 0, 0.1), 0.074, 0.074, 0.1, HELL, Netz.GLATT, Netz.METALL, 8, quer)
 			n.rolle(Vector3(0, 0, 0.78), 0.074, 0.056, 0.26, HELL, Netz.GLATT, Netz.METALL, 8, quer)
-			n.rolle(Vector3(0, 0.052, 0.3), 0.016, 0.016, 0.5, WEISS, Netz.GLATT, Netz.NEON, 5, quer)
+			n.rolle(Vector3(0, 0.052, 0.3), 0.016, 0.016, 0.5, GRUEN, Netz.GLATT, Netz.NEON, 5, quer)
 			var blank := Color(0.84, 0.86, 0.9)
 			n.kiste(Vector3(0, -0.01, 1.95), Vector3(0.014, 0.088, 2.0), blank, Netz.GLATT, Netz.METALL, 0.0)
 			n.kiste(Vector3(0, 0.03, 1.55), Vector3(0.03, 0.026, 1.2), DUNKEL, Netz.GLATT, Netz.METALL, 0.0)
@@ -294,7 +292,7 @@ static func _hole(name: String) -> ArrayMesh:
 			n.rolle(Vector3(0, 0, 0.06), 0.09, 0.062, 0.9, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer)
 			for s in [-1.0, 1.0]:
 				n.rolle(Vector3(s * 0.085, 0, 0.05), 0.02, 0.02, 0.8, HELL, Netz.GLATT, Netz.METALL, 5, quer)
-			n.rolle(Vector3(0, 0, 0.3), 0.088, 0.085, 0.05, WEISS, Netz.GLATT, Netz.NEON, 8, quer)
+			n.rolle(Vector3(0, 0, 0.3), 0.088, 0.085, 0.05, GRUEN, Netz.GLATT, Netz.NEON, 8, quer)
 			n.rolle(Vector3(0, 0, 0.9), 0.07, 0.07, 0.12, HELL, Netz.GLATT, Netz.METALL, 8, quer)
 			# y zeigt hier nach vorn oder hinten: die Klinge ist nach beiden Seiten gebogen und passt immer
 			for k in [[0.0, 1.1, 0.0, 0.24], [0.03, 1.3, 0.35, 0.22], [0.1, 1.42, 0.95, 0.2], [0.2, 1.465, 1.45, 0.2]]:

@@ -70,6 +70,8 @@ var _schlag_arm := 1
 var _schlag_wen: Node3D
 var _schlag_ort := Vector3.ZERO
 var zieht := Vector3.ZERO        # wohin er den Stick gerade zieht, 0 = gar nicht (kern/spiel.gd)
+var matt := false               # "Schlagen" wird nur gehalten (kern/spiel.gd): schwache Schlaege
+var _matt := false              # ... und der laufende Schlag ist so einer
 var _druck_t := 9.0              # seit dem letzten Druck auf Schlagen: wer nur haemmert, kontert nicht
 var _konter_wen: Node3D         # dessen Schlag fange ich gerade ab
 var _schmetter_t := 9.0         # Zeit, seit ich den am Arm in den Boden schlage
@@ -541,6 +543,8 @@ func _schmetter_knall() -> void:
 ## Knopf "Schlagen": mit den Armen weit und kraeftig, sonst mit den Faeusten.
 ## halten = der Knopf bleibt gedrueckt: normal weiterschlagen. Kontern geht nur mit einem neuen Druck.
 func schlag(halten := false) -> void:
+	if kann_schlagen():
+		_matt = matt
 	var sp: CharacterBody3D = welt.spieler
 	var p: Vector3 = sp.global_position + Vector3.UP * (0.9 + sp.hoch)
 	var vor := schlag_vor()
@@ -621,10 +625,12 @@ func _schlag_takt(vorher: float) -> void:
 			if wen:
 				# links und rechts ins Gesicht, der Haken bricht etwas, der Tritt wirft um
 				welt.banden.womit = "faust" if nr < 3 else "haken"
+				welt.banden.matt = _matt
 				welt.banden.geblockt = false
 				var um: bool = nr == 4 or nr == 3 and wen.bande == null       # Schlaeger stecken den Haken weg, andere nicht
 				wen.schlag(vor * ([4.0, 4.0, 5.0, 9.5][nr - 1] if nr != 3 or wen.bande else 7.5) + Vector3.UP * (3.0 if um else 0.0), um, [0.4, 0.42, 0.6, 0.7][nr - 1])
 				welt.banden.womit = ""
+				welt.banden.matt = false
 				if welt.banden.geblockt:
 					welt.klang.kurz("block", -3.0, randf_range(0.94, 1.08))
 					_wucht(0.03, 0.03, 0.0, 0.0)
@@ -651,9 +657,12 @@ func _schlag_takt(vorher: float) -> void:
 			_konter_trifft(w)
 			return
 		welt.banden.womit = "arm"
+		welt.banden.matt = _matt
 		welt.banden.geblockt = false
 		_schlag_wen.schlag(w * 11.0 + Vector3.UP * 4.0, true, 0.8)
-		_reisse_mit(_schlag_wen, w)
+		welt.banden.matt = false
+		if not _matt:
+			_reisse_mit(_schlag_wen, w)
 		welt.banden.womit = ""
 		if welt.banden.geblockt:          # weggetaucht
 			welt.klang.kurz("wusch", -5.0, 0.8)
@@ -675,11 +684,13 @@ func _anzug_trifft(vor: Vector3) -> void:
 		_treffe_auto(vor, 1.9, 0.38 if _hieb[6] else 0.24, _hieb[6])
 		return
 	welt.banden.womit = _hieb[7]
+	welt.banden.matt = _matt
 	welt.banden.geblockt = false
 	_schlag_ort = wen.mitte()
 	wen.schlag(vor * _hieb[4] + Vector3.UP * (3.4 if _hieb[6] else 0.0), _hieb[6], _hieb[5] * welt.geraet.WUNDE)
+	welt.banden.matt = false
 	var geblockt: bool = welt.banden.geblockt
-	if _hieb[6] and not geblockt:      # das Ende einer Folge raeumt auf: grosse Tritte drei, der Haken einen
+	if _hieb[6] and not geblockt and not _matt:      # das Ende einer Folge raeumt auf: grosse Tritte drei, der Haken einen
 		_reisse_mit(wen, vor, 3 if _hieb[4] >= 11.0 else 1)
 	welt.banden.womit = ""
 	if geblockt:

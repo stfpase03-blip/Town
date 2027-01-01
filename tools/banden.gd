@@ -44,9 +44,7 @@ func _da(b: int) -> void:
 		while b_.baue_naechsten():
 			pass
 		print("    alle gebaut in %.0f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
-		if OS.get_environment("NR") == "":
-			while b_.orte[nr_].gang != "" or b_.orte[nr_].voll < 6:
-				nr_ += 1
+		b_._friede = 1e9          # erst greift keiner von selbst an
 		spiel.stadt.sofort(b_.orte[nr_].ort)
 		spiel.spieler.position = b_.orte[nr_].ort + Vector3(0, 60, 0)
 	if b < 170:
@@ -56,7 +54,10 @@ func _da(b: int) -> void:
 		_hin(_vor_ort(nr_, 3.6), b_.orte[nr_].blick + PI)
 	if b == 199:
 		_pruef("Bande steht da", b_.aktiv == nr_ and b_.leute.size() >= 3, [b_.orte[nr_], b_.leute.size()])
-		_pruef("ist ruhig (eine Gang nicht)", not b_.wuetend or b_.orte[nr_].gang != "")
+		_pruef("ist ruhig", not b_.wuetend)
+		_pruef("quaelen einen Bewohner", b_._opfer != null and b_._opfer.was == "platz", b_._opfer)
+		if OS.get_environment("TEIL") != "auto":      # dort soll nur das Auto pruefen, ob sie ruhig bleiben
+			b_._friede = 0.0
 
 
 func _orte(b: int) -> void:
@@ -93,12 +94,13 @@ func _orte(b: int) -> void:
 		frage.collision_mask = 1 | 8 | 16
 		for m in b_.leute:
 			frage.position = m.position + Vector3.UP * 0.9
-			var fest: bool = not spiel.get_world_3d().direct_space_state.intersect_point(frage, 1).is_empty()
+			var drin: Array = spiel.get_world_3d().direct_space_state.intersect_point(frage, 1)
+			var fest: bool = not drin.is_empty()
 			var h: Dictionary = spiel.menschen.strahl(m.position + Vector3.UP * 0.6, m.position - Vector3.UP * 0.5, 1 | 16)
 			if fest or h.is_empty() or absf(h.position.y - m.position.y) > 0.12:
-				_pruef("steht richtig", false, [merk.nr, m.position, "steckt fest" if fest else "Hoehe", h.get("position")])
+				_pruef("steht richtig", false, [merk.nr, m.position, "steckt fest in %s" % drin[0].collider if fest else "Hoehe", h.get("position")])
 		leute_gut += b_.leute.size()
-		if b_.aktiv != merk.nr or b_.leute.size() < 3 or b_.wuetend and o.gang == "":
+		if o.neu < 1e8 and (b_.aktiv != merk.nr or b_.leute.size() < 3 or b_.wuetend):
 			_pruef("Bande da", false, [merk.nr, b_.aktiv, b_.leute.size(), o.ort, b_.wuetend])
 		merk.nr += 4
 		merk.t = 0
@@ -132,7 +134,7 @@ func _kampf(b: int) -> void:
 		merk.min = minf(merk.min, spiel.leben.wert)
 		merk.nah = maxi(merk.nah, b_.leute.filter(func(m): return m.was == "kampf" and m.position.distance_to(spiel.spieler.position) < 4.5).size())
 		if b == merk.los + 150:
-			_pruef("alle kommen", merk.nah >= b_.leute.size() - 1, merk.nah)
+			_pruef("alle kommen", merk.nah >= 7, merk.nah)          # der Rest wartet dahinter
 		if spiel.leben.ko > 0.0:
 			merk.ko = b
 			merk.ort = spiel.spieler.position
@@ -314,9 +316,6 @@ func _toben(b: int) -> void:
 	if b % 400 == 399:
 		# naechster Treffpunkt
 		nr_ = randi() % b_.orte.size()
-		if OS.get_environment("GANG") != "":
-			while b_.orte[nr_].gang == "":
-				nr_ = randi() % b_.orte.size()
 		spiel.stadt.sofort(b_.orte[nr_].ort)
 		_hin(_vor_ort(nr_, 50.0) + Vector3(0, 30, 0), 0.0)
 	if b % 400 == 20 and b > 20:

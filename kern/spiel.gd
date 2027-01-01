@@ -283,8 +283,10 @@ func _physics_process(delta: float) -> void:
 				banden.ruhe(probe.an)
 				verkehr.ruhe(probe.an)
 			"schlagen":
+				arme.matt = false
 				arme.schlag()
 				_folge = FOLGE
+				_halte = 0.0
 				haeuser.schlag()
 			"tuer": haeuser.tuer_knopf()
 			"tor": bunker.tor_knopf()
@@ -292,10 +294,12 @@ func _physics_process(delta: float) -> void:
 			"fahr": bunker.fahr_knopf()
 	# Gedrueckt halten = weiterschlagen, und ein Tipp macht bei Gegnern und Autos gleich drei Schlaege: jedes Aufsetzen
 	# und Loslassen eines Fingers kann das iPhone bis 0,1 s aufhalten (ausserhalb vom Spiel), darum wenig tippen muessen
+	# Nur halten ist die faule Art: matte Schlaege, die sie meistens abwehren. Ein Tipp oder ein kurzes Wischen mit
+	# liegendem Finger (steuerung.gd) gibt drei volle.
 	_halte = _halte + delta if steuerung.gehalten.has("schlagen") and not leben.liegt() else 0.0
-	if _halte > 0.2 and arme.kann_schlagen():
+	if _halte > 1.0 and _folge == 0 and arme.kann_schlagen():
+		arme.matt = true
 		arme.schlag(true)
-		_folge = 0
 	elif _folge > 0 and arme.kann_schlagen():
 		_folge -= 1
 		if arme.noch_dran():

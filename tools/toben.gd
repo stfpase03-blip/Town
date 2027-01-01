@@ -115,7 +115,8 @@ func _process(_d: float) -> bool:
 	drin = drin + 1 if not spiel.get_world_3d().direct_space_state.intersect_point(f, 1).is_empty() else 0
 	if drin == 20:
 		_melde("steckt im Haus")
-	if p.y < load("res://stadt/plan.gd").boden(p.x, p.z) - 0.2 or not p.is_finite():
+	# an Haengen liegt der gerechnete Boden bis 0,5 m ueber dem sichtbaren
+	if p.y < load("res://stadt/plan.gd").boden(p.x, p.z) - 0.6 or not p.is_finite():
 		_melde("unter dem Boden")
 	# kommt er noch weg?
 	if p.distance_to(letzter) > 1.5:

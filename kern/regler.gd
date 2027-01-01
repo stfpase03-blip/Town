@@ -5,6 +5,7 @@ extends Node
 
 const SCHARF := [1.0, 0.86, 0.74, 0.64]      # Schaerfe des 3D-Bilds
 const LEUTE := [40, 30, 22, 16]              # Menschen; die Autos folgen dieser Zahl
+const WARTET := 4.0                          # ms: wartet das Spiel weniger, ist der Grafikchip nicht schuld: dann hilft ein groeberes Bild nicht
 const ZU_VIEL := 13.5                        # ms: mehr Prozessor je Bild geht bei 60 Bildern nicht
 
 var scharf := 0
@@ -83,6 +84,10 @@ func sekunde(bilder: float, prozessor: float, warten: float) -> void:
 			_setze()
 			return
 	_fein_aus = maxi(0, _fein_aus - 1)
+	if prozessor <= ZU_VIEL and warten < WARTET:
+		# Prozessor und Grafikchip haben Luft, trotzdem fehlen Bilder: das liegt ausserhalb vom Spiel (Finger, Aufnahme).
+		# Sparen macht das Bild nur unscharf und bringt nichts. Also nicht sparen, und Gespartes kommt zurueck.
+		bilder = 60.0
 	_letzte.append(bilder)
 	if _letzte.size() > 6:
 		_letzte.pop_front()
@@ -101,7 +106,7 @@ func sekunde(bilder: float, prozessor: float, warten: float) -> void:
 		_gut = 0
 		_schlecht += 1
 		if _ruhe == 0 and (_schlecht >= 2 or bilder < 42.0):
-			_spare(prozessor > ZU_VIEL, prozessor <= ZU_VIEL or warten > 12.0)
+			_spare(prozessor > ZU_VIEL, warten >= WARTET)
 	elif bilder >= 57.0:
 		_schlecht = 0
 		_gut += 1

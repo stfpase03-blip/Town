@@ -45,6 +45,10 @@ func _pruefe(was: String, d: float) -> float:
 			_aussen += Vector2(1.0, d)
 			if steuerung and t - steuerung.finger_t < 250:
 				was = "Tippen"
+				if steuerung.finger_us > _t - int(d * 1000.0):
+					# vor + nach dem Augenblick, in dem das Spiel vom Finger erfaehrt: davor kann es nichts dafuer
+					var nach: float = (_t - steuerung.finger_us) / 1000.0
+					was = "Tippen %.0f+%.0f" % [d - nach, nach]
 		if d > _grund_ms or t - _grund_t > 10000:
 			_grund_ms = d
 			_grund_t = t
@@ -75,6 +79,8 @@ func _spiel() -> void:
 
 
 func _malen() -> void:
+	if steuerung:
+		steuerung.finger_us = 0
 	_s[1] += _pruefe("Spiel", _seit())
 
 
