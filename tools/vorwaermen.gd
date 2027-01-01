@@ -69,6 +69,9 @@ func _process(_d: float) -> bool:
 			13: _tu("Beule", func(): auto.verbeule(auto.global_position + Vector3(0.5, 0.2, 1.0), Vector3(-1, 0, -0.3), 0.9))
 			14: _tu("brennt", func(): auto.bild.wert = 0.99)
 			15: _tu("Knall", func(): spiel.explosion.knall(spiel.explosion._brand[0]))
+			16: _tu("Bild groeber", func():
+				spiel.regler.scharf = 2 if spiel.regler.scharf == 0 else 0
+				spiel._fenster())
 			17: _tu("Schlaeger", func():
 				for m in spiel.banden.leute.slice(0, 2) + spiel.banden._chefs.values():
 					if m.metall:

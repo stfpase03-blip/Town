@@ -8,6 +8,7 @@ signal fertig
 const Vorwaermen := preload("res://kern/vorwaermen.gd")
 
 var welt: Node3D
+var nur_warm := false           # mitten im Spiel, nur neu uebersetzen (kern/schaerfe.gd)
 var _balken: ColorRect
 var _warm: RefCounted           # kern/vorwaermen.gd
 var _breit := 420.0
@@ -27,7 +28,7 @@ func _ready() -> void:
 	kasten.add_theme_constant_override("separation", 16)
 	mitte.add_child(kasten)
 	var text := Label.new()
-	text.text = "Die Stadt wird gebaut …"
+	text.text = "Das Bild wird umgestellt …" if nur_warm else "Die Stadt wird gebaut …"
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.add_theme_font_size_override("font_size", 26)
 	kasten.add_child(text)
@@ -39,6 +40,13 @@ func _ready() -> void:
 	_balken.color = Color(0.93, 0.78, 0.5)
 	_balken.size = Vector2(0, 10)
 	rinne.add_child(_balken)
+	if nur_warm:
+		welt.steuerung.leeren()
+		welt.steuerung.visible = false
+		welt.leben.schutz = 30.0              # solange er nichts sieht, tut ihm keiner was
+		_warm = Vorwaermen.new()
+		_warm.beginne(welt)
+		return
 	get_viewport().disable_3d = true        # solange nichts zeichnen: laedt schneller
 	get_tree().paused = true
 
@@ -53,8 +61,11 @@ func _process(_delta: float) -> void:
 			_warm = Vorwaermen.new()
 			_warm.beginne(welt)
 		return
-	_balken.size.x = minf(_breit, _balken.size.x + 0.3)
+	_balken.size.x = minf(_breit, _balken.size.x + (3.0 if nur_warm else 0.3))
 	if _warm.bild():
 		_warm.ende()
+		if nur_warm:
+			welt.steuerung.visible = true
+			welt.leben.schutz = 2.0
 		fertig.emit()
 		queue_free()

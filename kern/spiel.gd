@@ -5,7 +5,7 @@ const Plan := preload("res://stadt/plan.gd")
 const Netz := preload("res://bau/netz.gd")
 const Material_ := preload("res://bau/material.gd")
 
-const BILDHOEHE := 900.0     # 3D-Bild wird hoechstens so hoch gerechnet (spart Leistung)
+const GANZ := 1.0002         # so wenig mehr als 1, dass die Bildgroesse gleich bleibt
 
 var stadt: Node3D
 var himmel: Node3D
@@ -29,6 +29,7 @@ var kampf: Node                 # Zeitlupe (kern/kampf.gd)
 var leben: Control              # mein Leben (kern/leben.gd)
 var wracks: Node3D
 var regler: Node
+var schaerfe: Node              # Knopf "Bild" (kern/schaerfe.gd)
 var blut: Node3D
 var schaden: Node3D
 var fetzen: Node3D             # zerplatzte Koerper
@@ -160,8 +161,13 @@ func _ready() -> void:
 	add_child(regler)
 	anzeige.regler = regler
 
+	schaerfe = preload("res://kern/schaerfe.gd").new()
+	schaerfe.welt = self
+	add_child(schaerfe)
 	get_viewport().size_changed.connect(_fenster)
 	_fenster()
+	if ladebild:
+		schaerfe.erinnere()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	_kamera(0.016)
 	if ladebild:
@@ -173,6 +179,7 @@ func _ready() -> void:
 
 ## Das Ladebild ist weg: ab jetzt zaehlen Bilder und Haenger.
 func _los() -> void:
+	schaerfe.geladen()
 	steuerung.leeren()
 	anzeige.messung = preload("res://kern/messung.gd").new()
 	anzeige.vorher = preload("res://kern/vorwaermen.gd").zahl()
@@ -246,7 +253,8 @@ func _fenster() -> void:
 	get_viewport().mesh_lod_threshold = 1.5       # ab wann Fernes einfacher gezeichnet wird (netz.gd fern_waehlen)
 	if himmel:
 		himmel.sonne.directional_shadow_max_distance = 150.0 if regler.scharf < 2 else 95.0      # Grafikchip zu langsam: ferne Schatten weg
-	get_viewport().scaling_3d_scale = clampf(BILDHOEHE * regler.SCHARF[regler.scharf] / maxf(hoch, 1.0), 0.4, 1.0)
+	# nie genau 1: da zeichnet Godot auf einem anderen Weg und muesste beim Sparen alles neu uebersetzen (Haenger)
+	get_viewport().scaling_3d_scale = GANZ * clampf(minf(schaerfe.hoch(), hoch) * regler.SCHARF[regler.scharf] / maxf(hoch, 1.0), 0.4, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -263,6 +271,7 @@ func _physics_process(delta: float) -> void:
 			"arme": geraet.umschalten()
 			"greifen": arme.greif_knopf()
 			"ziehen": arme.zieh_los()
+			"bild": schaerfe.weiter()
 			"probe":
 				probe.umschalten()
 				steuerung.probe_an = probe.an
@@ -306,6 +315,7 @@ func _physics_process(delta: float) -> void:
 	spieler.befreien()
 	arme.takt(delta, r.length())
 	if erster:
+		steuerung.bild_geht(schaerfe.geht())
 		steuerung.zeige_extra(bunker.knoepfe() + haeuser.knoepfe())
 	steuerung.zeige_schlag(arme.schlag_text())
 	steuerung.zeige(arme.draussen(), arme.knopf_text(), arme.kann_ziehen())
