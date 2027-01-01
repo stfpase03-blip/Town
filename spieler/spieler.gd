@@ -25,6 +25,8 @@ var _halt := 0.0            # der Schlag bleibt beim Treffen kurz stecken: das g
 var _halt_v := 1.0
 var blut := 0.0             # Blut an mir (0..1), trocknet langsam weg, im Wasser schnell
 var _blut_da := -1.0
+var gezogen := Vector3.ZERO     # an der Kette (figuren/schlaeger.gd): so schnell und dorthin
+var zug_t := 0.0               # ... und so lange noch (wird dauernd erneuert)
 var _ran := Vector3.ZERO    # Schritt nach vorn beim Zuschlagen
 var getragen := 0.0         # > 0: die Arme tragen mich in diesem Tempo
 var decke := INF            # Hoehe der Decke ueber mir (Bruecke), sonst INF
@@ -122,6 +124,10 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		tempo *= 0.25
 	if position.y + hoch < Plan.WASSER_Y - 0.4 and Plan.im_nassen(position.x, 0.0, position.z):
 		tempo *= 0.45       # durchs Wasser waten
+	if arme != null and arme.welt.banden.gefesselt():
+		tempo *= 0.12        # einer haelt mich fest (kern/banden.gd): zuschlagen oder kontern
+		springen = false
+		anlauf = 0.0
 	# Das Tempo wirkt immer dorthin, wohin die Figur schaut - so gleitet sie nie seitwaerts.
 	var v_alt := Vector2(velocity.x, velocity.z).length()
 	var neu := v_alt
@@ -200,11 +206,21 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		var neu_v := Vector2(velocity.x + weiche.x, velocity.z + weiche.z).limit_length(neu)
 		velocity.x = neu_v.x
 		velocity.z = neu_v.y
+	var haengt := gezogen != Vector3.ZERO
+	if haengt:
+		velocity.x = gezogen.x
+		velocity.z = gezogen.z
+		zug_t -= delta
+		if zug_t <= 0.0:
+			gezogen = Vector3.ZERO
+		neu = 0.0
+		if is_on_wall():
+			velocity.y = 3.5        # ueber Bordstein und Bank hinweg
 	var waagrecht := Vector3(velocity.x, 0, velocity.z) * delta
 	tempo_vor = neu
 	# Niedriges (Baenke, Tonnen, Zaeune) stoert nicht, solange mich die Arme darueber tragen
 	# - beim Fallen aber schon: dann lande ich obendrauf
-	var frei_oben := hoch > 0.5 or (kraft and not am_boden and not (velocity.y < 0.0 and _unter_mir()))
+	var frei_oben := haengt or hoch > 0.5 or (kraft and not am_boden and not (velocity.y < 0.0 and _unter_mir()))
 	if frei_oben:
 		collision_mask &= ~16
 		_raus = Vector3.INF
@@ -264,6 +280,9 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		spitze = maxf(spitze, position.y)
 	var v := Vector2(velocity.x, velocity.z).length()
 	tempo_jetzt = v
+	if haengt:
+		velocity.x = 0.0        # sonst renne ich ihn um
+		velocity.z = 0.0
 	figur.rotation.y = blick
 	var platz := _platz_oben() if kraft else 9.0
 	var soll_hoch := minf(1.85 if ueber else 1.15, platz) if getragen > 0.0 and v > 3.0 else (0.24 if auf_mensch and am_boden else 0.0)
@@ -279,6 +298,8 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		figur.zustand("x/fliegt")
 	elif not am_boden and (velocity.y > 1.0 or velocity.y < -4.0):
 		figur.zustand("springen")
+	elif haengt:
+		figur.zustand("x/fliegt")
 	elif hoch > 0.3:
 		figur.zustand("x/getragen", 0.6 + v * 0.07)
 	else:

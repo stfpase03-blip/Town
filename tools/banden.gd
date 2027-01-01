@@ -281,7 +281,8 @@ func _tempo(b: int) -> void:
 	andere.sort_custom(func(x, y): return x.weit < y.weit)
 	var t2 := Time.get_ticks_usec()
 	for i in b_.leute.size():
-		andere[i].schritt(0.016, b)
+		if i < andere.size():
+			andere[i].schritt(0.016, b)
 	var t3 := Time.get_ticks_usec()
 	b_._process(0.016)
 	merk["ruhig" if b < 200 else "kampf"].append(t1 - t0)

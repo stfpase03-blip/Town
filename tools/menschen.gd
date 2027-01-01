@@ -120,7 +120,7 @@ func _alltag(b: int, i: int) -> void:
 			if m.platz < 0 and not spiel.get_world_3d().direct_space_state.intersect_point(frage, 1).is_empty():
 				drin += 1
 				print("    steckt: ", m.position, " ", m.was)
-		_pruef("Ort %d: Menschen da" % i, spiel.menschen.liste.size() >= 35, "%d %s" % [spiel.menschen.liste.size(), arten])
+		_pruef("Ort %d: Menschen da" % i, spiel.menschen.liste.size() >= 35 - spiel.banden.statt(40), "%d %s" % [spiel.menschen.liste.size(), arten])
 		_pruef("Ort %d: Geher kommen voran" % i, geher > 3 and wegstrecke > geher * 0.7, "%d von %d" % [wegstrecke, geher])
 		_pruef("Ort %d: gehen nicht durch Baenke" % i, merk.durch < merk.gemessen * 0.02, "%d von %d" % [merk.durch, merk.gemessen])
 		_pruef("Ort %d: keiner in der Wand" % i, drin <= 1, drin)

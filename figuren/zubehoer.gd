@@ -95,6 +95,32 @@ static func _hole(art: String, farbe: Color) -> ArrayMesh:
 			n.kiste(Vector3(0, 0.32, 0.0), Vector3(0.007, 0.46, 0.042), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0)
 			n.kiste(Vector3(0, 0.6, 0.008), Vector3(0.0062, 0.16, 0.036), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0, 0.0, false, Basis(Vector3.RIGHT, 0.12))
 			n.kiste(Vector3(0, 0.7, 0.02), Vector3(0.0055, 0.08, 0.02), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0, 0.0, false, Basis(Vector3.RIGHT, 0.25))
+		"beil":
+			n.rolle(Vector3(0, -0.12, 0), 0.017, 0.015, 0.5, Color(0.5, 0.33, 0.18), Netz.GLATT, Netz.LACK, 7)
+			n.kiste(Vector3(0, 0.33, 0.0), Vector3(0.03, 0.075, 0.07), Color(0.2, 0.21, 0.23), Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.325, 0.07), Vector3(0.018, 0.11, 0.08), Color(0.2, 0.21, 0.23), Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.32, 0.122), Vector3(0.007, 0.145, 0.035), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0)
+		"hammer":
+			n.rolle(Vector3(0, -0.16, 0), 0.019, 0.018, 0.86, Color(0.58, 0.4, 0.22), Netz.GLATT, Netz.LACK, 7)
+			n.kiste(Vector3(0, 0.74, 0), Vector3(0.1, 0.11, 0.24), Color(0.22, 0.23, 0.25), Netz.BLECH, Netz.METALL, 0.0)
+			for s in [-1.0, 1.0]:
+				n.kiste(Vector3(0, 0.74, s * 0.125), Vector3(0.085, 0.095, 0.03), Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 0.0)
+		"ring":
+			# Schlagring: y = quer ueber die Finger, z = nach vorn
+			for i in 4:
+				n.kiste(Vector3(0, -0.036 + i * 0.024, 0.052), Vector3(0.026, 0.021, 0.02), Color(0.72, 0.6, 0.3), Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0, 0.038), Vector3(0.03, 0.1, 0.014), Color(0.72, 0.6, 0.3), Netz.GLATT, Netz.METALL, 0.0)
+		"stein":
+			n.kiste(Vector3(0, 0.02, 0.02), Vector3(0.1, 0.11, 0.1), Color(0.5, 0.49, 0.47), Netz.GLATT, Netz.MATT, 0.0, 0.2)
+		"kettenhand":
+			# abgerissen: Winde mit Hand, ein Stueck Kette haengt heraus
+			n.rolle(Vector3(0, -0.2, 0), 0.03, 0.045, 0.06, Color(0.35, 0.05, 0.04), Netz.GLATT, Netz.LACK, 6)
+			n.rolle(Vector3(0, -0.15, 0), 0.07, 0.085, 0.26, Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 8)
+			n.kiste(Vector3(0, 0.2, 0), Vector3(0.11, 0.1, 0.05), Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 0.0)
+			for s: float in [-0.04, 0.0, 0.04]:
+				n.kiste(Vector3(s, 0.3, 0.02), Vector3(0.028, 0.13, 0.03), Color(0.3, 0.32, 0.36), Netz.GLATT, Netz.METALL, 0.0)
+			for k in 4:
+				n.kiste(Vector3(0.1 + k * 0.05, 0.02 - k * 0.03, 0.0), Vector3(0.06, 0.018 if k % 2 else 0.04, 0.04 if k % 2 else 0.018), Color(0.5, 0.52, 0.56), Netz.GLATT, Netz.METALL, 0.0)
 		"wurfmesser":
 			n.kiste(Vector3(0, -0.06, 0), Vector3(0.01, 0.11, 0.018), Color(0.12, 0.12, 0.13), Netz.GLATT, Netz.METALL, 0.0)
 			n.kiste(Vector3(0, 0.06, 0), Vector3(0.008, 0.14, 0.034), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0)

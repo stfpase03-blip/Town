@@ -639,6 +639,20 @@ for i in range(2):
     schreibe("metalltritt_%d" % (i + 1), mix(0.55, (band(rau(tempo(mm_, 0.5), 4), 230, 1100), 0.9, 0.0), (punch, 0.9, 0.0), (band(tempo(ms, 0.8), 210, 800), 0.6, 0.01)), 0.88, 0.4)
     schreibe("federbein_%d" % (i + 1), mix(0.6, (band(tempo(lies(RP + "creak%d.mp3" % (i + 2)), 1.5), 380, 1800), 0.8, 0.0), (band(luft(0.2, 700, 1900, 0.5, zb), 400, 2200), 0.5, 0.36), (band(tempo(mm_, 0.9), 300, 1300), 0.6, 0.4)), 0.65, 0.35)
     schreibe("wurfmesser_%d" % (i + 1), mix(0.26, (band(tempo(lies("%sWood_light_00%d.mp3" % (I, i + 2)), 0.9), 400, 1900), 0.9, 0.0), (band(tempo(mm_, 1.1), 400, 1700), 0.45, 0.0)), 0.65, 0.5)
+    # Gang Gruen: Beil (Holz und nass), Vorschlaghammer (Masse), Schlagring, Pflasterstein, zupacken (Stoff),
+    # Kettenhand (schiesst los, Kette rasselt zurueck, krallt sich fest), Metallfaust des Halben, Faust prallt an ihm ab
+    zg = np.random.default_rng(300 + i)
+    schreibe("beil_%d" % (i + 1), mix(0.42, (band(tempo(lies("%sWood_heavy_00%d.mp3" % (I, i + 1)), 1.25), 400, 1700), 0.9, 0.0), (brei, 0.9, 0.02), (band(tempo(hk, 0.7), 400, 1700), 0.45, 0.05)), 0.82, 0.4)
+    schreibe("hammer_%d" % (i + 1), mix(0.65, (band(rau(tempo(ms, 0.5), 7), 205, 650), 1.0, 0.0), (punch, 0.7, 0.0), (band(tempo(hk, 0.45), 320, 1400), 0.6, 0.03), (nur_anschlag(band(tempo(mh, 0.42), 220, 800), 0.06), 0.5, 0.0)), 0.92, 0.45)
+    schreibe("ring_%d" % (i + 1), mix(0.28, (band(rau(tempo(lies("%sPunch_medium_00%d.mp3" % (I, i + 1)), 1.0), 5), 240, 1100), 1.0, 0.0), (nur_anschlag(band(tempo(mm_, 0.7), 350, 1300), 0.03), 0.55, 0.0)), 0.75, 0.45)
+    schreibe("stein_%d" % (i + 1), mix(0.36, (band(tempo(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, i + 2)), 0.7), 300, 1900), 1.0, 0.0), (band(rau(tempo(ms, 1.0), 4), 220, 800), 0.6, 0.0), (band(tempo(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, i)), 1.1), 400, 2200), 0.3, 0.13)), 0.75, 0.45)
+    schreibe("packen_%d" % (i + 1), mix(0.36, (band(tempo(tuch, 0.8), 300, 2000), 1.0, 0.0), (band(rau(tempo(ms, 1.1), 3), 230, 800), 0.6, 0.03), (band(tempo(tuch, 1.1), 400, 2200), 0.6, 0.14)), 0.62, 0.45)
+    kette_ = [(nur_anschlag(band(tempo(lies("%sMetal_light_00%d.mp3" % (I, k % 5)), 0.5 + 0.03 * (k % 3)), 330, 1400), 0.03), 0.35 + 0.25 * zg.random(), 0.045 * k + 0.012 * zg.random()) for k in range(15)]
+    schreibe("kette_los_%d" % (i + 1), mix(0.55, (band(rau(tempo(mm_, 0.6), 4), 260, 1100), 1.0, 0.0), (band(luft(0.35, 1100, 500, 0.3, zg), 350, 1700), 0.5, 0.02), *kette_[1:9]), 0.72, 0.35)
+    schreibe("kette_zieh_%d" % (i + 1), mix(0.75, *kette_, (band(tempo(lies(RP + "creak%d.mp3" % (i + 1)), 0.9), 320, 1200), 0.3, 0.05)), 0.6, 0.3)
+    schreibe("kettengriff_%d" % (i + 1), mix(0.4, (band(rau(tempo(mm_, 0.55), 4), 250, 1100), 0.8, 0.0), (band(tuch, 350, 1900), 0.5, 0.02), (punch, 0.8, 0.0)), 0.82, 0.4)
+    schreibe("metallfaust_%d" % (i + 1), mix(0.5, (band(rau(tempo(mh, 0.42), 5), 210, 850), 0.9, 0.0), (band(rau(tempo(ms, 0.7), 6), 210, 700), 1.0, 0.0), (band(tempo(hk, 0.55), 350, 1500), 0.4, 0.03)), 0.9, 0.42)
+    schreibe("abprall_%d" % (i + 1), mix(0.34, (band(tempo(mh, 0.72), 260, 1150), 1.0, 0.0), (band(rau(tempo(ms, 1.3), 3), 300, 900), 0.5, 0.0)), 0.7, 0.55)
     # Metallanzug: seine Kritik „viel zu hell“. Darum kein Klingeln (nur_anschlag()) und fast nichts ueber 800 Hz (gedaempft()),
     # Masse statt Blech: Fausthiebe, Sack und Holz, vom Metall nur der Anschlag
     schreibe("panzer_%d" % (i + 1), mix(0.26, (gedaempft(rau(tempo(ms, 0.8), 5), 560), 1.0, 0.0), (nur_anschlag(gedaempft(tempo(mm_, 0.4), 620), 0.035), 0.5, 0.0)), 0.62, 0.45)

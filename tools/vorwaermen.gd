@@ -82,6 +82,16 @@ func _process(_d: float) -> bool:
 				var d: Array = spiel.stadt.dinge_nah(s.global_position, 30.0)
 				if not d.is_empty(): spiel.stadt.nimm(d[0], spiel).geworfen(Vector3.UP * 3.0))
 			19: _tu("Anzug", func(): spiel.geraet.waehle("anzug"); spiel.geraet._gleich = 0.01)
+			20: _tu("Kette fliegt", func():
+				var m: Node3D = spiel.banden._chefs["kette"]
+				m.position = ort
+				m.visible = true
+				m.was = "kampf"
+				m._kette_t = m.ZIELT
+				m._kette_ort = ort + Vector3(0.8, 1.3, 0.8)
+				m.metall._kettenbild(0.016)
+				print("  Kette: ", m.metall._glieder.visible_instance_count, " Glieder, Hand ", m.metall._flug.is_visible_in_tree())
+				m._kette_t = 0.0)
 			# erst wenn Rauch und Feuer weg sind
 			68: _tu("Garage zu", func(): spiel.spieler.position = spiel.bunker.position + Vector3(0, 0.1, 0))
 			70: _tu("Bunker", func():

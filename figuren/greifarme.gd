@@ -417,6 +417,8 @@ func schlag_vor() -> Vector3:
 ## naechste Gegner ringsum. steht wie in menschen.ziel().
 func _gegner(p: Vector3, weit: float, winkel: float, steht := 0) -> Node3D:
 	var vor := schlag_vor()
+	if welt.banden.halter and steht != -1:
+		return welt.banden.halter            # wer mich festhaelt, kommt zuerst dran
 	if zieht.length() > 0.25:
 		var wen: Node3D = welt.menschen.ziel(p, vor, weit, 1.0, steht)
 		if wen == null:

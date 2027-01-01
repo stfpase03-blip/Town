@@ -75,9 +75,9 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
   - [x] Kritik (zwei Videos): hängt beim Kämpfen noch, und er dreht sich beim Schlagen zur Kamera. Gemacht: ein Tipp = drei Schläge, Stocken beim Treffer fast weg, geschlagen wird in Stick-Richtung. Auf seinem iPhone lief „Glatt“ mit 1179 Zeilen bei 52–60 Bildern/s. Wartet auf seinen Test. Stand davor: `aa4dbdf`.
   - [x] Anzug rennt schnell (18 statt 6,6 m/s), sein Wunsch. Wartet auf seinen Test. Stand davor: `2472928`.
   - [ ] Klein: selten landet ein Schläger am Koloss (Ort wie `kampf.gd` WIE=arme SAAT=1) 8 m tiefer und bleibt übrig.
-  - [ ] Grafik Schritt 2: Farben, Licht, weniger körnige Muster. Schritt 3: Figuren und Autos runder. Danach Gang Grün.
+  - [ ] Grafik Schritt 2: Farben, Licht, weniger körnige Muster. Schritt 3: Figuren und Autos runder.
   - [ ] Weitere Teile für die Werkbank, wenn er welche nennt
-  - [ ] Grün mit Kettenhand und dem Halben
+  - [x] Grün mit Kettenhand und dem Halben (Altstadt, Innenstadt; packen einen fest, Beil, Vorschlaghammer, Schlagring, Pflastersteine). Wartet auf seinen Test. Stand davor: `b1607fe`.
   - [ ] Gebiete sichtbar machen (Zeichen an den Wänden), Gangs kämpfen gegeneinander
 - Vorschlag zum Anfangen: nur EIN Viertel mit drei Wellen, gemischten Gegnern und einem Boss.
 

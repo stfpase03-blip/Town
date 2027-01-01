@@ -23,16 +23,21 @@ const FARBEN := ["#0e4a48", "#14265a", "#16401f", "#7a5a14", "#3a1c55", "#8f8b80
 # Gangs: Viertel -> Name. Orange hat zwei Anfuehrer: "arm" = Metallarm, "beine" = Spinnenbeine. Sie stehen einfach
 # bei ihren Leuten, mal der eine, mal der andere, mal keiner.
 const GANG := {"hafen": "orange", "kai": "orange", "schrott": "orange",
-	"villen": "weiss", "kaskade": "weiss", "strand": "weiss"}
+	"villen": "weiss", "kaskade": "weiss", "strand": "weiss",
+	"altstadt": "gruen", "innenstadt": "gruen"}
 # Jede Gang kaempft anders. Orange: wilder Haufen, Keulen, Flaschen, immer einer nach dem anderen.
 # Weiss: Anzuege, Saebel und Schlagstock, Wurfmesser, weichen aus und setzen sofort nach, kommen als Trupp.
+# Gruen: Strassenschlaeger mit Beil, Vorschlaghammer und Schlagring, Pflastersteine. Zaeh und gemein: wer leere Haende
+# hat, packt mich und haelt mich fest (packt), damit die anderen zuschlagen koennen. Kommen zu dritt aus allen Ecken.
 const ART := {
 	"orange": {"hemd": ["#d8590c", "#c24c08", "#e0701a"], "hose": ["#17181b", "#26324a", "#3a3a36"], "kurz": 0.6, "schmuck": false,
 		"waffen": ["", "keule", "messer", "", "rohr", "", "keule"], "wurf": "flasche", "trupp": 1, "tempo": 1.0, "weicht": 0.0, "chefs": ["beine", "arm"]},
 	"weiss": {"hemd": ["#f4f2ec", "#ffffff", "#e9e6de"], "hose": ["#efece4", "#15161a", "#f4f2ec"], "kurz": 0.0, "schmuck": true,
 		"waffen": ["stock", "saebel", "", "stock", "messer", "saebel", ""], "wurf": "wurfmesser", "trupp": 5, "tempo": 1.14, "weicht": 0.6, "chefs": ["klingen", "sprung"]},
+	"gruen": {"hemd": ["#1d6b33", "#2a8040", "#134f24"], "hose": ["#2c2d27", "#4a4630", "#17181b"], "kurz": 0.35, "schmuck": false,
+		"waffen": ["", "beil", "ring", "hammer", "", "beil", "ring"], "wurf": "stein", "trupp": 3, "pause": 2.2, "tempo": 1.0, "weicht": 0.0, "packt": 0.38, "zaeh": 1.6, "chefs": ["kette", "halb"]},
 }
-const ANFUEHRER := ["beine", "arm", "klingen", "sprung"]
+const ANFUEHRER := ["beine", "arm", "klingen", "sprung", "kette", "halb"]
 const GANG_LEUTE := 9           # so viele stehen an einem Treffpunkt ...
 const NACHSCHUB := 16           # ... und so viele kommen im Kampf noch angerannt
 const GANG_ABSTAND := 55.0
@@ -62,6 +67,10 @@ var geblockt := false           # der letzte Schlag ging ins Leere
 var _gefeiert := false
 var _nach_t := 0.0
 var _trupp := 0                  # so viele kommen noch in diesem Schub
+var halter: Node3D = null       # der haelt mich gerade fest
+var zieht: Node3D = null        # Kettenhand: zieht mich heran
+var _halte_t := 0.0
+var _griff_t := 0.0             # erst dann darf wieder einer zupacken
 var _friede := 0.0              # bis dahin greift keiner von selbst an (gerade aufgewacht)
 
 
@@ -94,7 +103,7 @@ func gebiet() -> bool:
 
 ## Was diese Gang ausmacht (ART)
 func stil(was: String, sonst: Variant) -> Variant:
-	return ART[orte[aktiv].gang][was] if gebiet() else sonst
+	return ART[orte[aktiv].gang].get(was, sonst) if gebiet() else sonst
 
 
 ## So viele Fussgaenger gibt es in einem Gang-Gebiet weniger: die Rechenzeit gehoert den Kaempfern.
@@ -190,10 +199,12 @@ func _process(delta: float) -> void:
 	_zeit += delta
 	fremd -= delta
 	_wurf_t -= delta
+	_griff_t -= delta
 	ich = welt.spieler.global_position + Vector3.UP * welt.spieler.hoch
 	# die Figuren einzeln bauen (mit Ladebild sind sie schon fertig: kern/vorwaermen.gd)
 	if _chefs.size() < ANFUEHRER.size() and _zeit > 1.0 + (_pool.size() + _chefs.size()) * 0.25:
 		baue_naechsten()
+	_halten(delta)
 	_fliege(delta)
 	_waffen_fallen(delta)
 	_takt -= delta
@@ -227,13 +238,13 @@ func _baue_einen() -> void:
 
 
 func _baue_chef(art: String) -> void:
-	var s := Figur.zufall(7 if art == "arm" else 11)
+	var s := Figur.zufall({"arm": 7, "kette": 19, "halb": 23}.get(art, 11))
 	s.frau = art == "klingen"
-	s.haar = {"arm": "Haar_Kurz", "beine": "", "klingen": "Haar_Lang", "sprung": "Haar_Scheitel"}[art]
+	s.haar = {"arm": "Haar_Kurz", "beine": "", "klingen": "Haar_Lang", "sprung": "Haar_Scheitel", "kette": "Haar_Kurz", "halb": ""}[art]
 	s.haarfarbe = "#1c1614" if art != "klingen" else "#e6e0d2"
-	s.bart = art in ["arm", "beine"]
-	s.breite = {"arm": 1.3, "beine": 1.2, "klingen": 1.08, "sprung": 1.12}[art]
-	s.groesse = {"arm": 1.1, "beine": 1.06, "klingen": 1.07, "sprung": 1.05}[art]
+	s.bart = art in ["arm", "beine", "kette"]
+	s.breite = {"arm": 1.3, "beine": 1.2, "klingen": 1.08, "sprung": 1.12, "kette": 1.18, "halb": 1.32}[art]
+	s.groesse = {"arm": 1.1, "beine": 1.06, "klingen": 1.07, "sprung": 1.05, "kette": 1.04, "halb": 1.12}[art]
 	s.schuhe = "#1a1a1c"
 	var m := _neuer(s, 0.2)
 	m.haerte = 0.35
@@ -352,7 +363,7 @@ func _ruest_aus(m: Node3D, o: Dictionary, nr: int, i: int) -> void:
 		m.schmuecke(false)
 		m.figur.kleide(hemd, ["#17181b", "#26324a", "#3a3a36"][(i + nr) % 3], 1.0 if i % 3 else 0.0)
 	if m.metall == null:
-		m.zaeh = 1.5 if o.gang != "" else 0.55      # viele, dafuer fallen sie schneller
+		m.zaeh = ART[o.gang].get("zaeh", 1.5) if o.gang != "" else 0.55      # viele, dafuer fallen sie schneller
 	leute.append(m)
 	welt.menschen.liste.append(m)
 
@@ -383,6 +394,8 @@ func _nimm_weg(m: Node3D) -> void:
 	m.was = "weg"
 	m.visible = false
 	m.nachschub = false
+	if halter == m:
+		lass_mich_los()
 	leute.erase(m)
 	_vorn.erase(m)
 	welt.menschen.liste.erase(m)
@@ -431,7 +444,7 @@ func _schicke_nach(dt: float) -> void:
 	o.rest -= 1
 	_trupp -= 1
 	if _trupp <= 0 and g.trupp > 1:
-		_nach_t = 4.0
+		_nach_t = g.get("pause", 4.0)
 	_ruest_aus(m, o, aktiv, randi() % 21)
 	m.stelle_hin(weg[0], atan2(ich.x - weg[0].x, ich.z - weg[0].z), "stehen")
 	m.nachschub = true
@@ -529,6 +542,8 @@ func _raeume() -> void:
 	elif tot > 0:
 		o.zahl = maxi(0, o.zahl - tot)
 		o.neu = _zeit + NEU
+	halter = null
+	zieht = null
 	leute.clear()
 	_vorn.clear()
 	for w in _waffen:
@@ -593,6 +608,46 @@ func beruhige() -> void:
 	wuetend = false
 	_blind = 0.0
 	_vorn.clear()
+
+
+# ---------------------------------------------------------------- Festhalten (Gruen)
+
+## Haelt mich jemand fest oder haenge ich an der Kette? Dann komme ich kaum vom Fleck (spieler.gd).
+func gefesselt() -> bool:
+	return halter != null or zieht != null
+
+
+func darf_packen() -> bool:
+	return halter == null and zieht == null and _griff_t <= 0.0 and welt.spieler.hoch < 0.4 and not welt.arme.steuert() and lebende() > 1
+
+
+func halte(wer: Node3D) -> void:
+	if not darf_packen() or welt.leben.schutz > 0.0 or welt.leben.ko > 0.0:
+		return
+	halter = wer
+	# ein Schlag auf ihn macht mich sofort frei; im Anzug und mit den Armen schuettle ich ihn schneller ab
+	_halte_t = 0.65 if welt.geraet.traegt() or welt.arme.draussen() else 1.5
+	welt.klang.kurz("packen", -3.0, randf_range(0.95, 1.05))
+
+
+func lass_mich_los() -> void:
+	if halter:
+		halter._pause = 0.9
+	halter = null
+	_griff_t = randf_range(5.0, 8.5)
+
+
+func _halten(dt: float) -> void:
+	if zieht and not (wuetend and zieht.was == "kampf" and zieht.haengt_dran()):
+		zieht = null
+	if halter == null:
+		return
+	_halte_t -= dt
+	if _halte_t <= 0.0 or not wuetend or halter.was != "kampf" or halter.leben <= 0.0 or welt.leben.ko > 0.0 or welt.arme.steuert() or halter.position.distance_to(ich) > 1.9:
+		lass_mich_los()
+		return
+	if fmod(_halte_t, 0.24) < dt:
+		welt.spieler._zuck = Vector2(randf_range(-0.05, 0.05), randf_range(-0.07, 0.07))      # er zerrt an mir
 
 
 # ---------------------------------------------------------------- Kampf (ruft figuren/schlaeger.gd)
@@ -702,7 +757,9 @@ func triff(s: float, vor: Vector3, ton: String, _ort: Vector3) -> void:
 		welt.spieler.weggehauen(vor)
 	elif ton == "metalltritt" and not welt.leben.liegt():
 		welt.spieler.weggehauen(vor * 0.8)
-	if ton in ["messer", "stachel", "klinge", "saebel"]:
+	elif ton == "hammer" and not welt.leben.liegt():
+		welt.spieler.weggehauen(vor * 0.7)
+	if ton in ["messer", "stachel", "klinge", "saebel", "beil"]:
 		welt.blut.treffer(ich + Vector3.UP * 1.1, vor, 0.25)
 
 
@@ -746,7 +803,7 @@ func _fliege(dt: float) -> void:
 		var d := c - ich
 		if Vector2(d.x, d.z).length() < 0.42 and d.y > 0.0 and d.y < 2.0:
 			trifft = true
-			welt.leben.treffer(0.07 * _halb(), Vector3(f.v.x, 0, f.v.z).normalized())
+			welt.leben.treffer((0.08 if f.art == "stein" else 0.07) * _halb(), Vector3(f.v.x, 0, f.v.z).normalized())
 		else:
 			var h: Dictionary = welt.menschen.strahl(a, b, Schlaeger.FEST)
 			if not h.is_empty():
@@ -759,6 +816,8 @@ func _fliege(dt: float) -> void:
 				welt.menschen.ton("wurfmesser", c, -4.0)
 				if d.length() < 2.2 and c.distance_to(ich) < 2.2:
 					welt.blut.treffer(c, Vector3(f.v.x, 0, f.v.z).normalized(), 0.3)
+			elif trifft and f.art == "stein":
+				welt.menschen.ton("stein", c, -3.0)
 			elif trifft:
 				welt.menschen.ton("flasche", c, -5.0)
 				welt.wracks.truemmer.glas(c)

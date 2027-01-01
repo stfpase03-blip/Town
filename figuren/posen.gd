@@ -668,6 +668,16 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 	var hol_aus: Dictionary = box.call({"dreh": -0.95, "dreh_kopf": 0.85, "neig": 0.02, "ar": [Vector3(-0.72, -0.25, -0.65), Vector3(-0.1, 0.75, 0.55)], "al": [Vector3(0.2, -0.45, 0.88), Vector3(-0.05, 0.45, 0.9)],
 		"bl": [Vector3(0.08, -1, 0.38), Vector3(0.02, -1, -0.10)], "br": [Vector3(-0.12, -1, -0.22), Vector3(-0.02, -0.9, -0.45)]})
 	lib.add_animation("ausholen", b.animation([[0.0, hut], [0.16, hol_aus], [0.5, hol_aus]]))
+	# Zupacken: Arme weit auf, dann um mich herum; festhalten (drueckt und zerrt). Kettenhand: rechter Arm zielt.
+	var offen: Dictionary = box.call({"dreh": 0.0, "dreh_kopf": 0.0, "neig": 0.22, "al": [Vector3(0.85, -0.25, 0.5), Vector3(0.1, 0.1, 1)], "ar": [Vector3(-0.85, -0.25, 0.5), Vector3(-0.1, 0.1, 1)], "fl": Vector3(-1, 0, 0), "fr": Vector3(1, 0, 0)})
+	var zu: Dictionary = box.call({"dreh": 0.0, "dreh_kopf": 0.0, "neig": 0.3, "kopf": -0.1, "sl": -0.15, "sr": 0.15, "al": [Vector3(0.3, -0.18, 0.95), Vector3(-0.75, 0.0, 0.65)], "ar": [Vector3(-0.3, -0.3, 0.92), Vector3(0.75, -0.08, 0.65)], "fl": Vector3(0, 0, -1), "fr": Vector3(0, 0, -1)})
+	lib.add_animation("greift", b.animation([[0.0, hut], [0.16, offen], [0.6, offen]]))
+	lib.add_animation("packen", b.animation([[0.0, offen], [0.2, zu], [0.5, zu], [0.7, hut]]))
+	var haelt := b.animation([[0.0, zu], [0.22, box.call({"dreh": 0.22, "dreh_kopf": -0.1, "neig": 0.16, "sl": -0.15, "sr": 0.15, "al": [Vector3(0.3, -0.18, 0.95), Vector3(-0.75, 0.0, 0.65)], "ar": [Vector3(-0.3, -0.3, 0.92), Vector3(0.75, -0.08, 0.65)], "fl": Vector3(0, 0, -1), "fr": Vector3(0, 0, -1)})], [0.45, zu]])
+	haelt.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("haelt", haelt)
+	var zielt: Dictionary = box.call({"dreh": 0.5, "dreh_kopf": -0.44, "neig": 0.06, "sr": 0.12, "ar": [Vector3(-0.08, -0.06, 1), Vector3(0.0, 0.02, 1)], "fr": Vector3(0, -1, 0), "al": [Vector3(0.1, -0.6, 0.75), Vector3(-0.7, 0.25, 0.65)]})
+	lib.add_animation("kette_zielt", b.animation([[0.0, hut], [0.28, zielt], [3.5, zielt]]))
 	# --- Schlaeger (figuren/schlaeger.gd): wachsam stehen, Keule oder Rohr von oben, Messerstich, Flasche werfen
 	var deckung := b.animation([[0.0, hut], [0.45, box.call({"neig": 0.17, "dreh": -0.2, "dreh_kopf": 0.17, "al": [Vector3(0.12, -0.84, 0.55), Vector3(-0.2, 0.66, 0.72)]})], [0.9, hut]])
 	deckung.loop_mode = Animation.LOOP_LINEAR

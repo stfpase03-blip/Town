@@ -377,7 +377,7 @@ func _schlaeger(b: int) -> void:
 		var art: String = ["faust_ich", "keule", "rohr", "messer"][(b - 44) / 20]
 		_pruef("Schlaeger trifft: " + art, _hat(art), gehoert)
 	if b == 104:
-		for art in ["stachel", "metallarm", "metall_block", "metall_ab", "spinne", "stock", "saebel", "klinge", "metalltritt", "federbein", "wurfmesser"]:
+		for art in ["stachel", "metallarm", "metall_block", "metall_ab", "spinne", "stock", "saebel", "klinge", "metalltritt", "federbein", "wurfmesser", "beil", "hammer", "ring", "stein", "packen", "kette_los", "kette_zieh", "kettengriff", "metallfaust", "abprall"]:
 			_still()
 			spiel.klang.kurz(art, -6.0, 1.0)
 			_pruef("Anfuehrer: " + art, spiel.klang._kurz.get(art, []).size() >= 2, art)

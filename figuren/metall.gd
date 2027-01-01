@@ -1,6 +1,7 @@
 extends Node3D
 ## Metall am Koerper der Anfuehrer (figuren/schlaeger.gd, kern/banden.gd), im Stil meiner Greifarme.
 ## "klingen": zwei lange Klingen statt der Haende. "sprung": Beine aus Metall mit Federklingen statt der Fuesse.
+## "kette": rechte Hand an einer Kette, sie schiesst heraus (Ablauf: schlaeger.gd _kette_laeuft). "halb": rechte Koerperhaelfte.
 ## "arm": dicker rechter Arm mit Greifhand. "beine": sechs Spinnenbeine statt Beine, jeder Fuss haelt seinen Platz,
 ## bis er umgreift. Alle Beine zusammen = zwei MultiMeshes.
 
@@ -10,9 +11,11 @@ const DUNKEL := Color(0.3, 0.32, 0.36)
 const HELL := Color(0.55, 0.57, 0.62)
 const LICHT := Color(1.0, 0.42, 0.05)
 const WEISS := Color(0.75, 0.9, 1.0)
+const GRUEN := Color(0.2, 1.0, 0.42)
+const GLIED := 0.13              # Abstand der Kettenglieder
 const HUB := 0.42                # so viel hoeher sitzt er auf den Spinnenbeinen
 const HUB_FEDER := 0.13
-const WEG := {"arm": ["hand_r"], "beine": ["thigh_l", "thigh_r"], "klingen": ["hand_l", "hand_r"], "sprung": ["foot_l", "foot_r"]}
+const WEG := {"arm": ["hand_r"], "beine": ["thigh_l", "thigh_r"], "klingen": ["hand_l", "hand_r"], "sprung": ["foot_l", "foot_r"], "kette": ["hand_r"], "halb": ["hand_r", "foot_r"]}
 const BEINE := 6
 const WINKEL := [0.55, -0.55, 1.6, -1.6, 2.6, -2.6]      # vorn links, vorn rechts, ...
 const OBEN := 0.8
@@ -41,6 +44,11 @@ var _st_t := -1.0                # Stich: laeuft seit
 var _st_los := 0.5               # ... und trifft dann
 var _st_bein := 0
 var _t := 0.0
+var _hand: MeshInstance3D        # Kettenhand: sitzt am Arm ...
+var _flug: MeshInstance3D        # ... oder fliegt
+var _glieder: MultiMesh
+var _draussen := false
+var _ort := Vector3.ZERO
 
 
 func baue(wer: Node3D, welche: String) -> void:
@@ -53,6 +61,37 @@ func baue(wer: Node3D, welche: String) -> void:
 		_an(sk, "upperarm_r", "lowerarm_r", _hole("ober_arm"))
 		_an(sk, "lowerarm_r", "hand_r", _hole("unter_arm"))
 		set_process(false)
+		return
+	if art == "halb":
+		_an(sk, "upperarm_r", "lowerarm_r", _hole("halb_ober"))
+		_an(sk, "lowerarm_r", "hand_r", _hole("halb_unter"))
+		_an(sk, "thigh_r", "calf_r", _hole("halb_schenkel"))
+		_an(sk, "calf_r", "foot_r", _hole("halb_wade"))
+		_an(sk, "spine_03", "", _hole("halb_brust"))
+		_an(sk, "spine_01", "", _hole("halb_bauch"))
+		_an(sk, "Head", "", _hole("halb_kopf"))
+		set_process(false)
+		return
+	if art == "kette":
+		_an(sk, "upperarm_r", "lowerarm_r", _hole("ketten_ober"))
+		_an(sk, "lowerarm_r", "hand_r", _hole("ketten_unter"))
+		_hand = _an(sk, "lowerarm_r", "hand_r", _hole("ketten_hand"))
+		_flug = MeshInstance3D.new()
+		_flug.mesh = _hole("ketten_hand_frei")
+		_flug.top_level = true
+		_flug.visible = false
+		add_child(_flug)
+		_glieder = MultiMesh.new()
+		_glieder.transform_format = MultiMesh.TRANSFORM_3D
+		_glieder.mesh = _hole("glied")
+		_glieder.instance_count = 96
+		_glieder.visible_instance_count = 0
+		var mk := MultiMeshInstance3D.new()
+		mk.multimesh = _glieder
+		mk.top_level = true
+		mk.custom_aabb = AABB(Vector3(-14, -4, -14), Vector3(28, 8, 28))
+		add_child(mk)
+		_mi.append(mk)
 		return
 	if art == "klingen":
 		for s in ["_l", "_r"]:
@@ -88,7 +127,7 @@ func baue(wer: Node3D, welche: String) -> void:
 
 
 ## Ein Stueck an einen Knochen: z zeigt zum naechsten Gelenk und ist dort genau 1 (ohne "bis": aufrecht)
-func _an(sk: Skeleton3D, knochen: String, bis: String, netz: Mesh) -> void:
+func _an(sk: Skeleton3D, knochen: String, bis: String, netz: Mesh) -> MeshInstance3D:
 	var b := BoneAttachment3D.new()
 	b.name = "Metall_" + knochen
 	b.bone_name = knochen
@@ -105,6 +144,7 @@ func _an(sk: Skeleton3D, knochen: String, bis: String, netz: Mesh) -> void:
 		dreh = Basis(x * mass, z.normalized().cross(x) * mass, z)
 	mi.transform = ruhe.affine_inverse() * Transform3D(dreh, ruhe.origin)
 	b.add_child(mi)
+	return mi
 
 
 func _mass(sk: Skeleton3D) -> float:
@@ -123,7 +163,10 @@ func neu() -> void:
 	var sk: Skeleton3D = m.skelett()
 	for name in WEG[art]:
 		sk.set_bone_pose_scale(sk.find_bone(name), Vector3.ONE * 0.001)
-	if art in ["arm", "klingen"]:
+	if art in ["arm", "klingen", "halb"]:
+		return
+	if art == "kette":
+		_dock()
 		return
 	hub = HUB if art == "beine" else HUB_FEDER
 	m._achse.position.y = m.MITTE + hub
@@ -161,6 +204,70 @@ static func _hole(name: String) -> ArrayMesh:
 				var d := Basis(Vector3.BACK, [-0.6, 0.0, 0.6, PI][i])
 				n.kiste(d * Vector3(0, 0.088, 1.24), Vector3(0.058, 0.055, 0.5), DUNKEL, Netz.BLECH, Netz.METALL, 0.0, 0.0, false, d * Basis(Vector3.RIGHT, -0.06))
 				n.kiste(d * Vector3(0, 0.062, 1.56), Vector3(0.046, 0.07, 0.24), HELL, Netz.GLATT, Netz.METALL, 0.0, 0.0, false, d * Basis(Vector3.RIGHT, 0.1))
+		"ketten_ober":
+			n.kugel(Vector3(0, 0, 0.02), Vector3(0.115, 0.115, 0.24), HELL, Netz.GLATT, Netz.METALL, 10, 6)
+			n.rolle(Vector3(0, 0, 0.12), 0.088, 0.07, 0.82, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer)
+			n.rolle(Vector3(0, 0, 0.5), 0.088, 0.088, 0.1, HELL, Netz.GLATT, Netz.METALL, 8, quer)
+		"ketten_unter":
+			# Unterarm mit Kettentrommel quer darauf, vorn die offene Muendung
+			n.kugel(Vector3.ZERO, Vector3(0.088, 0.088, 0.32), HELL, Netz.GLATT, Netz.METALL, 10, 6)
+			n.rolle(Vector3(0, 0, 0.08), 0.074, 0.084, 0.8, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer)
+			n.rolle(Vector3(0, 0, 0.84), 0.1, 0.1, 0.15, HELL, Netz.GLATT, Netz.METALL, 8, quer)
+			for k in 3:
+				n.rolle(Vector3(-0.07, 0.09, 0.3 + k * 0.17), 0.045, 0.045, 0.14, Color(0.44, 0.46, 0.5), Netz.BLECH, Netz.METALL, 8, Basis(Vector3.BACK, -PI / 2.0))
+			n.rolle(Vector3(0, 0, 0.985), 0.06, 0.06, 0.02, GRUEN, Netz.GLATT, Netz.NEON, 8, quer)
+		"ketten_hand", "ketten_hand_frei":
+			# vier Krallen, am Arm in Armlaengen gestreckt (0,26 m = 1), frei in Metern; z = nach vorn
+			var frei := name == "ketten_hand_frei"
+			var l := 0.26 if frei else 1.0
+			var v := 0.0 if frei else 1.02
+			n.rolle(Vector3(0, 0, v), 0.058, 0.082, 0.3 * l, HELL, Netz.GLATT, Netz.METALL, 8, quer)
+			n.kugel(Vector3(0, 0, v + 0.32 * l), Vector3(0.082, 0.082, 0.14 * l), DUNKEL, Netz.BLECH, Netz.METALL, 8, 5)
+			for i in 4:
+				var d := Basis(Vector3.BACK, [-0.62, 0.0, 0.62, PI][i])
+				n.kiste(d * Vector3(0, 0.1, v + 0.52 * l), Vector3(0.036, 0.04, 0.46 * l), DUNKEL, Netz.BLECH, Netz.METALL, 0.0, 0.0, false, d * Basis(Vector3.RIGHT, -0.12 if frei else -0.04))
+				n.kiste(d * Vector3(0, 0.085, v + 0.84 * l), Vector3(0.028, 0.045, 0.28 * l), HELL, Netz.GLATT, Netz.METALL, 0.0, 0.0, false, d * Basis(Vector3.RIGHT, 0.45 if frei else 0.14))
+		"glied":
+			# ein Kettenglied, lang in z
+			var g := Color(0.5, 0.52, 0.56)
+			for s in [-1.0, 1.0]:
+				n.rolle(Vector3(s * 0.028, 0, -0.06), 0.0125, 0.0125, 0.12, g, Netz.GLATT, Netz.METALL, 4, quer, false)
+				n.rolle(Vector3(-0.034, 0, s * 0.07), 0.0125, 0.0125, 0.068, g, Netz.GLATT, Netz.METALL, 4, Basis(Vector3.BACK, -PI / 2.0))
+		"halb_ober":
+			n.kugel(Vector3(0, 0, 0.03), Vector3(0.128, 0.128, 0.3), HELL, Netz.GLATT, Netz.METALL, 10, 6)
+			n.rolle(Vector3(0, 0, 0.14), 0.098, 0.08, 0.8, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer)
+		"halb_unter":
+			n.kugel(Vector3.ZERO, Vector3(0.096, 0.096, 0.34), HELL, Netz.GLATT, Netz.METALL, 10, 6)
+			n.rolle(Vector3(0, 0, 0.08), 0.084, 0.076, 0.88, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer)
+			n.rolle(Vector3(0, 0, 0.84), 0.092, 0.092, 0.13, HELL, Netz.GLATT, Netz.METALL, 8, quer)
+			# geschlossene Faust
+			n.kiste(Vector3(0, 0, 1.24), Vector3(0.115, 0.105, 0.42), HELL, Netz.GLATT, Netz.METALL, 0.0)
+			for k in 4:
+				n.kiste(Vector3(-0.045 + k * 0.03, 0.0, 1.47), Vector3(0.025, 0.1, 0.1), DUNKEL, Netz.GLATT, Netz.METALL, 0.0)
+		"halb_schenkel":
+			n.kugel(Vector3(0, 0, 0.1), Vector3(0.152, 0.152, 0.2), HELL, Netz.GLATT, Netz.METALL, 10, 6)
+			n.rolle(Vector3(0, 0, 0.08), 0.148, 0.108, 0.86, DUNKEL, Netz.BLECH, Netz.METALL, 10, quer)
+			n.kugel(Vector3(0, 0, 0.98), Vector3(0.108, 0.098, 0.17), HELL, Netz.GLATT, Netz.METALL, 8, 5)
+		"halb_wade":
+			n.rolle(Vector3(0, 0, 0.06), 0.096, 0.078, 0.9, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer)
+			n.rolle(Vector3(0, 0, 0.84), 0.092, 0.1, 0.18, HELL, Netz.GLATT, Netz.METALL, 8, quer)
+			# der Fuss: nach beiden Seiten gleich, passt egal wohin y zeigt
+			n.kiste(Vector3(0, 0, 1.11), Vector3(0.115, 0.3, 0.16), HELL, Netz.GLATT, Netz.METALL, 0.0)
+		"halb_brust":
+			# Skelett-Richtung: x links, y oben, z vorn. Die Haelfte rechts (x < 0), vorn eine gerade Kante bis zur Mitte
+			n.kugel(Vector3(-0.1, 0.03, -0.005), Vector3(0.15, 0.25, 0.2), DUNKEL, Netz.BLECH, Netz.METALL, 12, 7)
+			n.kiste(Vector3(-0.085, 0.06, 0.178), Vector3(0.15, 0.2, 0.05), HELL, Netz.GLATT, Netz.METALL, 0.0, -0.25)
+			n.kiste(Vector3(-0.085, 0.06, -0.185), Vector3(0.15, 0.24, 0.05), HELL, Netz.GLATT, Netz.METALL, 0.0, 0.2)
+			n.rolle(Vector3(-0.055, 0.09, 0.195), 0.024, 0.024, 0.02, GRUEN, Netz.GLATT, Netz.NEON, 8, quer)
+		"halb_bauch":
+			n.kugel(Vector3(-0.085, 0.05, 0.005), Vector3(0.13, 0.22, 0.17), DUNKEL, Netz.BLECH, Netz.METALL, 10, 6)
+			for k in 3:
+				n.kiste(Vector3(-0.085, -0.03 + k * 0.075, 0.155), Vector3(0.125, 0.055, 0.03), HELL, Netz.GLATT, Netz.METALL, 0.0, -0.3)
+		"halb_kopf":
+			# Wange, Schlaefe und Auge rechts; Haare und Schaedel bleiben frei
+			n.kugel(Vector3(-0.045, 0.06, 0.035), Vector3(0.05, 0.1, 0.082), HELL, Netz.GLATT, Netz.METALL, 10, 6)
+			n.kiste(Vector3(-0.045, 0.0, 0.075), Vector3(0.055, 0.045, 0.06), DUNKEL, Netz.GLATT, Netz.METALL, 0.0, -0.3)
+			n.kugel(Vector3(-0.035, 0.09, 0.112), Vector3(0.014, 0.012, 0.012), GRUEN, Netz.GLATT, Netz.NEON, 6, 4)
 		"huefte":
 			n.rolle(Vector3(0, -0.02, 0), 0.2, 0.185, 0.12, DUNKEL, Netz.BLECH, Netz.METALL, 12)
 			n.rolle(Vector3(0, 0.02, 0), 0.212, 0.212, 0.035, HELL, Netz.GLATT, Netz.METALL, 12)
@@ -204,6 +311,57 @@ static func _hole(name: String) -> ArrayMesh:
 			n.rolle(Vector3(0, 0, 0.64), 0.036, 0.004, 0.36, HELL, Netz.GLATT, Netz.METALL, 6, quer, false)
 	_netze[name] = n.netz(Stoffe.welt)
 	return _netze[name]
+
+
+# ---------------------------------------------------------------- Kettenhand
+
+func hand_ort() -> Vector3:
+	return m.ort_von("hand_r")
+
+
+func _dock() -> void:
+	_draussen = false
+	_flug.visible = false
+	_hand.visible = true
+	_glieder.visible_instance_count = 0
+
+
+## Die Hand folgt dem Ablauf in schlaeger.gd; ist der vorbei, rasselt sie von selbst zurueck.
+func _kettenbild(dt: float) -> void:
+	if m.ab.has("unterarm_r"):
+		if _draussen:
+			_dock()
+		return
+	var fliegt: bool = m._kette_t >= m.ZIELT
+	if not fliegt and not _draussen:
+		return
+	var a := hand_ort()
+	if fliegt:
+		_ort = m._kette_ort
+	else:
+		_ort = _ort.move_toward(a, dt * 26.0)
+		if _ort.distance_to(a) < 0.3 or m.was in ["weg", "gehalten"]:
+			_dock()
+			return
+	_draussen = true
+	_hand.visible = false
+	_flug.visible = true
+	var w := _ort - a
+	var l := w.length()
+	if l < 0.05:
+		return
+	var r := w / l
+	var quer := Vector3.UP.cross(r).normalized()
+	_flug.global_transform = Transform3D(Basis(quer, r.cross(quer), r), _ort - r * 0.16)
+	# straff beim Ziehen, sonst haengt sie durch und schlaegt Wellen
+	var sack := 0.0 if m._dran_t >= 0.0 else minf(0.3, l * 0.035)
+	var zahl := mini(96, int(l / GLIED))
+	_glieder.visible_instance_count = zahl
+	for i in zahl:
+		var u := (i + 0.5) / zahl
+		var q := r * (l * u) + Vector3.UP * sack * (sin(u * 19.0 - _t * 40.0) * 0.35 - 4.0 * u * (1.0 - u))
+		_glieder.set_instance_transform(i, Transform3D(Basis(quer, r.cross(quer), r) * Basis(Vector3.BACK, PI * 0.5 * (i % 2)), q))
+	_mi[0].global_transform = Transform3D(Basis(), a)
 
 
 # ---------------------------------------------------------------- Spinnenbeine
@@ -250,12 +408,17 @@ func _platz(i: int, weit: float) -> Vector3:
 
 func _process(dt: float) -> void:
 	if m == null or not m.visible or m.was == "weg":
+		if art == "kette" and _draussen:
+			_dock()
 		_alt = m.position if m else Vector3.ZERO
 		return
 	dt = minf(dt, 0.05)
 	_t += dt
 	_ton -= dt
 	_bild += 1
+	if art == "kette":
+		_kettenbild(dt)
+		return
 	var ort: Vector3 = m.position
 	var v := (ort - _alt) / maxf(dt, 0.001)
 	_alt = ort
