@@ -6,11 +6,14 @@ extends "res://figuren/mensch.gd"
 const DICHT := 0.95
 # Waffe -> [Bewegung, Tempo, Treffer nach s, Dauer, Reichweite, Schaden, Ton]
 const HIEBE := {
-	"": [["schlag1", 0.7, 0.24, 0.6, 1.3, 0.035, "faust_ich"], ["schlag2", 0.7, 0.27, 0.66, 1.35, 0.045, "faust_ich"], ["schlag3", 0.7, 0.34, 0.82, 1.3, 0.055, "faust_ich"]],
-	"keule": [["hieb", 1.0, 0.46, 0.95, 1.65, 0.1, "keule"]],
-	"rohr": [["hieb", 1.1, 0.42, 0.88, 1.6, 0.09, "rohr"]],
-	"messer": [["stich", 1.0, 0.27, 0.6, 1.4, 0.08, "messer"]],
+	"": [["schlag1", 0.7, 0.24, 0.5, 1.3, 0.04, "faust_ich"], ["schlag2", 0.7, 0.27, 0.56, 1.35, 0.048, "faust_ich"], ["schlag3", 0.7, 0.34, 0.75, 1.3, 0.065, "faust_ich"]],
+	"keule": [["hieb", 0.78, 0.58, 1.2, 1.7, 0.13, "keule"]],
+	"rohr": [["hieb", 0.85, 0.52, 1.05, 1.65, 0.11, "rohr"]],
+	"messer": [["stich", 1.0, 0.27, 0.6, 1.45, 0.09, "messer"]],
 }
+const AUSHOLEN := 0.36          # Faust und Messer: so lange sieht man es vorher, dann erst kommt der Schlag
+const REIF := 0.4                # ab hier kann man kontern, und leichte Schlaege halten ihn nicht mehr auf
+const NOCHMAL := {"": 0.55, "messer": 0.4}      # so oft setzt er gleich nach (ohne Warnung: darum den ersten kontern)
 const WURF := [0.34, 0.75]      # los, Dauer
 
 var waffe := ""
@@ -21,7 +24,13 @@ var los_in := 0.0               # so lange braucht er noch, bis er begreift
 var _hieb: Array = []
 var _hieb_los := 0.0
 var _hieb_da := false
+var _block_t := 0.0
 var _pause := 0.0
+var _ansage := 0.0               # holt noch aus
+var _folge := 0                  # Schlaege in dieser Reihe
+var _gewehrt := 0                # so oft hat er hintereinander geblockt oder ist weggetaucht
+var _weich := Vector3.ZERO       # taucht zur Seite weg
+var gibt_auf := false            # schwer verletzt und allein: haut ab
 var _platz_w := 0.0              # wo im Kreis um mich
 var _v := 0.0                    # laeuft gerade so schnell
 var _stockt := 0.0
@@ -38,6 +47,9 @@ func stelle_hin(ort: Vector3, blick: float, art: String) -> void:
 	los_in = 0.0
 	_hieb = []
 	_v = 0.0
+	gibt_auf = false
+	_gewehrt = 0
+	_weich = Vector3.ZERO
 	_ruhig()
 
 
@@ -53,7 +65,39 @@ func _ruhig() -> void:
 
 
 func wehrt_sich() -> bool:
-	return was in ["kampf", "taumelt", "duckt", "steht_auf"] and leben > 0.0
+	return was in ["kampf", "taumelt", "duckt", "steht_auf"] and leben > 0.0 and not gibt_auf
+
+
+## 0 = nein, sonst 0..1: gleich trifft er (Warnzeichen, jetzt kann ich kontern)
+func holt_aus() -> float:
+	if _hieb.is_empty() or _hieb_da or _folge > 1 or was != "kampf" or _hieb[0] == "wurf":
+		return 0.0
+	var ganz: float = _hieb[2] + (AUSHOLEN if NOCHMAL.has(waffe) else 0.0)
+	return clampf(1.0 - (_hieb[2] - _hieb_los + _ansage) / ganz, 0.01, 1.0)
+
+
+## Ich fange seinen Schlag ab: er haengt fest, bis es knackt (gekontert).
+func abgefangen() -> void:
+	_hieb = []
+	was = "taumelt"
+	_t = -0.25
+	v = Vector3.ZERO
+	starr = 0.1
+
+
+func gekontert(vor: Vector3, arme: bool) -> void:
+	_gewehrt = 0
+	var w := waffe
+	waffe = ""
+	nimm("")
+	if w != "":
+		bande.fallen(w, mitte() + Vector3.UP * 0.4, vor)
+	if arme and not ab.has("unterarm_r") and randf() < 0.55:
+		reiss_ab("unterarm_r", vor * 5.0 + Vector3.UP * 3.0)
+	else:
+		brich("arm_r")
+	leben -= 0.22            # der Konter lohnt sich
+	super.schlag(vor * (11.0 if arme else 6.5) + Vector3.UP * (4.5 if arme else 2.5), true, 0.72)
 
 
 func schritt(delta: float, nr: int) -> void:
@@ -63,6 +107,9 @@ func schritt(delta: float, nr: int) -> void:
 			if randf() < 0.6:
 				ruf("au", -5.0)
 			_los()
+	if was == "duckt" and _weich != Vector3.ZERO:
+		_schiebe(_weich * delta)
+		_weich = _weich.lerp(Vector3.ZERO, minf(1.0, delta * 5.0))
 	# sie kommen schneller wieder hoch als andere
 	if was == "liegt":
 		_warte = minf(_warte, 0.8 + (1.0 - leben) * 1.5)
@@ -76,7 +123,7 @@ func _los() -> void:
 	_t = 0.0
 	angst = 0.0
 	_hieb = []
-	_pause = randf_range(0.1, 0.7)
+	_pause = randf_range(0.1, 0.5)
 	_platz_w = randf() * TAU
 	nimm(waffe)
 
@@ -95,9 +142,72 @@ func laufweg() -> Vector3:
 # ---------------------------------------------------------------- Was mich gegen sie aufbringt
 
 func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
+	bande.geblockt = false
 	bande.alarm(self)
+	if was in ["tot", "weg"]:
+		super(stoss, stark, wunde)
+		return
+	if _wehrt_ab(stoss):
+		bande.geblockt = true
+		return
+	_gewehrt = 0
+	if bande.womit == "faust" and holt_aus() > REIF:
+		# er zieht durch: wer nur drueckt, kassiert
+		leben -= wunde * 0.1 * zaeh
+		_blute(wunde * 0.5)
+		welt.blut.treffer(global_position + Vector3.UP * 1.5, stoss, wunde * 0.6)
+		ruf("au", -9.0)
+		if leben > 0.0:
+			return
 	_hieb = []
+	if bande.womit != "":
+		_treffer = 0             # umfallen erst beim Tritt, nicht schon beim dritten Treffer
 	super(stoss, stark, wunde)
+	_will_weg()
+
+
+## Gerade Schlaege blocken, vor den Greifarmen wegtauchen: hoechstens zweimal hintereinander, nie beim Ausholen.
+func _wehrt_ab(stoss: Vector3) -> bool:
+	if was != "kampf" or gibt_auf or not _hieb.is_empty() or brueche.has("arm_l") or brueche.has("arm_r"):
+		return false
+	var vor := Vector3(sin(rotation.y), 0, cos(rotation.y))
+	if vor.dot(Vector3(stoss.x, 0, stoss.z).normalized()) > -0.4:
+		return false             # von hinten sieht er nichts
+	if bande.womit == "faust" and _gewehrt < 2 and randf() < 0.42:
+		_gewehrt += 1
+		_pause = minf(_pause, 0.25)
+		_block_t = 0.3
+		_schiebe(Vector3(stoss.x, 0, stoss.z).normalized() * 0.12)
+		figur.einmal("block", 1.0)
+		return true
+	if bande.womit == "arm" and _gewehrt < 2 and randf() < 0.5:
+		_gewehrt += 1
+		was = "duckt"
+		_t = 0.35
+		_weich = Vector3(-stoss.z, 0, stoss.x).normalized() * (4.5 if randf() < 0.5 else -4.5)
+		_pause = 0.1
+		figur.spiele("x/ducken")
+		return true
+	return false
+
+
+## Fast tot und die anderen liegen schon: dann laeuft er.
+func _will_weg() -> void:
+	if not gibt_auf and leben > 0.0 and leben < 0.4 and bande.wuetend and bande.uebrig() <= 1 and bande.leute.size() > 2:
+		gibt_auf = true
+		ruf("schrei", -6.0)
+
+
+func sterben(stoss: Vector3) -> void:
+	var lebte := leben > 0.0 or was != "tot"
+	super(stoss)
+	if lebte:
+		bande.gefallen()
+
+
+func zertreten(stoss: Vector3) -> void:
+	bande.alarm(self)
+	super(stoss)
 
 
 func umwerfen(wucht := 5.0) -> void:
@@ -119,6 +229,8 @@ func druckwelle(ort: Vector3, kraft: float) -> void:
 func platzen(stoss: Vector3, kraft: float) -> void:
 	bande.alarm(self)
 	super(stoss, kraft)
+	if was == "weg":
+		bande.gefallen()
 
 
 ## Die laufen nicht weg und gaffen nicht.
@@ -144,6 +256,7 @@ func ducken() -> void:
 
 func _kampf(dt: float) -> void:
 	_pause -= dt
+	_block_t -= dt
 	if not bande.wuetend:
 		_heimweg(dt)
 		return
@@ -154,6 +267,17 @@ func _kampf(dt: float) -> void:
 	var l := w.length()
 	if not _hieb.is_empty():
 		_schlage(dt, ich, hoehe, l)
+		return
+	if _block_t > 0.0:
+		_schau(ich, dt)
+		return
+	if gibt_auf:
+		if l < 30.0:
+			_renn(position - w.normalized() * 6.0 if _stockt < 0.6 else position + Vector3(w.z, 0, -w.x).normalized() * 6.0, 4.9, dt)
+			if _stockt > 1.6:
+				_stockt = 0.0
+		else:
+			_steh(ich, dt)
 		return
 	var nah: bool = absf(hoehe) < 1.5
 	if nah and bande.darf_ran(self):
@@ -167,19 +291,17 @@ func _kampf(dt: float) -> void:
 				return
 			_steh(ich, dt)
 			if _pause <= 0.0 and leute.strahl(mitte(), ich + Vector3.UP * 1.1, 1).is_empty():
-				_hieb = h
-				_hieb_los = 0.0
-				_hieb_da = false
-				_v = 0.0
-				figur.einmal(h[0], h[1])
+				_folge = 0
+				_hol_aus(h)
 				if randf() < 0.3:
 					ruf("au", -8.0)
 		else:
-			_renn(ich - (w / l) * DICHT * 0.9, 5.4 if l > 2.5 else 3.4, dt)
+			_renn(ich - (w / l) * DICHT * 0.9, (6.6 if welt.arme.draussen() else 5.4) if l > 2.3 else 3.4, dt)
 		return
 	# kommt nicht heran (Wand, Dach, zu schnell) oder ist noch nicht dran
-	if (not nah or l > 5.0) and l < 24.0 and _pause <= 0.0 and bande.darf_werfen() and leute.strahl(position + Vector3.UP * 1.7, ich + Vector3.UP * 1.1, 1).is_empty():
+	if (not nah or l > (3.5 if welt.arme.draussen() else 5.0)) and l < 24.0 and _pause <= 0.0 and bande.darf_werfen() and leute.strahl(position + Vector3.UP * 1.7, ich + Vector3.UP * 1.1, 1).is_empty():
 		_hieb = ["wurf", 1.0, WURF[0], WURF[1]]
+		_ansage = 0.0
 		_hieb_los = 0.0
 		_hieb_da = false
 		_v = 0.0
@@ -187,7 +309,7 @@ func _kampf(dt: float) -> void:
 		figur.einmal("wurf", 1.0)
 		return
 	_platz_w += dt * 0.25
-	var ring := 3.1 if nah else 6.5
+	var ring := 3.1 if nah and not welt.arme.draussen() else 6.5       # vor den Greifarmen halten die hinteren Abstand und werfen
 	var ziel := ich + Vector3(sin(_platz_w), 0, cos(_platz_w)) * ring
 	if l > ring + 2.5:
 		_renn(ich, 5.4, dt)
@@ -212,6 +334,14 @@ func _platz_machen(ich: Vector3) -> float:
 
 ## Der Schlag laeuft: ausholen sieht man vorher, wer weggeht, wird nicht getroffen.
 func _schlage(dt: float, ich: Vector3, hoehe: float, l: float) -> void:
+	if _ansage > 0.0:
+		_ansage -= dt
+		_schau(ich, dt)
+		if _ansage <= 0.0:
+			figur.einmal(_hieb[0], _hieb[1])
+			if l > float(_hieb[4]) - 0.25 and l < float(_hieb[4]) + 0.9 and absf(hoehe) < 1.0:
+				_schiebe((ich - position).normalized() * minf(0.5, l - 0.95))       # geht mit in den Schlag
+		return
 	_hieb_los += dt
 	if not _hieb_da:
 		_schau(ich, dt)
@@ -229,9 +359,27 @@ func _schlage(dt: float, ich: Vector3, hoehe: float, l: float) -> void:
 				else:
 					leute.ton("wusch", mitte(), -13.0)
 	if _hieb_los >= float(_hieb[3]):
+		var w_art: String = _hieb[0]
 		_hieb = []
-		_pause = randf_range(0.5, 1.5)
+		if w_art != "wurf" and _folge < 3 and l < 1.5 and absf(hoehe) < 1.0 and bande.darf_ran(self) and randf() < NOCHMAL.get(waffe, 0.0):
+			_hol_aus(HIEBE[waffe].pick_random())
+			return
+		_pause = randf_range(0.35, 1.1)
 		nimm(waffe)
+
+
+## Der erste Schlag einer Reihe ist angesagt, die naechsten kommen schnell hinterher.
+func _hol_aus(h: Array) -> void:
+	_folge += 1
+	_hieb = h
+	_hieb_los = 0.0
+	_hieb_da = false
+	_v = 0.0
+	_ansage = AUSHOLEN if _folge == 1 and NOCHMAL.has(waffe) else 0.0
+	if _ansage > 0.0:
+		figur.einmal("ausholen", 1.0)
+	else:
+		figur.einmal(h[0], h[1])
 
 
 func _steh(ich: Vector3, dt: float) -> void:

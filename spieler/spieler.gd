@@ -19,6 +19,10 @@ var ueber := false          # Menschen im Weg: die Arme heben mich hoeher (figur
 var auf_mensch := false     # ich steige ueber einen Liegenden
 var _schlag_t := 0.0
 var _schlag_nr := 0
+var _halt := 0.0            # der Schlag bleibt beim Treffen kurz stecken: das gibt Wucht
+var _halt_v := 1.0
+var blut := 0.0             # Blut an mir (0..1), trocknet langsam weg, im Wasser schnell
+var _blut_da := -1.0
 var _ran := Vector3.ZERO    # Schritt nach vorn beim Zuschlagen
 var getragen := 0.0         # > 0: die Arme tragen mich in diesem Tempo
 var decke := INF            # Hoehe der Decke ueber mir (Bruecke), sonst INF
@@ -92,6 +96,15 @@ func _hat_platz(p: Vector3) -> bool:
 
 ## richtung: gewuenschte Bewegung in Weltkoordinaten, Laenge 0..1 = wie weit der Stick ausgelenkt ist
 func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
+	if _halt > 0.0:
+		_halt -= delta
+		if _halt <= 0.0 and figur.jetzt.begins_with("x/schlag"):
+			figur.anim.speed_scale = _halt_v
+	if blut > 0.0:
+		blut = maxf(0.0, blut - delta * (0.25 if position.y < Plan.WASSER_Y - 0.2 and Plan.im_nassen(position.x, 0.0, position.z) else 0.004))
+		if absf(blut - _blut_da) > 0.02 or blut == 0.0:
+			_blut_da = blut
+			figur.koerper.set_shader_parameter("blut", blut)
 	var m := minf(richtung.length(), 1.0)
 	# stufenlos: Gehen -> Joggen -> Sprinten bei vollem Ausschlag
 	var tempo := 0.0
@@ -283,16 +296,41 @@ func angefahren(stoss: Vector3) -> void:
 	_ran = (stoss * 0.35).limit_length(3.5)
 
 
-## Faustschlag (Arme eingefahren): links, rechts, Haken. Zurueck: ging er los?
-func faust(richtung: Vector3, naeher := 0.0) -> int:
+## Faustschlag (Arme eingefahren). Zurueck: welcher (0 = geht gerade nicht)
+## art: "" = links, rechts, Haken, Tritt der Reihe nach; "stampf" = auf einen Liegenden, "konter" = Arm abfangen
+func faust(richtung: Vector3, naeher := 0.0, art := "") -> int:
 	if _schlag_t > 0.12 or not am_boden:
 		return 0
-	_schlag_nr = _schlag_nr % 3 + 1 if _schlag_t > -0.6 else 1
-	_schlag_t = [0.40, 0.44, 0.56][_schlag_nr - 1] / 1.15
+	if art != "":
+		_schlag_nr = 1
+		_schlag_t = 0.58
+		blick = atan2(richtung.x, richtung.z)
+		_ran = richtung * clampf(naeher, -0.5, 1.3)
+		figur.einmal("schlag_" + art, 1.1)
+		return 5 if art == "stampf" else 6
+	_schlag_nr = _schlag_nr % 4 + 1 if _schlag_t > -0.6 else 1
+	_schlag_t = [0.40, 0.44, 0.56, 0.62][_schlag_nr - 1] / 1.15
 	blick = atan2(richtung.x, richtung.z)
 	_ran = richtung * clampf(naeher, 0.0, 1.3)
-	figur.einmal("schlag%d" % _schlag_nr, 1.15)
+	figur.einmal("schlag_tritt" if _schlag_nr == 4 else "schlag%d" % _schlag_nr, 1.15)
 	return _schlag_nr
+
+
+## Der Schlag sitzt: kurz stecken bleiben. Nur meine Figur, nie das ganze Bild.
+func stecke(s: float) -> void:
+	if figur.jetzt.begins_with("x/schlag") and _halt <= 0.0:
+		_halt_v = figur.anim.speed_scale
+		_halt = s
+		_schlag_t += s
+		figur.anim.speed_scale = 0.03
+
+
+## Blut an mir; unter 0 = wieder sauber
+func beschmiere(s: float) -> void:
+	blut = clampf(blut + s, 0.0, 0.85) if s >= 0.0 else 0.0
+	if blut != _blut_da:
+		_blut_da = blut
+		figur.koerper.set_shader_parameter("blut", blut)
 
 
 ## So hoch duerfen mich die Arme heben, ohne dass Kopf und Arme in einer Decke stecken (Bruecken).

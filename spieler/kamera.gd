@@ -12,6 +12,8 @@ var _ziel := Vector3.ZERO
 var _neu := true
 var _arm: SpringArm3D
 var _wackel := 0.0       # kurzer Stoss beim Aufprall
+var _ran := 0.0          # kurz naeher heran bei einem schweren Treffer
+var _sicht := 66.0
 var _zeit := 0.0
 var _tief := -0.12        # so weit darf die Kamera unter mich
 
@@ -58,6 +60,11 @@ func stoss(staerke: float) -> void:
 	_wackel = maxf(_wackel, minf(staerke, 0.25))
 
 
+## Der Blick zieht kurz zu (Grad)
+func ran(grad: float) -> void:
+	_ran = maxf(_ran, grad)
+
+
 ## bewegt: Geschwindigkeit der Figur. weit: Abstand. wand: Blickrichtung zur Wand beim Klettern oder null.
 func folge(delta: float, ziel: Vector3, ausser: Array, bewegt := Vector3.ZERO, weit := 5.2, wand: Variant = null) -> void:
 	_ruhe -= delta
@@ -65,7 +72,9 @@ func folge(delta: float, ziel: Vector3, ausser: Array, bewegt := Vector3.ZERO, w
 	_wackel = move_toward(_wackel, 0.0, delta * 0.9)
 	abstand = lerpf(abstand, weit, minf(1.0, delta * 3.5))
 	# schnell = weiterer Blick, das fuehlt sich nach Tempo an
-	fov = lerpf(fov, 66.0 + 12.0 * smoothstep(8.0, 26.0, bewegt.length()), minf(1.0, delta * 4.0))
+	_sicht = lerpf(_sicht, 66.0 + 12.0 * smoothstep(8.0, 26.0, bewegt.length()), minf(1.0, delta * 4.0))
+	_ran = lerpf(_ran, 0.0, minf(1.0, delta * 7.0))
+	fov = _sicht - _ran
 	var hoch_v := bewegt.y
 	bewegt.y = 0.0
 	if _ruhe <= 0.0 and wand != null:

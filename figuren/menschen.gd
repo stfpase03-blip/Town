@@ -278,11 +278,12 @@ func treffe(wer: Node3D, p: Vector3, weite: float, v: Vector3) -> void:
 
 
 ## Jemanden vor mir, den ich treffen kann: der naechste in Richtung vor.
-func ziel(p: Vector3, vor: Vector3, weit: float, winkel: float) -> Node3D:
+## steht: 1 = nur wer steht, -1 = nur wer liegt (auch Tote)
+func ziel(p: Vector3, vor: Vector3, weit: float, winkel: float, steht := 0) -> Node3D:
 	var best: Node3D = null
 	var wert := 1e9
 	for m in liste:
-		if m.gehalten or m.was in ["schwimmt", "weg"]:
+		if m.gehalten or m.was in ["schwimmt", "weg"] or steht != 0 and m.unten() != (steht < 0):
 			continue
 		var w: Vector3 = m.mitte() - p
 		var l := w.length()

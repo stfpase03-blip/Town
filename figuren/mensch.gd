@@ -78,6 +78,7 @@ var _verblutet := INF            # so lange lebt er noch
 var _leiche := 0.0               # was der Tote schon abbekommen hat
 var _lachen := 0
 var _hieb_t := 0.0
+var starr := 0.0                  # bleibt beim Treffer kurz stehen: das gibt Wucht
 var _laut_in := 0.0              # bis zum naechsten Ruelpser, Schluck, Feuerzeug
 
 
@@ -278,6 +279,7 @@ func _frisch() -> void:
 	angst = 0.0
 	v = Vector3.ZERO
 	_treffer = 0
+	starr = 0.0
 	_blute(-1.0)
 	_seit = 0.0
 	_warte = 0.0
@@ -386,6 +388,9 @@ func schritt(delta: float, nr: int) -> void:
 				ruf("schrei" if randf() < 0.5 else "au", -13.0)
 	_hieb_t -= delta
 	if was == "weg":
+		return
+	if starr > 0.0 and was != "tot":
+		starr -= delta
 		return
 	# weit weg: seltener rechnen
 	_dt += delta
@@ -782,7 +787,7 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 		leben -= (wunde * wunde * 0.33 + wunde * 0.09) * zaeh
 		if wunde >= 0.5 and randf() < wunde * 0.5:
 			brich(["arm_l", "arm_r", "arm_l", "arm_r", "bein_l", "bein_r"].pick_random())
-		var kopf := Vector3.UP * (0.25 if unten() else 0.8 if tief() else 1.5 if wunde < 0.4 else 1.15)
+		var kopf := Vector3.UP * (0.25 if unten() else 0.8 if tief() else 1.5 if wunde < 0.65 else 1.15)
 		welt.blut.treffer(global_position + kopf, stoss, wunde)
 	if leben <= 0.0:
 		if wunde >= 0.75 and randf() < 0.4:
@@ -802,7 +807,7 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 	ruf("au", -8.0)
 	v = stoss * 0.55
 	rotation.y = atan2(-stoss.x, -stoss.z)
-	figur.einmal("getroffen", 0.8)
+	figur.einmal("getroffen" if wunde < 0.35 or not bande and wunde < 0.45 else ["getroffen", "getroffen_2", "getroffen_3"].pick_random(), 0.8)
 
 
 ## Verletzt: Flecken auf Haut und Kleidung. Unter 0 = wieder sauber.
@@ -1070,10 +1075,14 @@ func brich(was_: String) -> void:
 
 
 ## Ein Koerperteil reisst ab: kopf, unterarm_l/_r, unterbein_l/_r
-func reiss_ab(teil: String, stoss: Vector3) -> void:
+## brei: es fliegt nicht weg, sondern wird zermalmt
+func reiss_ab(teil: String, stoss: Vector3, brei := false) -> void:
 	if ab.has(teil) or was == "weg":
 		return
-	welt.fetzen.abgerissen(self, teil, stoss)
+	if brei:
+		welt.fetzen.zermalmt(ort_von("Head") if teil == "kopf" else mitte())
+	else:
+		welt.fetzen.abgerissen(self, teil, stoss)
 	ab[teil] = true
 	_beschaedigt = true
 	var sk := skelett()
@@ -1098,6 +1107,66 @@ func reiss_ab(teil: String, stoss: Vector3) -> void:
 		leben = minf(leben - 0.35, 0.2)
 		if teil == "kopf":
 			leben = 0.0
+
+
+## Wo ein Knochen gerade ist (Welt)
+func ort_von(knochen: String) -> Vector3:
+	var sk := skelett()
+	var b := sk.find_bone(knochen)
+	var t := Transform3D()
+	while b >= 0:
+		t = sk.get_bone_pose(b) * t
+		b = sk.get_bone_parent(b)
+	return sk.global_transform * t.origin
+
+
+## Ich trete auf ihn, wenn er liegt. Wer fast tot ist, dem zerplatzt der Kopf.
+func zertreten(stoss: Vector3) -> void:
+	if not unten():
+		return
+	var kopf: bool = not ab.has("kopf") and (leben < 0.36 or was == "tot" and _leiche > 0.5)
+	if was == "tot":
+		_hieb_t = 0.0
+		if kopf:
+			reiss_ab("kopf", stoss, true)
+		_leiche_trifft(stoss + Vector3.DOWN * 2.0, 0.7)
+		return
+	_blute(0.6)
+	welt.blut.treffer(ort_von("spine_03"), stoss, 0.8)
+	leben -= 0.3 * zaeh + 0.06
+	if kopf:
+		leben = 0.0
+		reiss_ab("kopf", stoss, true)
+	elif randf() < 0.6:
+		brich(["arm_l", "arm_r", "bein_l", "bein_r"].pick_random())
+	angst = maxf(angst, 14.0)
+	if leben <= 0.0:
+		sterben(stoss * 0.3 + Vector3.DOWN)
+		return
+	ruf("au", -5.0)
+	if was == "liegt":
+		_t = minf(_t, _warte - 0.5)
+
+
+## Mein Greifarm schmettert ihn auf den Boden (er haengt noch am Arm).
+func geschmettert(ort: Vector3, n: Vector3) -> void:
+	welt.blut.aufprall(ort, n, 0.85)
+	welt.blut.treffer(ort + n * 0.3, Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 0.9)
+	_blute(0.6)
+	leute.ton("knochen", ort, -6.0)
+	if was == "tot":
+		_leiche += 1.0
+		if _leiche > 2.4:
+			platzen(Vector3.UP * 2.0, 0.6)
+		elif randf() < 0.6:
+			reiss_ab(["unterarm_l", "unterarm_r", "unterbein_l", "unterbein_r"].pick_random(), Vector3(randf_range(-4, 4), 4, randf_range(-4, 4)))
+		return
+	leben -= 0.5 * zaeh + 0.12
+	brich(["arm_l", "arm_r", "bein_l", "bein_r"].pick_random())
+	if leben <= 0.0:
+		sterben(Vector3.ZERO)
+	else:
+		figur.spiele("x/zappelt", 0.35 + 0.8 * leben)
 
 
 ## Stirbt: der Koerper wird schlaff und faellt, wie er gerade steht.

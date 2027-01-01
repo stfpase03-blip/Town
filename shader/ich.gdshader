@@ -6,6 +6,7 @@ render_mode cull_back;
 uniform sampler2D haut : source_color, filter_linear_mipmap;
 uniform sampler2D rauschen : filter_linear_mipmap, repeat_enable;
 uniform vec3 hautton : source_color = vec3(1.0);
+uniform float blut = 0.0;       // Blut vom Kampf (fremdes und meines)
 uniform vec3 hemd : source_color = vec3(0.43, 0.08, 0.15);
 uniform vec3 hose : source_color = vec3(0.09, 0.09, 0.1);
 
@@ -51,4 +52,12 @@ void fragment() {
 	ROUGHNESS = mix(0.6, 0.92, stoff);
 	SPECULAR = 0.25;
 	RIM = 0.25 * (1.0 - stoff);
+	if (blut > 0.01) {
+		// zuerst Haende und Unterarme, dann Brust, zuletzt die Hose
+		float f = texture(rauschen, ort.xy * 1.9 + ort.z * 0.7).r * 0.65 + texture(rauschen, ort.yx * 6.5 + ort.z).r * 0.35;
+		float ab = 0.86 - 0.42 * blut - 0.22 * smoothstep(0.42, 0.75, abs(ort.x)) - 0.05 * smoothstep(-0.02, 0.1, ort.z) + 0.14 * ist_hose;
+		float b = smoothstep(ab, ab + 0.04, f);
+		ALBEDO = mix(ALBEDO, vec3(0.16, 0.005, 0.007), b * 0.9);
+		ROUGHNESS = mix(ROUGHNESS, 0.42, b);
+	}
 }

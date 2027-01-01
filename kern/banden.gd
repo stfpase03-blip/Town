@@ -35,6 +35,10 @@ var _blind := 0.0               # so lange sieht mich keiner
 var _wurf_t := 0.0
 var _vorn: Array = []           # wer gerade zuschlagen darf
 var _flaschen: Array = []
+var _waffen: Array = []         # aus der Hand geschlagen: {k, v, t, n}
+var womit := ""                 # so schlage ich gerade: faust, haken, arm ("" = etwas anderes)
+var geblockt := false           # der letzte Schlag ging ins Leere
+var _gefeiert := false
 
 
 func _ready() -> void:
@@ -47,6 +51,12 @@ func _ready() -> void:
 		m.visible = false
 		add_child(m)
 		_flaschen.append({"k": m, "v": Vector3.ZERO, "t": 0.0})
+	for i in 4:
+		var m := MeshInstance3D.new()
+		m.visible = false
+		m.visibility_range_end = 45.0
+		add_child(m)
+		_waffen.append({"k": m, "v": Vector3.ZERO, "t": 9.0})
 
 
 func aktive() -> int:
@@ -112,6 +122,7 @@ func _process(delta: float) -> void:
 	if _pool.size() < 6 and _zeit > 1.0 + _pool.size() * 0.4:
 		_baue_einen()
 	_fliege(delta)
+	_waffen_fallen(delta)
 	_takt -= delta
 	if _takt > 0.0:
 		return
@@ -232,6 +243,9 @@ func _raeume() -> void:
 		o.neu = _zeit + NEU
 	leute.clear()
 	_vorn.clear()
+	for w in _waffen:
+		w.k.visible = false
+		w.t = 9.0
 	aktiv = -1
 	wuetend = false
 
@@ -283,6 +297,7 @@ func alarm(wer: Node3D) -> void:
 	if fremd > 0.0 or wuetend or not wer in leute:
 		return
 	wuetend = true
+	_gefeiert = false
 	_blind = 0.0
 	_wurf_t = 2.0
 	for m in leute:
@@ -297,11 +312,79 @@ func darf_ran(m: Node3D) -> bool:
 func darf_werfen() -> bool:
 	if _wurf_t > 0.0:
 		return false
-	_wurf_t = randf_range(1.0, 2.2)
+	_wurf_t = randf_range(0.8, 1.8)
 	return true
 
 
+## Wer holt in meiner Naehe gerade aus? Der, der zuerst trifft.
+func konter_ziel(weit: float) -> Node3D:
+	if not wuetend:
+		return null
+	var best: Node3D = null
+	var wert := 0.0
+	for m in leute:
+		var u: float = m.holt_aus()
+		if u >= Schlaeger.REIF and u > wert and m.position.distance_squared_to(ich) < weit * weit:
+			wert = u
+			best = m
+	return best
+
+
+func holt_wer_aus() -> bool:
+	return wuetend and leute.any(func(m): return m.holt_aus() > 0.0)
+
+
+## Wie viele noch kaempfen koennen
+func uebrig() -> int:
+	return leute.filter(func(m): return m.leben > 0.22 and not m.was in ["tot", "weg", "kriecht"] and not m.gibt_auf).size()
+
+
+## Einer ist tot. War es der letzte: Zeitlupe.
+func gefallen() -> void:
+	if wuetend and not _gefeiert and leute.size() > 2 and leute.all(func(m): return m.was in ["tot", "weg"]):
+		_gefeiert = true
+		welt.kampf.zeitlupe()
+
+
+## Seine Waffe fliegt weg und bleibt liegen.
+func fallen(art: String, ort: Vector3, vor: Vector3) -> void:
+	var w: Dictionary = _waffen.pop_front()
+	_waffen.append(w)
+	w.k.mesh = Zubehoer._hole(art, Color.WHITE)
+	w.k.position = ort
+	w.k.rotation = Vector3(0, randf() * TAU, 0)
+	w.k.visible = true
+	w.v = vor * 1.5 + Vector3(randf_range(-1, 1), 3.0, randf_range(-1, 1))
+	w.t = 0.0
+
+
+func _waffen_fallen(dt: float) -> void:
+	for w in _waffen:
+		if w.t > 3.0:
+			continue
+		w.t += dt
+		w.v.y -= 14.0 * dt
+		var a: Vector3 = w.k.position
+		var b: Vector3 = a + w.v * dt
+		var h: Dictionary = welt.menschen.strahl(a, b, 1 | 16)
+		if h.is_empty():
+			w.k.position = b
+			w.k.rotation += Vector3(9.0, 0, 4.0) * dt
+		elif h.normal.y > 0.6:
+			# flach hinlegen, fertig
+			w.k.position = h.position + h.normal * 0.045
+			w.k.rotation = Vector3(0, w.k.rotation.y, PI * 0.5)
+			w.t = 9.0
+			welt.menschen.ton("greif", h.position, -14.0)
+		else:
+			w.v = Vector3(0, w.v.y, 0) + h.normal
+		if w.t > 3.0 and w.t < 9.0:
+			w.k.visible = false
+
+
 func triff(s: float, vor: Vector3, ton: String, _ort: Vector3) -> void:
+	if welt.leben.schutz > 0.0:
+		return
 	welt.klang.kurz(ton, -4.0, randf_range(0.94, 1.06))
 	welt.leben.treffer(s, vor)
 	if ton == "messer":
@@ -339,7 +422,7 @@ func _fliege(dt: float) -> void:
 		var d := c - ich
 		if Vector2(d.x, d.z).length() < 0.42 and d.y > 0.0 and d.y < 2.0:
 			trifft = true
-			welt.leben.treffer(0.05, Vector3(f.v.x, 0, f.v.z).normalized())
+			welt.leben.treffer(0.07, Vector3(f.v.x, 0, f.v.z).normalized())
 		else:
 			var h: Dictionary = welt.menschen.strahl(a, b, Schlaeger.FEST)
 			if not h.is_empty():

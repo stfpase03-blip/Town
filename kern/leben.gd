@@ -2,12 +2,13 @@ extends Control
 ## Mein Leben: Anzeige oben in der Mitte (nur wenn mir etwas fehlt oder gekaempft wird), heilt von selbst.
 ## Ist es leer, falle ich um, alles wird dunkel, und ich wache ein Stueck weiter wieder auf.
 
-const HEILT := 4.0              # so lange nach dem letzten Treffer faengt es an
+const HEILT := 6.0              # so lange nach dem letzten Treffer faengt es an
 const ORANGE := Color(1.0, 0.86, 0.6)
 
 var welt: Node3D
 var wert := 1.0
 var ko := 0.0                   # > 0: liege am Boden, so lange noch
+var schutz := 0.0               # > 0: beim Kontern trifft mich keiner
 var _ruhe := 0.0
 var _rot := 0.0
 var _blende := 0.0
@@ -30,13 +31,14 @@ func _ready() -> void:
 
 ## s = Schaden 0..1, vor = Richtung des Schlags
 func treffer(s: float, vor: Vector3) -> void:
-	if ko > 0.0 or welt.probe.an:
+	if ko > 0.0 or schutz > 0.0 or welt.probe.an:
 		return
 	wert = maxf(0.0, wert - s)
 	_ruhe = HEILT
 	_rot = minf(1.0, _rot + 0.35 + s * 3.0)
 	welt.kamera.stoss(0.03 + s * 0.6)
 	welt.spieler.getroffen(vor, s)
+	welt.spieler.beschmiere(s * 0.8)
 	if wert <= 0.0:
 		_umfallen()
 
@@ -60,6 +62,7 @@ func liegt() -> bool:
 
 func _process(delta: float) -> void:
 	_ruhe -= delta
+	schutz -= delta
 	_rot = move_toward(_rot, 0.0, delta * 1.6)
 	if ko > 0.0:
 		ko -= delta
@@ -70,7 +73,7 @@ func _process(delta: float) -> void:
 		if ko <= 0.0:
 			_blende = 0.0
 	elif _ruhe <= 0.0 and wert < 1.0:
-		wert = minf(1.0, wert + delta * 0.11)
+		wert = minf(1.0, wert + delta * 0.08)
 	_zeigt = move_toward(_zeigt, 1.0 if (wert < 0.999 or welt.banden.wuetend) and not welt.probe.an else 0.0, delta * 2.5)
 	var schlecht := wert < 0.35 and ko <= 0.0
 	if schlecht != _herz.playing:
@@ -104,6 +107,7 @@ func _wache_auf() -> void:
 	if best.is_finite():
 		sp.position = best + Vector3.UP * 0.05
 	sp.velocity = Vector3.ZERO
+	sp.beschmiere(-1.0)
 	sp.spitze = sp.position.y
 	sp.hoch = 0.0
 	sp.reset_physics_interpolation()

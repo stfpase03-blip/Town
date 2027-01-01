@@ -15,6 +15,7 @@ var groesse := 1.0
 var _arme := false
 var _greif := ""                    # Text auf dem Greifknopf, leer = kein Knopf
 var _zieh := false
+var _schlag := "Schlagen"           # Kontern, Zutreten, Rammen: je nachdem, was gerade geht
 var extra: Array = []               # Knoepfe, die es nur hier gibt: [Name, Text] (kern/bunker.gd)
 var probe_an := false               # Belastungsprobe laeuft (kern/probe.gd)
 
@@ -83,7 +84,7 @@ func _liste() -> Array:
 	var aus: Array = []
 	aus.append({"name": "sprung", "text": "Sprung", "ort": _ecke(-90, -90), "r": 54.0 * groesse})
 	aus.append({"name": "arme", "text": "Arme", "ort": _ecke(-78, -212), "r": 44.0 * groesse, "an": _arme})
-	aus.append({"name": "schlagen", "text": "Schlagen", "ort": _ecke(-300, -108), "r": 44.0 * groesse})
+	aus.append({"name": "schlagen", "text": _schlag, "ort": _ecke(-300, -108), "r": (52.0 if _schlag == "Kontern" else 44.0) * groesse, "an": _schlag == "Kontern"})
 	aus.append({"name": "probe", "text": "Stopp" if probe_an else "Probe", "ort": Vector2(_rand.x + 48.0, 62.0), "r": 34.0, "an": probe_an})
 	for i in extra.size():
 		aus.append({"name": extra[i][0], "text": extra[i][1], "ort": _ecke(-300 - 108 * i, -218 + 40 * i), "r": 44.0 * groesse})
@@ -97,6 +98,12 @@ func _liste() -> Array:
 func zeige_extra(neu: Array) -> void:
 	if neu != extra:
 		extra = neu
+		queue_redraw()
+
+
+func zeige_schlag(text: String) -> void:
+	if text != _schlag:
+		_schlag = text
 		queue_redraw()
 
 

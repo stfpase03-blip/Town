@@ -25,6 +25,7 @@ var probe: Node3D
 var menschen: Node3D
 var verkehr: Node3D
 var banden: Node3D             # Schlaeger (kern/banden.gd)
+var kampf: Control              # Warnzeichen, Zeitlupe (kern/kampf.gd)
 var leben: Control              # mein Leben (kern/leben.gd)
 var wracks: Node3D
 var regler: Node
@@ -85,6 +86,9 @@ func _ready() -> void:
 	leben = preload("res://kern/leben.gd").new()
 	leben.welt = self
 	ebene.add_child(leben)
+	kampf = preload("res://kern/kampf.gd").new()
+	kampf.welt = self
+	ebene.add_child(kampf)
 	steuerung = preload("res://ui/steuerung.gd").new()
 	ebene.add_child(steuerung)
 	anzeige = preload("res://ui/anzeige.gd").new()
@@ -278,6 +282,7 @@ func _physics_process(delta: float) -> void:
 	arme.takt(delta, r.length())
 	if erster:
 		steuerung.zeige_extra(bunker.knoepfe() + haeuser.knoepfe())
+	steuerung.zeige_schlag(arme.schlag_text())
 	steuerung.zeige(arme.draussen(), arme.knopf_text(), arme.kann_ziehen())
 	klang.schritt(delta, Vector2(spieler.velocity.x, spieler.velocity.z).length(), spieler.am_boden and not arme.traegt_mich())
 

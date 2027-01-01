@@ -147,6 +147,27 @@ func abgerissen(m: Node3D, was: String, stoss: Vector3) -> void:
 		_neu(m.mitte(), stoss * 0.3 + Vector3(randf_range(-2, 2), randf_range(1, 4), randf_range(-2, 2)), randf_range(0.03, 0.07))
 
 
+## Ein Kopf unter meinem Schuh: kein Teil fliegt, nur Brocken und Dunst.
+func zermalmt(ort: Vector3) -> void:
+	for i in 9:
+		_neu(ort, Vector3(randf_range(-3, 3), randf_range(0.8, 3.5), randf_range(-3, 3)), randf_range(0.03, 0.08))
+	var d: CPUParticles3D = _dunst[_d_nr]
+	_d_nr = (_d_nr + 1) % _dunst.size()
+	d.global_position = ort
+	d.direction = Vector3.UP
+	d.restart()
+	welt.blut.treffer(ort + Vector3.UP * 0.15, Vector3.ZERO, 1.0)
+	var h: Dictionary = welt.menschen.strahl(ort + Vector3.UP * 0.3, ort - Vector3.UP * 0.9, 1)
+	if not h.is_empty():
+		welt.blut.fleck(h.position, h.normal, 1.4, "spritzer")
+
+
+## Zaehne, Hautfetzen bei einem schweren Treffer
+func splitter(ort: Vector3, r: Vector3, zahl: int) -> void:
+	for i in zahl:
+		_neu(ort, r * randf_range(0.3, 0.8) + Vector3(randf_range(-1, 1), randf_range(1, 3), randf_range(-1, 1)), randf_range(0.014, 0.03))
+
+
 func _teil(m: Node3D, name: String, mat: ShaderMaterial, stoss: Vector3, mitte: Vector3, kraft: float) -> void:
 	var sk: Skeleton3D = m.skelett()
 	var b := sk.find_bone(name)
