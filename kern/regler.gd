@@ -54,7 +54,15 @@ func _process(delta: float) -> void:
 	welt.menschen.sparen = stufe >= 2 or welt.banden.kampf()       # im Kampf sieht keiner, wie Ferne gehen
 	if welt.menschen.regeln and not welt.probe.an:
 		var z: Node = welt.anzeige.zeiten
-		sekunde(Engine.get_frames_per_second(), z.prozessor(), z.warten)
+		sekunde(ohne_aussen(Engine.get_frames_per_second(), z.nimm_aussen()), z.prozessor(), z.warten)
+
+
+## Bilder je Sekunde ohne einzelne Haenger, fuer die das Spiel nichts kann (Tippen): ein groeberes Bild hilft da
+## nicht, und das Umschalten ruckelt selbst. Sind es viele, ist es doch der Grafikchip: dann zaehlen sie mit.
+static func ohne_aussen(bilder: float, aussen: Vector2) -> float:
+	if aussen.x < 1.0 or aussen.x > 8.0 or aussen.y > 800.0:
+		return bilder
+	return clampf((bilder - aussen.x) / (1.0 - aussen.y / 1000.0), bilder, 60.0)
 
 
 func sekunde(bilder: float, prozessor: float, warten: float) -> void:

@@ -396,6 +396,15 @@ func _freimachen(d: Node3D, vor: Vector3) -> void:
 # ---------------------------------------------------------------- Schlagen
 
 ## Was der Schlagknopf gerade tut
+## Der letzte Schlag ist durch, der naechste kann kommen (Knopf bleibt gedrueckt)
+func kann_schlagen() -> bool:
+	if modus != "frei" or traegt is Mensch:
+		return false
+	if draussen():
+		return _schlag_t >= 0.6
+	return _faust == 0 and welt.spieler._schlag_t <= 0.0 and welt.spieler.am_boden
+
+
 func schlag_text() -> String:
 	if welt.banden.konter_ziel(_konter_weit()):
 		return "Kontern"
@@ -491,13 +500,14 @@ func _schmetter_knall() -> void:
 
 
 ## Knopf "Schlagen": mit den Armen weit und kraeftig, sonst mit den Faeusten.
-func schlag() -> void:
+## halten = der Knopf bleibt gedrueckt: normal weiterschlagen. Kontern geht nur mit einem neuen Druck.
+func schlag(halten := false) -> void:
 	var sp: CharacterBody3D = welt.spieler
 	var p: Vector3 = sp.global_position + Vector3.UP * (0.9 + sp.hoch)
 	var vor: Vector3 = welt.kamera.vorwaerts()
-	var holt_aus: Node3D = welt.banden.konter_ziel(_konter_weit()) if modus == "frei" and _faust == 0 else null
+	var holt_aus: Node3D = welt.banden.konter_ziel(_konter_weit()) if modus == "frei" and _faust == 0 and not halten else null
 	var ruhig := _druck_t > (0.6 if draussen() else 0.27)
-	_druck_t = 0.0
+	_druck_t = 9.0 if halten else 0.0
 	if holt_aus and ruhig and _kontere(holt_aus):
 		return
 	if draussen() and modus == "frei" and traegt is Mensch:

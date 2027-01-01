@@ -37,6 +37,6 @@ func _process(delta: float) -> void:
 		# Neu = was der Grafikchip seit dem Laden noch uebersetzen musste (soll 0 sein, sonst fehlt etwas in
 		# kern/vorwaermen.gd). Sparen = Bild groeber / weniger Menschen (kern/regler.gd).
 		zeiten.nimm()
-		text = "%d Bilder/s\nHänger %.0f ms (seit Start %.0f)  Neu %d  Sparen %d/%d\nPhysik %.1f (%.1f×)  Spiel %.1f  Zeichnen %.1f  Warten %.1f  Rest %.1f" % [Engine.get_frames_per_second(), messung.jetzt, messung.schlimmst,
+		text = "%d Bilder/s\nHänger %.0f ms%s (seit Start %.0f)  Neu %d  Sparen %d/%d\nPhysik %.1f (%.1f×)  Spiel %.1f  Zeichnen %.1f  Warten %.1f  Rest %.1f" % [Engine.get_frames_per_second(), messung.jetzt, " " + zeiten.grund if zeiten.grund != "" else "", messung.schlimmst,
 			Vorwaermen.zahl() - vorher, regler.scharf if regler else 0, regler.leute if regler else 0,
 			zeiten.physik, zeiten.schritte, zeiten.spiel, zeiten.zeichnen, zeiten.warten, zeiten.rest]

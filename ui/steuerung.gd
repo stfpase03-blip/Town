@@ -12,6 +12,7 @@ var wischen := Vector2.ZERO
 var gehalten := {}                 # Name -> bool
 var gedrueckt := {}                # Name -> true, einmal je Druck (kern/spiel.gd leert es)
 var groesse := 1.0
+var finger_t := -9999              # wann zuletzt ein Finger kam oder ging (ms)
 var _arme := false
 var _geraet := "Arme"
 var _geraet_an := false
@@ -136,6 +137,7 @@ func _input(ev: InputEvent) -> void:
 			KEY_F: gedrueckt["ziehen"] = true
 			KEY_R: gedrueckt["schlagen"] = true
 	if ev is InputEventScreenTouch:
+		finger_t = Time.get_ticks_msec()
 		var p: Vector2 = ev.position
 		if ev.pressed:
 			# Das Loslassen kann verloren gehen (z. B. auf der Xogot-Leiste):

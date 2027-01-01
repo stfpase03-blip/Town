@@ -15,6 +15,11 @@ var _n := 0
 var _s := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var _t := 0
 var _in_physik := false
+var grund := ""            # was den laengsten Haenger der letzten zehn Sekunden gemacht hat (Anzeige)
+var steuerung: Control
+var _grund_ms := 0.0
+var _grund_t := 0
+var _aussen := Vector2.ZERO        # Haenger ausserhalb vom Spiel seit dem letzten Fragen: Zahl, ms
 
 
 func _ready() -> void:
@@ -32,24 +37,49 @@ func _seit() -> float:
 	return minf(d, 250.0)
 
 
+## d ms fuer "was" am Stueck: war das ein Haenger?
+func _pruefe(was: String, d: float) -> float:
+	if d > 40.0:
+		var t := Time.get_ticks_msec()
+		if was == "System":
+			_aussen += Vector2(1.0, d)
+			if steuerung and t - steuerung.finger_t < 250:
+				was = "Tippen"
+		if d > _grund_ms or t - _grund_t > 10000:
+			_grund_ms = d
+			_grund_t = t
+			grund = was
+	elif _grund_ms > 0.0 and Time.get_ticks_msec() - _grund_t > 10000:
+		_grund_ms = 0.0
+		grund = ""
+	return d
+
+
+## Zahl und Dauer der Haenger, fuer die das Spiel nichts kann (schnelles Tippen, Meldungen, Aufnahme)
+func nimm_aussen() -> Vector2:
+	var a := _aussen
+	_aussen = Vector2.ZERO
+	return a
+
+
 func _physik() -> void:
 	_s[5] += 1.0
 	if not _in_physik:
 		_in_physik = true
-		_s[4] += _seit()
+		_s[4] += _pruefe("System", _seit())
 
 
 func _spiel() -> void:
-	_s[0 if _in_physik else 4] += _seit()
+	_s[0 if _in_physik else 4] += _pruefe("Physik" if _in_physik else "System", _seit())
 	_in_physik = false
 
 
 func _malen() -> void:
-	_s[1] += _seit()
+	_s[1] += _pruefe("Spiel", _seit())
 
 
 func _fertig() -> void:
-	_s[3] += _seit()
+	_s[3] += _pruefe("Grafik", _seit())
 	_n += 1
 
 

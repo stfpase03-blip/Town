@@ -1,6 +1,6 @@
 extends "res://tools/banden.gd"
 ## Pruefung der Kampfregeln (kern/kampf.gd, greifarme.gd, schlaeger.gd).
-## TEIL=zuege (jede Aktion einzeln) schwer (WIE=wild/kontern/arme, NR=Ort, SAAT: wer gewinnt wie schnell?) bild (WAS=..., OUT)
+## TEIL=zuege (jede Aktion einzeln) schwer (WIE=wild/halten/kontern/arme, NR=Ort, SAAT: wer gewinnt wie schnell?) bild (WAS=..., OUT)
 
 var m_: Node3D
 var b0 := 0
@@ -206,7 +206,9 @@ func _schwer_(b: int) -> void:
 	d.y = 0
 	spiel.steuerung.stick = Vector2(0, -0.6) if d.length() > (3.0 if wie == "arme" else 1.7) else Vector2.ZERO
 	merk.warnt = merk.warnt + 1 if spiel.steuerung._schlag == "Kontern" else 0
-	if wie == "kontern":
+	if wie == "halten":
+		spiel.steuerung.gehalten["schlagen"] = true
+	elif wie == "kontern":
 		if merk.warnt == 8:
 			_knopf("schlagen")
 			merk.konter += 1

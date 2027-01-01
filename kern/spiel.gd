@@ -42,6 +42,7 @@ var _letztes := -1
 var _rest := 0.0
 var _haus_rest := 0.0
 var _gerade := false
+var _halte := 0.0              # so lange ist "Schlagen" schon gedrueckt
 var rand: Node3D               # Wiese, Huegel und Haeuser ausserhalb der Stadt (im Bunker unsichtbar)
 
 
@@ -49,6 +50,9 @@ func _ready() -> void:
 	# Takt gibt der Bildschirm vor (iPhone 16: 60). Eine eigene Grenze daneben
 	# laesst einzelne Bilder doppelt stehen.
 	Engine.max_fps = 0
+	# Jeder Finger wuerde sonst zusaetzlich als Maus durch die Oberflaeche und als Strahl durch die Stadt geschickt
+	Input.emulate_mouse_from_touch = false
+	get_viewport().physics_object_picking = false
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	Material_.laden()
 	himmel = preload("res://kern/himmel.gd").new()
@@ -98,6 +102,7 @@ func _ready() -> void:
 	ebene.add_child(steuerung)
 	anzeige = preload("res://ui/anzeige.gd").new()
 	ebene.add_child(anzeige)
+	anzeige.zeiten.steuerung = steuerung
 	klang = preload("res://kern/klang.gd").new()
 	klang.welt = self
 	add_child(klang)
@@ -271,6 +276,11 @@ func _physics_process(delta: float) -> void:
 			"tor": bunker.tor_knopf()
 			"werkbank": werkbank.auf()
 			"fahr": bunker.fahr_knopf()
+	# Schlagen gedrueckt halten = weiterschlagen. Wichtig: schnelles Tippen laesst das iPhone haengen (je Tipp bis 0,1 s,
+	# ausserhalb vom Spiel), Halten nicht
+	_halte = _halte + delta if steuerung.gehalten.has("schlagen") and not leben.liegt() else 0.0
+	if _halte > 0.2 and arme.kann_schlagen():
+		arme.schlag(true)
 	steuerung.gedrueckt.clear()
 	bunker.schritt(delta)
 	# Was nicht zu meiner eigenen Bewegung gehoert, laeuft nur einmal je Bild, auch wenn zwei Physikschritte noetig
