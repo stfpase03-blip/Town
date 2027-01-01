@@ -24,6 +24,7 @@ extends Node
 ## Schlaeger (kern/banden.gd): faust_ich, keule, rohr, messer = trifft mich, flasche = zerspringt; umgehauen = ich falle um, herz = fast kein Leben (im Kreis, kern/leben.gd).
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
+const FERTIG := "res://gebacken/toene.bin"      # alle kurzen Toene ausgepackt (tools/toene.gd)
 const SCHRITT := 1.45            # Meter je Schritt
 const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_schwer": 3, "holz_krach": 3, "plastik": 3, "platsch": 2, "hieb": 4,
 	"sprung": 3, "landung": 3, "wusch": 3, "pranke": 3, "koerper": 3, "beule": 3, "crash": 3, "glas_mittel": 3, "glas_sprung": 3, "glas_bruch": 3, "hupe": 1,
@@ -46,6 +47,7 @@ var um: AudioStreamPlayer        # Rauschen der Stadt
 var _schritte: Array = []
 var _fuss: AudioStreamPlayer
 var _weg := 0.0
+var _fertige := {}
 var _kurz := {}                  # Name -> Aufnahmen
 var _spieler: Array = []
 var _naechster := 0
@@ -69,21 +71,22 @@ func _ready() -> void:
 	um.volume_db = -10.0
 	um.autoplay = true
 	add_child(um)
+	_lies_fertige()
 	for i in 6:
-		_schritte.append(load("res://ton/schritt_stein_%d.ogg" % (i + 1)))
+		_schritte.append(_hole("schritt_stein_%d" % (i + 1)))
 	_fuss = AudioStreamPlayer.new()
 	_fuss.volume_db = -8.0
 	add_child(_fuss)
 	for name in KURZ:
 		_kurz[name] = []
 		for i in int(KURZ[name]):
-			_kurz[name].append(load("res://ton/%s_%d.ogg" % [name, i + 1]))
+			_kurz[name].append(_hole("%s_%d" % [name, i + 1]))
 	for s: String in SPRECHER:
 		for k in 2:
 			var art: String = ["schrei", "au"][k]
 			_stimmen[s + "_" + art] = []
 			for i in int(SPRECHER[s][k]):
-				_stimmen[s + "_" + art].append(load("res://ton/stimme_%s_%s_%d.ogg" % [s, art, i + 1]))
+				_stimmen[s + "_" + art].append(_hole("stimme_%s_%s_%d" % [s, art, i + 1]))
 	for i in 10:
 		var a := AudioStreamPlayer.new()
 		add_child(a)
@@ -92,6 +95,42 @@ func _ready() -> void:
 		var a := AudioStreamPlayer.new()
 		add_child(a)
 		_rufer.append(a)
+
+
+## Namen aller Dateien, die oft und kurz gespielt werden (fuer tools/toene.gd)
+static func namen() -> Array:
+	var aus := []
+	for i in 6:
+		aus.append("schritt_stein_%d" % (i + 1))
+	for name in KURZ:
+		for i in int(KURZ[name]):
+			aus.append("%s_%d" % [name, i + 1])
+	for s: String in SPRECHER:
+		for k in 2:
+			for i in int(SPRECHER[s][k]):
+				aus.append("stimme_%s_%s_%d" % [s, ["schrei", "au"][k], i + 1])
+	return aus
+
+
+func _lies_fertige() -> void:
+	var f := FileAccess.open(FERTIG, FileAccess.READ)
+	if f:
+		_fertige = f.get_var()
+
+
+## Ausgepackt, sonst (neuer Ton, tools/toene.gd noch nicht gelaufen) das .ogg
+func _hole(name: String) -> AudioStream:
+	if not _fertige.has(name):
+		push_warning("Ton nicht ausgepackt, tools/toene.gd laufen lassen: " + name)
+		return load("res://ton/%s.ogg" % name)
+	var e: Array = _fertige[name]
+	var w := AudioStreamWAV.new()
+	w.format = e[0]
+	w.mix_rate = e[1]
+	w.data = e[2]
+	w.resource_name = name          # fuer die Pruefung (tools/ton.gd)
+	_fertige.erase(name)
+	return w
 
 
 ## Stimme fuer einen Menschen: Sprecher und Tonhoehe bleiben sein ganzes Leben gleich.

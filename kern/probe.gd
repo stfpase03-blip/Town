@@ -300,7 +300,7 @@ func _bewege_menschen(delta: float) -> void:
 		var weit := f.position.distance_to(kam)
 		var takt := 1 if weit < 22.0 else (2 if weit < 45.0 else 4)
 		if (_nr + i) % takt == 0:
-			f.anim.advance(e.dt)
+			f.weiter(e.dt)
 			e.dt = 0.0
 
 

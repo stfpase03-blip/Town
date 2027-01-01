@@ -40,6 +40,10 @@ var _takt := -1
 var _an: Array[bool] = []        # welche Lichter gerade zu sehen sind
 var _neu_t := 0.0
 var _nr := 0
+var _letztes := -1
+var _rest := 0.0
+var _gezeigt: Array = []         # wessen Raeder und Lichter an dieser Stelle gemalt sind
+var _blinkte := false
 var _motoren: Array = []
 var _brumm: AudioStream          # normaler Motor
 var _v8: AudioStreamOggVorbis    # Sportwagen
@@ -208,7 +212,7 @@ func _neues(am_anfang := false) -> void:
 		"kn": Vector2i.ZERO, "r": 0, "l": 0, "s": 50.0, "v": 0.0, "will": 10.0, "nr": randi() % 6,
 		"kurve": false, "p0": Vector3.ZERO, "p1": Vector3.ZERO, "p2": Vector3.ZERO, "u": 0.0, "nach": 0, "frei": false,
 		"ort": Vector3.ZERO, "h": Vector3.FORWARD, "ziel_v": 0.0, "bremst": false, "dreh": 0.0, "halt_t": 0.0, "steht": 0.0, "geist": 0.0, "ungeduld": 0.0, "sperrt": false, "zu": false, "hinter": null,
-		"bild": null, "farbe": Color.WHITE, "seit": 0.0, "wrack": false}
+		"bild": null, "farbe": Color.WHITE, "seit": 0.0, "wrack": false, "rest": 0.0, "neu": true}
 	_form(e, _art(false))
 	autos.append(e)
 	if not _stelle(e, am_anfang):
@@ -348,6 +352,13 @@ func _waehle(e: Dictionary) -> int:
 # ---------------------------------------------------------------- Fahren
 
 func _physics_process(delta: float) -> void:
+	# laufen zwei Physikschritte in einem Bild, reicht hier einer
+	_rest += delta
+	if Engine.get_process_frames() == _letztes:
+		return
+	_letztes = Engine.get_process_frames()
+	delta = _rest
+	_rest = 0.0
 	zeit += delta
 	_nr += 1
 	_hupe_t -= delta
@@ -364,7 +375,11 @@ func _physics_process(delta: float) -> void:
 		var takt := 4 if d < 70.0 else 7        # fern denken sie seltener
 		if (_nr + i) % takt == 0:
 			_denke(e, delta * takt)
-		_fahre(e, delta)
+		# weit weg reicht jedes zweite Bild
+		e.rest += delta
+		if d < 65.0 or (_nr + i) % 2 == 0:
+			_fahre(e, e.rest)
+			e.rest = 0.0
 		if (_nr + i) % 20 == 0:
 			var weg: bool = d > WEG or e.steht > (10.0 if e.wrack else 45.0) and not welt.kamera.is_position_in_frustum(e.ort) and d > 30.0
 			if weg:
@@ -451,9 +466,10 @@ func _denke(e: Dictionary, dt: float) -> void:
 	# --- Menschen und ich
 	var mensch := 60.0
 	for m in welt.menschen.liste:
-		if m.gehalten or ueber_strasse(m.position) > 1.4 or not m.visible or m.was == "tot":
+		var p: Vector3 = m.position
+		if absf(p.x - o.x) + absf(p.z - o.z) > 32.0 or m.gehalten or not m.visible or m.was == "tot" or ueber_strasse(p) > 1.4:
 			continue
-		var f := _im_weg(e, m.position, m.v if m.was == "fliegt" else m.laufweg() * (1.4 if e.v < 3.0 else 1.0) / 0.6)
+		var f := _im_weg(e, p, m.v if m.was == "fliegt" else m.laufweg() * (1.4 if e.v < 3.0 else 1.0) / 0.6)
 		mensch = minf(mensch, f)
 	var sp: CharacterBody3D = welt.spieler
 	if absf(ueber_strasse(sp.position)) < 1.0 and sp.hoch < 0.8 and not welt.arme.steuert():
@@ -582,7 +598,9 @@ func _fahre(e: Dictionary, dt: float) -> void:
 		e.v = maxf(e.ziel_v, e.v - (9.0 if e.v - e.ziel_v > 2.0 else 4.5) * dt)
 	else:
 		e.v = minf(e.ziel_v, e.v + 2.6 * dt)
-	e.bremst = e.v < alt - 0.02 or e.v < 0.3
+	var hell: bool = e.v < alt - 0.02 or e.v < 0.3
+	e.neu = e.neu or e.v >= 0.001 or hell != e.bremst
+	e.bremst = hell
 	var weg: float = e.v * dt
 	e.dreh = fposmod(e.dreh + weg / Auto.RAD, TAU)
 	if e.v < 0.001:
@@ -627,12 +645,14 @@ func _setze(e: Dictionary, p: Vector3, h: Vector3) -> void:
 	e.h = h
 	if absf(p.z) < Plan.HUEGEL_Z - 4.0:
 		e.ort = p
+		e.neu = true
 		e.k.transform = Transform3D(Basis(Vector3.UP, atan2(h.x, h.z)), p)
 		return
 	# am Huegel: nach der Steigung kippen
 	var vorn := Plan.hang(p.x + h.x * 1.32, p.z + h.z * 1.32)
 	var hinten := Plan.hang(p.x - h.x * 1.32, p.z - h.z * 1.32)
 	p.y = (vorn + hinten) * 0.5
+	e.neu = true
 	e.ort = p
 	var f := Vector3(h.x, (vorn - hinten) / 2.64, h.z).normalized()
 	var x := Vector3.UP.cross(h).normalized()
@@ -673,7 +693,10 @@ func um_mich() -> void:
 				welt.klang.kurz("koerper", -6.0)
 				welt.kamera.stoss(0.15)
 		if e.v > 3.0 and (_nr + nr) % 3 == 0:
+			var wo: Vector3 = e.ort
 			for m in welt.menschen.liste:
+				if absf(m.position.x - wo.x) > 4.5:
+					continue
 				if absf(m.position.y - e.ort.y) < 1.0 and (m.steht() or m.unten() and m._hieb_t <= 0.0) and absf(m.position.x - e.ort.x) + absf(m.position.z - e.ort.z) < 4.5 and _beruehrt(e, m.position, 0.3):
 					if m.bande:
 						m.bande.fremd = 0.3   # das war nicht ich
@@ -718,8 +741,16 @@ func _zeichne() -> void:
 	_raeder.visible_instance_count = autos.size() * 4
 	_lichter.visible_instance_count = autos.size() * 4
 	var blinkt := fmod(zeit, 0.8) < 0.42
+	var alle := blinkt != _blinkte or _gezeigt.size() != autos.size()
+	_blinkte = blinkt
+	_gezeigt.resize(autos.size())
 	for i in autos.size():
 		var e: Dictionary = autos[i]
+		# was steht, muss nicht neu hingemalt werden
+		if not (alle or e.neu or not is_same(_gezeigt[i], e)):
+			continue
+		e.neu = false
+		_gezeigt[i] = e
 		var t: Transform3D = e.k.transform
 		var roll := t.basis * Basis(Vector3.RIGHT, e.dreh)
 		for j in 4:

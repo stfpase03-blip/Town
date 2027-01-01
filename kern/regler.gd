@@ -1,18 +1,24 @@
 extends Node
-## Haelt das Spiel fluessig: wird es zaeh, rechnet es das Bild etwas groeber und stellt weniger Menschen
-## und Autos auf. Zurueck geht es langsam, und nie dauernd hin und her (das war selbst ein Ruckeln).
+## Haelt das Spiel fluessig. Wird es zaeh, spart es dort, wo es klemmt (kern/zeiten.gd): rechnet der Prozessor zu
+## lange, gibt es weniger Menschen und Autos; kommt der Grafikchip nicht nach, wird das Bild etwas groeber.
+## Zurueck geht es langsam, und nie dauernd hin und her (das war selbst ein Ruckeln).
 
-# [Schaerfe des 3D-Bilds, Menschen]; die Autos folgen der Zahl der Menschen
-const STUFEN := [[1.0, 40], [0.86, 40], [0.86, 30], [0.74, 30], [0.74, 22], [0.64, 16]]
+const SCHARF := [1.0, 0.86, 0.74, 0.64]      # Schaerfe des 3D-Bilds
+const LEUTE := [40, 30, 22, 16]              # Menschen; die Autos folgen dieser Zahl
+const ZU_VIEL := 13.5                        # ms: mehr Prozessor je Bild geht bei 60 Bildern nicht
 
+var scharf := 0
+var leute := 0
 var welt: Node3D
-var stufe := 0
+var stufe := 0             # beides zusammen
+var _zuletzt: Array = []    # was zuletzt gespart wurde ("scharf" / "leute"), in dieser Reihenfolge zurueck
 var _t := -4.0            # Laden nicht mitzaehlen
 var _schlecht := 0
 var _gut := 0
 var _warte := 15          # so viele gute Sekunden bis zum Versuch, eine Stufe zurueckzugehen
 var _seit := 0            # Sekunden seit dem letzten Versuch
 var _ruhe := 0
+var _versucht := false     # gerade wieder mehr gezeigt?
 
 
 func _notification(was: int) -> void:
@@ -26,7 +32,10 @@ func anfang() -> void:
 	_gut = 0
 	_t = -3.0
 	if stufe != 0:
-		_setze(0)
+		_zuletzt.clear()
+		scharf = 0
+		leute = 0
+		_setze()
 
 
 func _process(delta: float) -> void:
@@ -34,34 +43,59 @@ func _process(delta: float) -> void:
 	if _t < 1.0:
 		return
 	_t = 0.0
+	welt.menschen.sparen = stufe >= 2 or welt.banden.kampf()       # im Kampf sieht keiner, wie Ferne gehen
 	if welt.menschen.regeln and not welt.probe.an:
-		sekunde(Engine.get_frames_per_second())
+		var z: Node = welt.anzeige.zeiten
+		sekunde(Engine.get_frames_per_second(), z.prozessor(), z.warten)
 
 
-func sekunde(bilder: float) -> void:
+func sekunde(bilder: float, prozessor: float, warten: float) -> void:
 	_seit += 1
 	_ruhe = maxi(0, _ruhe - 1)
 	if bilder < 52.0:
 		_gut = 0
 		_schlecht += 1
-		if _schlecht >= 2 and _ruhe == 0 and stufe < STUFEN.size() - 1:
-			if _seit < 40:
-				_warte = mini(_warte * 2, 400)       # zu frueh zurueckgegangen: naechstes Mal laenger warten
-			_setze(stufe + 1)
+		if _ruhe == 0 and (_schlecht >= 2 or bilder < 42.0):
+			_spare(prozessor > ZU_VIEL, prozessor <= ZU_VIEL or warten > 12.0)
 	elif bilder >= 57.0:
 		_schlecht = 0
 		_gut += 1
-		if _gut >= _warte and stufe > 0:
+		if _gut >= _warte and not _zuletzt.is_empty():
 			_seit = 0
-			_setze(stufe - 1)
+			_versucht = true
+			if _zuletzt.pop_back() == "scharf":
+				scharf -= 1
+			else:
+				leute -= 1
+			_setze()
 	else:
 		_schlecht = 0
 
 
-func _setze(s: int) -> void:
-	stufe = s
+func _spare(rechnen: bool, grafik: bool) -> void:
+	var war := stufe
+	if grafik and scharf == SCHARF.size() - 1:
+		rechnen = true             # mehr gibt das Bild nicht her: dann weniger zeigen
+	if rechnen and leute == LEUTE.size() - 1:
+		grafik = true
+	if rechnen and leute < LEUTE.size() - 1:
+		leute += 1
+		_zuletzt.append("leute")
+	if grafik and scharf < SCHARF.size() - 1:
+		scharf += 1
+		_zuletzt.append("scharf")
+	if scharf + leute == war:
+		return
+	if _versucht and _seit < 40:
+		_warte = mini(_warte * 2, 400)       # zu frueh zurueckgegangen: naechstes Mal laenger warten
+	_versucht = false
+	_setze()
+
+
+func _setze() -> void:
+	stufe = scharf + leute
 	_gut = 0
 	_schlecht = 0
-	_ruhe = 3
-	welt.menschen.soll = STUFEN[s][1]
+	_ruhe = 2
+	welt.menschen.soll = LEUTE[leute]
 	welt._fenster()

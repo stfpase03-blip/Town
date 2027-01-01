@@ -16,7 +16,7 @@ func _process(d: float) -> bool:
 	if spiel.klang and spiel.klang.is_node_ready():
 		for a in spiel.klang._spieler + spiel.klang._rufer:
 			if a.stream and a.playing and _vorher.get(a) != a.stream:
-				var name: String = a.stream.resource_path.get_file().get_basename().rstrip("0123456789").trim_suffix("_")
+				var name: String = (a.stream.resource_path + a.stream.resource_name).get_file().get_basename().rstrip("0123456789").trim_suffix("_")
 				gehoert[name] = gehoert.get(name, 0) + 1
 			_vorher[a] = a.stream if a.playing else null
 	return super(d)
@@ -190,9 +190,9 @@ func _villen(b: int) -> void:
 		spiel.spieler.global_position = V.autos[0 if b < 165 else 1].ort + Vector3(3, 0.3, 0)
 		if b == 164:
 			_still()
-			spiel.set_meta("sport", V._motoren.map(func(m): return m.stream.resource_path.get_file()))
+			spiel.set_meta("sport", V._motoren.map(func(m): return (m.stream.resource_path + m.stream.resource_name).get_file()))
 		if b == 190:
-			var da: Array = V._motoren.map(func(m): return m.stream.resource_path.get_file())
+			var da: Array = V._motoren.map(func(m): return (m.stream.resource_path + m.stream.resource_name).get_file())
 			_pruef("Sportwagen brummt anders", spiel.get_meta("sport")[0] == "motor_sport_1.ogg" and da[0] == "motor.wav", [spiel.get_meta("sport"), da, V.autos.map(func(q): return [q.art, snappedf(q.ort.distance_to(spiel.spieler.position), 0.1), q.ort])])
 
 

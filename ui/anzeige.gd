@@ -9,9 +9,11 @@ var vorher := 0           # so viel war nach dem Laden schon uebersetzt
 var messung := Messung.new()
 var _takt := 0.0
 var regler: Node
+var zeiten: Node = preload("res://kern/zeiten.gd").new()
 
 
 func _ready() -> void:
+	add_child(zeiten)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_theme_font_size_override("font_size", 14)
@@ -31,11 +33,10 @@ func _process(delta: float) -> void:
 	_takt -= delta
 	if _takt <= 0.0:
 		_takt = 0.5
-		# Rechnen = Prozessor je Bild: Spiel + ein Physikschritt (bei unter 60 Bildern laufen zwei je Bild)
-		var spiel := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
-		var physik := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
-		# Zeichnen = Prozessor fuer die Grafik. Neu = was der Grafikchip seit dem Laden noch uebersetzen musste (soll 0
-		# sein, sonst fehlt etwas in kern/vorwaermen.gd). Die Zeit des Grafikchips selbst misst das iPhone nicht.
-		var bild := get_viewport().get_viewport_rid()
-		text = "%d Bilder/s\nHänger %.0f ms (seit Start %.0f)\nRechnen %.0f + %.0f, Zeichnen %.0f ms, Neu %d, Stufe %d" % [Engine.get_frames_per_second(), messung.jetzt, messung.schlimmst, spiel, physik,
-			RenderingServer.viewport_get_measured_render_time_cpu(bild), Vorwaermen.zahl() - vorher, regler.stufe if regler else 0]
+		# Was ein Bild im Schnitt braucht (kern/zeiten.gd). Warten viel bei wenig Bildern = Grafikchip bremst.
+		# Neu = was der Grafikchip seit dem Laden noch uebersetzen musste (soll 0 sein, sonst fehlt etwas in
+		# kern/vorwaermen.gd). Sparen = Bild groeber / weniger Menschen (kern/regler.gd).
+		zeiten.nimm()
+		text = "%d Bilder/s\nHänger %.0f ms (seit Start %.0f)  Neu %d  Sparen %d/%d\nPhysik %.1f (%.1f×)  Spiel %.1f  Zeichnen %.1f  Warten %.1f  Rest %.1f" % [Engine.get_frames_per_second(), messung.jetzt, messung.schlimmst,
+			Vorwaermen.zahl() - vorher, regler.scharf if regler else 0, regler.leute if regler else 0,
+			zeiten.physik, zeiten.schritte, zeiten.spiel, zeiten.zeichnen, zeiten.warten, zeiten.rest]

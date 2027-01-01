@@ -53,6 +53,14 @@ func aktive() -> int:
 	return leute.size()
 
 
+## Schlaegt sich gerade jemand mit mir?
+func kampf() -> bool:
+	for m in leute:
+		if m.was == "kampf":
+			return true
+	return false
+
+
 func ruhe(ja: bool) -> void:
 	if ja:
 		_raeume()

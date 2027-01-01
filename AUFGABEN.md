@@ -37,6 +37,17 @@ Fertig und im Spiel.
 - [x] Belastungsprobe: Knopf „Probe“ oben links (`kern/probe.gd`, Autos `stadt/auto.gd`). Bis 130 Menschen und 65 Autos in 9 Stufen, am Ende Ergebnistafel. Knopf später wieder ausbauen.
 - Ergebnis auf seinem iPhone 16 (Wohnviertel, kurze Messung): flüssig bis 100 Menschen + 50 Autos (60 Bilder/s, 0 % Ruckler, Leute 2,8 ms), bei 130 + 65 nicht mehr (57 Bilder/s, 6 % Ruckler). Planung: höchstens etwa 60 Menschen + 30 Autos in der Nähe, der Rest ist Reserve für Verhalten, Läden, Schäden und ein warmes iPhone. Innenstadt und lange Spielzeit sind noch nicht gemessen.
 
+- [x] Kritik (Video 01.01., 16–35 Bilder/s im Kampf): Hauptgrund war der Prozessor. Behoben: fertige Bewegungen Liegender rechneten 20-fach, jeder Ton wurde neu geöffnet, vieles lief doppelt, wenn es zäh wurde. Gleicher Kampf hier gemessen: 3,5 → 2,6 ms je Bild, im zähen Zustand 4,85 → 3,2 ms. Ob auch der Grafikchip bremst, ist NICHT bewiesen (Bilder wurden mehr, als das Bild gröber wurde): im nächsten Video auf „Warten“ schauen. Wartet auf Test. Stand davor: `172771e`.
+
+## IDEEN FÜR DAS SPIEL (gemerkt, noch NICHT bauen: erst mit ihm besprechen, wie wir es umsetzen)
+Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spiel. Er ist viel stärker als alle, Kämpfe sind noch zu leicht.
+- Bunker = Zuhause. Im eigenen Block mögen mich die Leute, in anderen Vierteln nicht (Ruf je Viertel).
+- Viertel erobern: Bandenkrieg in drei Wellen, am Ende ein Boss. Andere Banden wollen das Viertel später zurück.
+- Schwerer durch gemischte Gegner statt mehr Leben: Werfer, Schild, einer von hinten, mit Auto; auch große Horden.
+- Krasse Spezialleute je Viertel: normale Menschen, aber stark. Sie merken sich den Kampf, kommen mit Narben und mehr Leuten zurück.
+- Belohnung: Geld und Ruf für neue Schläge, stärkere Arme, besseren Bunker. Nur ich habe Greifarme.
+- Vorschlag zum Anfangen: nur EIN Viertel mit drei Wellen, gemischten Gegnern und einem Boss.
+
 ## ERST SPÄTER, nur wenn er es sagt
 - [ ] 7 Unterschlupf: geheime Höhle unter der Stadt, selbst gestaltbar
 - [x] 8 Menschen (vorgezogen, er wollte sie vor den restlichen Vierteln): bis 40 in der Nähe, gehen auf Gehwegen und über Zebrastreifen, sitzen auf Bänken, verkaufen an Ständen, reden, telefonieren, staunen, rennen weg. Seine Wünsche: über sie laufen, packen, mit ihnen klettern (ein Arm hält, drei klettern), schlagen, werfen. Stand davor: `441ae50`.

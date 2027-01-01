@@ -86,6 +86,8 @@ func _aufbau(s: Dictionary) -> void:
 				mi.set_surface_override_material(0, haarmat)
 		elif n == "Eyebrows":
 			mi.visible = false
+		if not mi.visible:
+			mi.free()            # die anderen Frisuren: haengen sonst unsichtbar an jedem Menschen und rechnen mit
 	anim = sz.find_children("*", "AnimationPlayer", true, false)[0]
 	for sk in sz.find_children("*", "Skeleton3D", true, false):
 		fuesse = Fuesse.new()
@@ -208,6 +210,19 @@ func einmal(name: String, tempo := 1.0) -> void:
 	anim.play(jetzt, 0.06)
 	anim.speed_scale = tempo
 	anim.seek(0.0, true)
+
+
+## Die Bewegung ein Stueck weiter. Eine einmalige (hinfallen, Schlag) bleibt kurz vor ihrem Ende stehen: laeuft sie
+## wirklich aus, rechnet Godot jedes Bild alles neu, das kostet zwanzigmal so viel (viele Liegende = Ruckeln).
+func weiter(dt: float) -> void:
+	if not anim.is_playing():
+		return
+	var rest := anim.current_animation_length - anim.current_animation_position
+	var weg := dt * anim.speed_scale
+	if rest > weg + 0.003 or anim.get_animation(anim.current_animation).loop_mode != Animation.LOOP_NONE:
+		anim.advance(dt)
+	elif rest > 0.004 and weg > 0.0:
+		anim.advance((rest - 0.003) / anim.speed_scale)
 
 
 func halt(an: bool) -> void:

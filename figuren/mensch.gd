@@ -30,6 +30,7 @@ var _achse: Node3D               # dreht sich beim Fliegen um die Koerpermitte
 var _t := 0.0
 var _warte := 0.0
 var _dt := 0.0
+var _boden_nr := randi() % 4
 var _von := -1
 var _ziel := -1
 var _ziel_ort := Vector3.ZERO
@@ -388,10 +389,16 @@ func schritt(delta: float, nr: int) -> void:
 		return
 	# weit weg: seltener rechnen
 	_dt += delta
-	var takt := 1 if weit < 25.0 or was in ["fliegt", "tot"] else (2 if weit < 45.0 else 4)
-	# ein Haufen Toter: wer nur noch rutscht, rechnet jedes zweite Bild
-	if was == "tot" and leute.wache > 4 and not gehalten and schlaff.schnell < 4.0:
-		takt = 2
+	var takt := 1
+	if was == "tot":
+		# mehrere frische Tote teilen sich die Bilder (jeder kostet so viel wie zwanzig Gehende)
+		if not gehalten and (leute.wache > 2 or weit > 25.0):
+			takt = 2
+	elif was != "fliegt" and not gehalten:
+		var nah := 9.0 if leute.sparen else 20.0
+		takt = 1 if weit < nah else 2 if weit < 38.0 else 4 if weit < 60.0 else 6
+		if takt < 4 and weit > 4.0 and was != "kampf" and not welt.kamera.is_position_in_frustum(position + Vector3.UP):
+			takt = 4                # sieht gerade keiner
 	if nr % takt != 0:
 		return
 	var dt := _dt
@@ -458,7 +465,7 @@ func schritt(delta: float, nr: int) -> void:
 		if _verblutet <= 0.0:
 			sterben(Vector3.ZERO)
 			return
-	figur.anim.advance(dt)
+	figur.weiter(dt)
 	var nah := weit < 30.0
 	if nah != _schatten:
 		_schatten = nah
@@ -600,7 +607,8 @@ func _gehe(dt: float) -> void:
 			_tropf = randf_range(0.7, 2.2) / blut
 			welt.blut.fleck(position, Vector3.UP, randf_range(0.07, 0.16), "tropfen")
 	position.y += clampf(hoehe * weg / maxf(l, 0.3), -0.3, 0.3)
-	if absf(position.z) > Plan.HUEGEL_Z and absf(position.y - Plan.hoehe(position.x, position.z)) < 0.7:
+	_boden_nr += 1
+	if _boden_nr % 4 == 0 and absf(position.z) > Plan.HUEGEL_Z and absf(position.y - Plan.hoehe(position.x, position.z)) < 0.7:
 		position.y = maxf(position.y, Plan.hoehe(position.x, position.z))      # nicht durch die Kante der Boeschung
 	rotation.y = lerp_angle(rotation.y, atan2(_richt.x, _richt.z), minf(1.0, dt * 10.0))
 	# an einer Ecke haengen geblieben? Nach langer Zeit neu suchen

@@ -25,8 +25,10 @@ var liste: Array = []
 var besetzt := {}               # Platz -> true
 var soll := 0
 var regeln := true              # darf kern/regler.gd die Zahl aendern?
+var sparen := false             # das Spiel ist gerade zaeh (kern/regler.gd): noch weniger rechnen
 var wache := 0                  # Tote, die noch fallen oder rutschen
 var _nr := 0
+var _frage := PhysicsRayQueryParameters3D.new()
 var _neu_t := 0.0
 var _leichen_t := 0.0
 var _paar := {}                 # der zweite eines Gespraechs: {ort, blick, punkt}
@@ -349,7 +351,10 @@ func um_mich(delta: float) -> void:
 
 
 func strahl(a: Vector3, b: Vector3, maske: int) -> Dictionary:
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, maske))
+	_frage.from = a
+	_frage.to = b
+	_frage.collision_mask = maske
+	return get_world_3d().direct_space_state.intersect_ray(_frage)
 
 
 func ton(name: String, ort: Vector3, laut: float) -> void:

@@ -4,7 +4,8 @@ extends RefCounted
 var jetzt := 0.0        # laengstes Bild der letzten 10 Sekunden (ms)
 var schlimmst := 0.0    # laengstes Bild seit dem Start (ms), ohne die ersten 3 Sekunden
 var _alt := 0
-var _bilder: Array = []     # [Zeitpunkt ms, Dauer ms]
+var _je := PackedFloat32Array()      # laengstes Bild je Sekunde (zehn Plaetze im Kreis)
+var _sek := -1
 var _ab := 0
 
 
@@ -12,18 +13,25 @@ func neu() -> void:
 	_alt = 0
 
 
+## Muss fast nichts kosten: laeuft in jedem Bild.
 func bild() -> void:
 	var t := Time.get_ticks_usec()
 	var ms := t / 1000
 	if _ab == 0:
 		_ab = ms + 3000
-	if _alt > 0 and ms > _ab:
-		var dauer := (t - _alt) / 1000.0
-		_bilder.append([ms, dauer])
-		schlimmst = maxf(schlimmst, dauer)
+	var dauer := (t - _alt) / 1000.0 if _alt > 0 and ms > _ab else 0.0
 	_alt = t
-	while not _bilder.is_empty() and ms - int(_bilder[0][0]) > 10000:
-		_bilder.pop_front()
-	jetzt = 0.0
-	for b in _bilder:
-		jetzt = maxf(jetzt, b[1])
+	schlimmst = maxf(schlimmst, dauer)
+	var sek := ms / 1000
+	if sek != _sek:
+		if _je.is_empty() or sek - _sek > 9:
+			_je.resize(10)
+			_je.fill(0.0)
+		_sek = sek
+		_je[sek % 10] = 0.0
+		jetzt = 0.0
+		for w in _je:
+			jetzt = maxf(jetzt, w)
+	if dauer > _je[sek % 10]:
+		_je[sek % 10] = dauer
+		jetzt = maxf(jetzt, dauer)

@@ -31,7 +31,7 @@ func _physics_process(_d: float) -> bool:
 func _hoere() -> void:
 	for a in spiel.klang._spieler:
 		if a.playing and a.stream:
-			var name: String = a.stream.resource_path.get_file().get_slice("_", 0)
+			var name: String = (a.stream.resource_path + a.stream.resource_name).get_file().get_slice("_", 0)
 			toene[name] = true
 
 

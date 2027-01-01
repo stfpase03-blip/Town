@@ -38,7 +38,7 @@ func _fahrt(b: int, arme: bool) -> void:
 		merk = {"ruck": 0.0, "ton": {}}
 	for a in spiel.klang._spieler + [k._fahrton, k._luft]:
 		if a.playing and a.volume_db > -30.0:
-			merk.ton[a.stream.resource_path.get_file().get_basename().rstrip("0123456789").trim_suffix("_")] = 1
+			merk.ton[(a.stream.resource_path + a.stream.resource_name).get_file().get_basename().rstrip("0123456789").trim_suffix("_")] = 1
 	if b == 20 and arme:
 		_arme(true)
 		_einer(2.0)

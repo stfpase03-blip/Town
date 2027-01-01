@@ -35,6 +35,10 @@ var explosion: Node3D          # brennende Autos
 var durchblick: Node
 var haeuser: Node3D              # begehbare Haeuser (kern/haeuser.gd)
 var bunker: Node3D
+var _letztes := -1
+var _rest := 0.0
+var _haus_rest := 0.0
+var _gerade := false
 var rand: Node3D               # Wiese, Huegel und Haeuser ausserhalb der Stadt (im Bunker unsichtbar)
 
 
@@ -217,7 +221,9 @@ func _rand() -> void:
 func _fenster() -> void:
 	var hoch := float(DisplayServer.window_get_size().y)
 	get_viewport().mesh_lod_threshold = 1.5       # ab wann Fernes einfacher gezeichnet wird (netz.gd fern_waehlen)
-	get_viewport().scaling_3d_scale = clampf(BILDHOEHE * regler.STUFEN[regler.stufe][0] / maxf(hoch, 1.0), 0.4, 1.0)
+	if himmel:
+		himmel.sonne.directional_shadow_max_distance = 150.0 if regler.scharf < 2 else 95.0      # Grafikchip zu langsam: ferne Schatten weg
+	get_viewport().scaling_3d_scale = clampf(BILDHOEHE * regler.SCHARF[regler.scharf] / maxf(hoch, 1.0), 0.4, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -248,17 +254,30 @@ func _physics_process(delta: float) -> void:
 			"fahr": bunker.fahr_knopf()
 	steuerung.gedrueckt.clear()
 	bunker.schritt(delta)
-	haeuser.schritt(delta)
+	# Was nicht zu meiner eigenen Bewegung gehoert, laeuft nur einmal je Bild, auch wenn zwei Physikschritte noetig
+	# sind: sonst kostet ein zaehes Bild doppelt und wird noch zaeher (so blieb es im Kampf bei 16 Bildern haengen)
+	_rest += delta
+	var erster := Engine.get_process_frames() != _letztes
+	_letztes = Engine.get_process_frames()
+	if erster:
+		_haus_rest += _rest
+		_gerade = not _gerade
+		if _gerade or regler.stufe == 0:
+			haeuser.schritt(_haus_rest)
+			_haus_rest = 0.0
 	if arme.steuert():
 		arme.bewege(delta, r, sprung)
 	else:
 		spieler.schritt(delta, richtung, sprung)
 		arme.pruefe_wand(richtung)
-	menschen.um_mich(delta)
-	verkehr.um_mich()
+	if erster:
+		menschen.um_mich(_rest)
+		verkehr.um_mich()
+		_rest = 0.0
 	spieler.befreien()
 	arme.takt(delta, r.length())
-	steuerung.zeige_extra(bunker.knoepfe() + haeuser.knoepfe())
+	if erster:
+		steuerung.zeige_extra(bunker.knoepfe() + haeuser.knoepfe())
 	steuerung.zeige(arme.draussen(), arme.knopf_text(), arme.kann_ziehen())
 	klang.schritt(delta, Vector2(spieler.velocity.x, spieler.velocity.z).length(), spieler.am_boden and not arme.traegt_mich())
 
@@ -267,7 +286,8 @@ func _process(delta: float) -> void:
 	kamera.drehe(steuerung.wischen)
 	steuerung.wischen = Vector2.ZERO
 	_kamera(delta)
-	stadt.schritt(spieler.position)
+	if not stadt._alles or Engine.get_process_frames() % 4 == 0:       # wenn alles da ist, schaltet sie nur noch Zellen an und aus
+		stadt.schritt(spieler.position)
 	# oben in der Mitte: nicht unter der Xogot-Leiste oder der Kamera-Insel
 	anzeige.position = Vector2((steuerung.size.x - anzeige.size.x) * 0.5, 6.0)
 
