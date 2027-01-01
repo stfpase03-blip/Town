@@ -628,10 +628,10 @@ func _anzug_trifft(vor: Vector3) -> void:
 	welt.banden.womit = _hieb[7]
 	welt.banden.geblockt = false
 	_schlag_ort = wen.mitte()
-	wen.schlag(vor * _hieb[4] + Vector3.UP * (3.4 if _hieb[6] else 0.0), _hieb[6], _hieb[5])
+	wen.schlag(vor * _hieb[4] + Vector3.UP * (3.4 if _hieb[6] else 0.0), _hieb[6], _hieb[5] * welt.geraet.WUNDE)
 	var geblockt: bool = welt.banden.geblockt
-	if _hieb[4] >= 12.0 and not geblockt:      # nur die grossen Tritte
-		_reisse_mit(wen, vor)
+	if _hieb[6] and not geblockt:      # das Ende einer Folge raeumt auf: grosse Tritte drei, der Haken einen
+		_reisse_mit(wen, vor, 3 if _hieb[4] >= 11.0 else 1)
 	welt.banden.womit = ""
 	if geblockt:
 		welt.klang.kurz("block", -3.0, randf_range(0.94, 1.08))
@@ -642,13 +642,12 @@ func _anzug_trifft(vor: Vector3) -> void:
 			welt.fetzen.splitter(wen.mitte() + Vector3.UP * (0.5 if _hieb[7] != "tritt" else 0.1), vor * 3.5, 4)
 		if wen.was not in ["tot", "weg"]:
 			wen.starr = 0.08
-		_wucht(0.09 if _hieb[6] else 0.06, 0.13 if _hieb[6] else 0.06, 6.0 if _hieb[6] else 2.0, 0.06)
+		_wucht(0.09 if _hieb[6] else 0.06, 0.13 if _hieb[6] else 0.06, 6.0 if _hieb[6] else 2.0, 0.055 if _hieb[6] else 0.03)
 	welt.menschen.schreck(wen.global_position, 10.0)
 
 
 ## Der Arm fegt weiter: wer dicht daneben steht (nur Schlaeger), fliegt mit.
-func _reisse_mit(wen: Node3D, w: Vector3) -> void:
-	var noch := 2
+func _reisse_mit(wen: Node3D, w: Vector3, noch := 2) -> void:
 	for o in welt.banden.leute.duplicate():
 		if noch > 0 and o != wen and o.steht() and not o.gehalten and o.mitte().distance_squared_to(_schlag_ort) < 3.2 and erreichbar(o.mitte(), 0.8):
 			noch -= 1

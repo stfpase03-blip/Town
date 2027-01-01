@@ -213,7 +213,7 @@ func _schwer_(b: int) -> void:
 		elif merk.warnt == 0 and b % 20 == 0 and b - zuletzt_ > 24 and not b_.leute.any(func(m): return m.holt_aus() > 0.0 and m.position.distance_to(spiel.spieler.position) < 2.5):
 			_knopf("schlagen")
 			zuletzt_ = b
-	elif b % (26 if wie == "arme" else 12) == 0:
+	elif b % (26 if wie == "arme" else 30 if wie == "lahm" else 12) == 0:
 		_knopf("schlagen")
 
 

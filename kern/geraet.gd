@@ -9,7 +9,9 @@ const TEILE := {
 	"arme": {"name": "Greifarme", "knopf": "Arme", "text": ["Klettern und ziehen", "Packen und werfen", "Schlagen von weit weg"]},
 	"anzug": {"name": "Metallanzug", "knopf": "Anzug", "text": ["Viel mehr Leben", "Springt höher und weiter", "Eigene Schläge und Tritte"]},
 }
-const PANZER := 0.63             # so viel von jedem Treffer kommt durch den Anzug
+const PANZER := 0.65             # so viel von jedem Treffer kommt durch den Anzug
+const WUNDE := 1.3               # so viel schlimmer als in FOLGEN
+const HEILT := 0.02              # so viel Leben extra fuer jeden Besiegten
 const DAUER := 0.85              # so lange waechst er ueber mich
 const SPRUNG := 13.2             # Absprung mit Anzug (ohne: 6,2)
 # Schlagfolgen: [Aufnahme, trifft nach (s), wie schnell, Abstand, Wucht, Wunde, wirft um?, Art]  (Art: faust kann man blocken)
@@ -34,6 +36,8 @@ var _folge := 0
 var _nr := 0
 var _zuletzt := 0.0
 var _blut := 0.0
+var _blut_kopf := 0.0
+var _kopf: ShaderMaterial
 var _gezeigt := -1.0
 var _probe := false
 
@@ -49,6 +53,8 @@ func _ready() -> void:
 	_sk = figur.find_children("*", "Skeleton3D", true, false)[0]
 	_mi = Anzug.haenge_an(_sk.get_node("SuperHero_Male"), _sk, _sk)
 	_mat = Anzug.material()
+	_kopf = _sk.get_node("Kopf").get_active_material(0)
+	_kopf.set_shader_parameter("rauschen", load("res://figuren/figur.gd")._rauschen)
 	_zeige(0.0)
 
 
@@ -112,9 +118,13 @@ func _process(delta: float) -> void:
 		offen = move_toward(offen, soll, delta / DAUER)
 	if offen != _gezeigt and not _probe:
 		_zeige(offen)
-	if _blut != welt.spieler.blut and offen > 0.0:
-		_blut = welt.spieler.blut
-		_mat.set_shader_parameter("blut", _blut)
+	var b: float = welt.spieler.blut
+	if _blut != b and offen > 0.0:
+		_blut = b
+		_mat.set_shader_parameter("blut", b)
+	if _blut_kopf != b * offen:
+		_blut_kopf = b * offen
+		_kopf.set_shader_parameter("blut", _blut_kopf)
 
 
 func _zeige(k: float) -> void:

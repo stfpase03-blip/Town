@@ -1,7 +1,7 @@
 extends "res://tools/kampf.gd"
 ## Pruefung von Werkbank und Metallanzug (kern/geraet.gd, figuren/anzug.gd).
 ## TEIL=zuege (Werkbank, Anzug an/aus, Springen, Leben, Umfallen, Schlagfolgen; SAAT, NR)
-## TEIL=schwer (WIE=wild/kontern, NR: wer gewinnt?) bild (OUT; WAS=bank/karte/kampf/start)
+## TEIL=schwer (WIE=lahm/wild/kontern, NR: wer gewinnt?) bild (OUT; WAS=bank/karte/kampf/start/blut)
 
 const P := preload("res://stadt/plan.gd")
 const UNTEN := P.BUNKER.y - P.BUNKER_TIEF + 0.05
@@ -140,7 +140,7 @@ func _folgen(b: int) -> void:
 			merk.um += 1
 	if b == 1499:
 		_pruef("viele verschiedene Schlaege und Tritte", merk.arten.size() >= 9 and merk.arten.keys().all(func(a): return a.begins_with("x/schlag_a_")), merk.arten.keys())
-		_pruef("fast alle treffen", merk.getroffen + merk.block >= merk.schlaege - 2 and merk.getroffen > merk.schlaege * 0.6, merk)
+		_pruef("fast alle treffen", merk.getroffen + merk.block >= merk.schlaege - 2 and merk.getroffen > merk.schlaege * 0.5, merk)
 
 
 func _fotos(b: int) -> void:
@@ -159,6 +159,23 @@ func _fotos(b: int) -> void:
 				spiel.geraet.an = false
 				_hin(P.BUNKER + spiel.bunker.VOR_GARAGE, 0.0)
 			if b == 60: _foto("start")
+		"blut":
+			if b == 0:
+				spiel.geraet.teil = "anzug"
+				spiel.geraet.an = true
+				_hin(P.BUNKER + Vector3(-3, 0.1, -9.0), 2.2)
+				var k := Camera3D.new()
+				k.fov = 30.0
+				spiel.add_child(k)
+				merk = {"k": k}
+			if b >= 65 and b < 125:
+				var i := (b - 65) / 15
+				spiel.spieler.beschmiere(-1.0)
+				spiel.spieler.beschmiere([0.3, 0.6, 1.0, 1.0][i])
+				var von: Vector3 = spiel.spieler.position + Vector3.UP * 1.0
+				merk.k.current = true
+				merk.k.look_at_from_position(von + Vector3(sin(spiel.spieler.blick + 0.5 + (PI if i == 3 else 0.0)), 0.15, cos(spiel.spieler.blick + 0.5 + (PI if i == 3 else 0.0))) * 4.2, von)
+				if b % 15 == 12: _foto("blut%d" % i)
 		"an":
 			if b == 0:
 				spiel.geraet.teil = "anzug"

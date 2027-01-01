@@ -356,7 +356,7 @@ func stecke(s: float) -> void:
 
 ## Blut an mir; unter 0 = wieder sauber
 func beschmiere(s: float) -> void:
-	blut = clampf(blut + s, 0.0, 0.85) if s >= 0.0 else 0.0
+	blut = clampf(blut + s, 0.0, 1.0 if arme.welt.geraet.traegt() else maxf(blut, 0.85)) if s >= 0.0 else 0.0
 	if blut != _blut_da:
 		_blut_da = blut
 		figur.koerper.set_shader_parameter("blut", blut)

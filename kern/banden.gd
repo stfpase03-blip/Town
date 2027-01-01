@@ -643,7 +643,7 @@ func uebrig() -> int:
 ## Einer ist tot: das gibt mir etwas Kraft zurueck. War es der letzte: Zeitlupe.
 func gefallen(wer: Node3D) -> void:
 	if wuetend and not wer.gezaehlt and welt.leben.ko <= 0.0:
-		welt.leben.wert = minf(1.0, welt.leben.wert + (0.15 if wer.metall else 0.05))
+		welt.leben.wert = minf(1.0, welt.leben.wert + (0.15 if wer.metall else 0.05) + (welt.geraet.HEILT if welt.geraet.traegt() else 0.0))
 	wer.gezaehlt = true
 	if aktiv >= 0 and orte[aktiv].rest > 0:
 		return

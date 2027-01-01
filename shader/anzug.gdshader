@@ -74,6 +74,57 @@ float fugen(vec3 p, out float g) {
 	return d;
 }
 
+float zufall(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+// Runde Spritzer: je Feld hoechstens einer, unten etwas laenger. > 0 = im Tropfen
+float spritzer(vec2 p, float menge) {
+	vec2 f = floor(p);
+	float z = zufall(f);
+	if (z > menge) {
+		return 0.0;
+	}
+	float r = 0.10 + 0.24 * zufall(f + 7.3) * zufall(f + 2.1);
+	vec2 m = vec2(0.36) + 0.28 * vec2(zufall(f + 3.7), zufall(f + 9.1));
+	vec2 d = fract(p) - m;
+	d.y *= d.y > 0.0 ? 0.55 : 1.0;
+	return smoothstep(r, r * 0.6, length(d));
+}
+
+// Wie dick klebt hier Blut? Grosse Flatschen, Laufspuren nach unten, runde Spritzer. Haende, Arme, Brust und Stiefel zuerst.
+float blutig(vec3 p) {
+	float a = abs(p.x);
+	bool am_arm = a > 0.225 && p.y > 1.2;
+	// einmal herum um Arm, Rumpf oder Bein, und entlang (dorthin laeuft es)
+	vec2 h;
+	if (am_arm) {
+		h = vec2(atan(p.y - 1.455, p.z + 0.069) * 0.055 + sign(p.x) * 0.5, a);
+	} else if (p.y > 0.95) {
+		h = vec2(atan(p.x, p.z + 0.01) * 0.14, -p.y);
+	} else {
+		h = vec2(atan(a - 0.114, p.z + 0.036) * 0.085 + sign(p.x) * 0.7, -p.y);
+	}
+	float stufe = log2(max(length(fwidth(p)) * 128.0, 1e-4));        // die Naht hinten bekommt so keinen Strich
+	float gross = textureLod(rauschen, h * 1.5, max(stufe + 0.6, 0.0)).r;
+	float fein = textureLod(rauschen, h * vec2(7.0, 4.5), max(stufe + 2.5, 0.0)).r;
+	float mehr = 0.22 * smoothstep(0.42, 0.70, a) + 0.08 * smoothstep(-0.02, 0.08, p.z)
+			+ 0.06 * smoothstep(1.0, 1.25, p.y) + 0.07 * smoothstep(0.35, 0.05, p.y);
+	float flaeche = gross * 0.78 + fein * 0.22 - (0.84 - 0.36 * blut - mehr);
+	// Laufspuren: schmale Bahnen, jede anders lang
+	float bahn = h.x * 34.0 + (gross - 0.5) * 1.2;
+	float nr = floor(bahn);
+	float z1 = zufall(vec2(nr, 1.0));
+	float z2 = zufall(vec2(nr, 5.0));
+	float weg = fract(h.y * 1.9 + z1);                   // 0 = oben, laeuft bis "ende"
+	float ende = (0.25 + 0.7 * z2) * min(1.0, blut * 1.3);
+	float breit = 0.20 - 0.09 * weg / max(ende, 0.01) + 0.10 * smoothstep(0.05, 0.0, abs(weg - ende + 0.04));
+	float spur = step(zufall(vec2(nr, 9.0)), blut * 0.75) * smoothstep(ende, ende - 0.02, weg) * smoothstep(breit, breit * 0.6, abs(fract(bahn) - 0.5));
+	float nah = 1.0 - smoothstep(0.010, 0.030, length(fwidth(p)));      // weit weg keine Troepfchen: sonst flimmert es
+	float tropfen = max(spritzer(h * 22.0, blut * 0.8), spritzer(h * 47.0 + 0.37, blut * 0.7)) * nah;
+	return max(flaeche, max(spur * 0.22, tropfen * 0.16));
+}
+
 void vertex() {
 	ort = CUSTOM0.xyz;
 	teil = COLOR.g;
@@ -126,12 +177,19 @@ void fragment() {
 		EMISSION += vec3(0.9, 0.95, 1.0) * (1.0 - smoothstep(0.0, 0.03, rand)) * 0.8;
 	}
 	if (blut > 0.01) {
-		float f = texture(rauschen, ort.xy * 1.9 + ort.z * 0.7).r * 0.65 + texture(rauschen, ort.yx * 6.5 + ort.z).r * 0.35;
-		float ab = 0.88 - 0.42 * blut - 0.22 * smoothstep(0.42, 0.75, abs(ort.x)) - 0.05 * smoothstep(-0.02, 0.1, ort.z);
-		float b = smoothstep(ab, ab + 0.03, f);
-		ALBEDO = mix(ALBEDO, vec3(0.20, 0.006, 0.008), b * 0.92);
-		EMISSION *= 1.0 - b;
-		METALLIC *= 1.0 - b;
-		ROUGHNESS = mix(ROUGHNESS, 0.3, b);
+		float nass = blutig(ort);
+		// duenn verschmiert: dunkelrot; dick: fast schwarzrot, nass und glatt
+		float film = smoothstep(0.0, 0.05, nass);
+		float dick = smoothstep(0.05, 0.30, nass);
+		vec3 rot = mix(vec3(0.20, 0.004, 0.005), vec3(0.075, 0.001, 0.002), dick);
+		ALBEDO = mix(ALBEDO, rot * (0.70 + 0.45 * bild), film * 0.97);
+		EMISSION = mix(EMISSION, rot * bild * 0.06, film);
+		// dazwischen verwischt: ein roter Schleier auf dem Metall
+		float hauch = smoothstep(-0.16, 0.02, nass) * (1.0 - film) * blut * 0.62;
+		ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.62, 0.05, 0.05), hauch);
+		EMISSION = mix(EMISSION, EMISSION * vec3(0.62, 0.05, 0.05), hauch);
+		METALLIC *= 1.0 - film;
+		SPECULAR = mix(SPECULAR, 0.28, film);
+		ROUGHNESS = mix(ROUGHNESS, mix(0.42, 0.24, dick), film);
 	}
 }
