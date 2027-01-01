@@ -11,6 +11,8 @@ const WagenBild := preload("res://stadt/wagen_bild.gd")
 
 var welt: Node3D
 var _schau: Node3D
+var _licht: Array = []
+var _gier := 0.0
 var _ruhig := 0
 var _zahl := -1
 var _bild := 0
@@ -57,6 +59,68 @@ func beginne(w: Node3D) -> void:
 		for name in auto.teile:
 			auto.teile[name].visible = true
 		_schau.add_child(auto)
+		# dasselbe durchsichtig (kern/durchblick.gd)
+		if not da.has("durchsichtig"):
+			da["durchsichtig"] = true
+			auto = WagenBild.new()
+			auto.baue(art, Color.GRAY)
+			auto.mat.shader = welt.durchblick._auto_shader
+			_schau.add_child(auto)
+	_alle_sorten()
+	_gier = welt.kamera.gier
+
+
+## Von jeder Sorte (Shader, Netzart, Material am Netz oder darueber), die es irgendwo auf der Karte gibt, ein Stueck:
+## sonst wird am Strand, im Armenviertel oder beim Umdrehen noch etwas uebersetzt.
+func _alle_sorten() -> void:
+	var da := {}
+	for g: GeometryInstance3D in welt.find_children("*", "GeometryInstance3D", true, false):
+		if _schau.is_ancestor_of(g) or not (g is MeshInstance3D or g is MultiMeshInstance3D):
+			continue
+		var viele := g is MultiMeshInstance3D
+		var netz: Mesh = (g.multimesh.mesh if g.multimesh else null) if viele else g.mesh
+		if netz == null or not viele and g.skin != null or viele and g.multimesh.visible_instance_count == 0:
+			continue
+		var key := [viele, g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, _sorte(g.material_override)]
+		for i in netz.get_surface_count():
+			key.append(_sorte(netz.surface_get_material(i) if viele else g.get_active_material(i)))
+			key.append(netz.surface_get_format(i) if netz is ArrayMesh else 0)
+		if da.has(key):
+			continue
+		da[key] = true
+		var k: GeometryInstance3D
+		if viele:
+			k = MultiMeshInstance3D.new()
+			k.multimesh = g.multimesh
+		else:
+			k = MeshInstance3D.new()
+			k.mesh = netz
+			for i in netz.get_surface_count():
+				k.set_surface_override_material(i, g.get_surface_override_material(i))
+		k.material_override = g.material_override
+		k.cast_shadow = g.cast_shadow
+		_schau.add_child(k)
+		k.scale = Vector3.ONE * clampf(2.0 / maxf(k.get_aabb().size.length(), 0.1), 0.001, 1.0)
+		k.position = -(k.get_aabb().get_center() * k.scale)
+
+
+static func _sorte(m: Material) -> int:
+	if m == null:
+		return 0
+	return m.shader.get_instance_id() if m is ShaderMaterial and m.shader else m.get_instance_id()
+
+
+## Lampen wie in den Haeusern (kern/haeuser.gd): je nach Zahl der Lampen an einer Flaeche ist es eine andere Sorte.
+func _lampen(zahl_: int) -> void:
+	while _licht.size() < zahl_:
+		var l := OmniLight3D.new()
+		l.omni_range = 40.0
+		l.light_energy = 0.3
+		l.light_specular = 0.2
+		welt.kamera.add_child(l)
+		_licht.append(l)
+	for i in _licht.size():
+		_licht[i].visible = i < zahl_
 
 
 func _zeig(netz: Mesh, mat: Material) -> MeshInstance3D:
@@ -78,10 +142,18 @@ func bild() -> bool:
 	_bild += 1
 	if _bild == 2 or _bild == 24:
 		_effekte()
+	# einmal rundherum schauen, dann das Gleiche mit 1 bis 6 Lampen
+	if _bild >= 24 and _bild < 24 + 4 * 7:
+		welt.kamera.gier = _gier + (_bild % 4) * PI * 0.5
+		if _bild % 4 == 0:
+			_lampen((_bild - 24) / 4)
+	elif _bild == 24 + 4 * 7:
+		welt.kamera.gier = _gier
+		_lampen(0)
 	var z := zahl()
 	_ruhig = _ruhig + 1 if z == _zahl else 0
 	_zahl = z
-	return _bild > 48 and _ruhig > 12 or _bild > 400
+	return _bild > 56 and _ruhig > 12 or _bild > 400
 
 
 ## Kopien von Wolken, Splittern und Flammen; Flecken, Brocken und Krater selbst.
@@ -104,6 +176,8 @@ func _effekte() -> void:
 
 
 func ende() -> void:
+	for l in _licht:
+		l.queue_free()
 	_schau.queue_free()
 	welt.blut.leere()
 	welt.fetzen.leere()

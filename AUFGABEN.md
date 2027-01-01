@@ -39,6 +39,11 @@ Fertig und im Spiel.
 
 - [x] Kritik (Video 01.01., 16–35 Bilder/s im Kampf): Hauptgrund war der Prozessor. Behoben: fertige Bewegungen Liegender rechneten 20-fach, jeder Ton wurde neu geöffnet, vieles lief doppelt, wenn es zäh wurde. Gleicher Kampf hier gemessen: 3,5 → 2,6 ms je Bild, im zähen Zustand 4,85 → 3,2 ms. Ob auch der Grafikchip bremst, ist NICHT bewiesen (Bilder wurden mehr, als das Bild gröber wurde): im nächsten Video auf „Warten“ schauen. Wartet auf Test. Stand davor: `172771e`.
 
+## Kritik: zappelnder Körper, Kamera, Hänger (nach `914dcb5`, erledigt, wartet auf seinen Test)
+- Körper am Hang schwebte und zappelte: die gerechnete Bodenhöhe lag über dem sichtbaren Boden. Jetzt rutscht er und liegt.
+- Autos und Wracks vor der Kamera werden durchsichtig.
+- Hänger 2,5 s: Grafikchip übersetzte beim Spielen noch Neues (19 Sorten auf der Karte, jetzt 1). Messen kostet weniger, der Regler probiert ein gröberes Bild, wenn ein paar Bilder fehlen.
+
 ## IDEEN FÜR DAS SPIEL (gemerkt, noch NICHT bauen: erst mit ihm besprechen, wie wir es umsetzen)
 Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spiel. Er ist viel stärker als alle, Kämpfe sind noch zu leicht.
 - Bunker = Zuhause. Im eigenen Block mögen mich die Leute, in anderen Vierteln nicht (Ruf je Viertel).

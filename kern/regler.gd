@@ -18,6 +18,11 @@ var _gut := 0
 var _warte := 15          # so viele gute Sekunden bis zum Versuch, eine Stufe zurueckzugehen
 var _seit := 0            # Sekunden seit dem letzten Versuch
 var _ruhe := 0
+var _letzte: Array = []   # Bilder der letzten sechs Sekunden
+var _probe := 0           # so viele Sekunden noch beobachten, ob das groebere Bild hilft
+var _probe_vor := 0.0
+var _probe_sum := 0.0
+var _fein_aus := 0        # so lange nicht mehr probieren
 var _versucht := false     # gerade wieder mehr gezeigt?
 
 
@@ -28,6 +33,9 @@ func _notification(was: int) -> void:
 
 ## Nach dem Laden frisch anfangen.
 func anfang() -> void:
+	_letzte.clear()
+	_probe = 0
+	_fein_aus = 0
 	_schlecht = 0
 	_gut = 0
 	_t = -3.0
@@ -52,6 +60,35 @@ func _process(delta: float) -> void:
 func sekunde(bilder: float, prozessor: float, warten: float) -> void:
 	_seit += 1
 	_ruhe = maxi(0, _ruhe - 1)
+	# ein einzelner langer Aussetzer (Aufnahme starten, Nachricht) ist kein Grund zu sparen
+	var langsam: float = welt.anzeige.messung.letzte()
+	if langsam > 300.0:
+		return
+	# hat das groebere Bild geholfen? Wenn nicht, war es nicht der Grafikchip: zurueck und nicht wieder versuchen
+	if _probe > 0:
+		_probe -= 1
+		_probe_sum += bilder if _probe < 4 else 0.0
+		if _probe == 0 and _probe_sum / 4.0 < _probe_vor + 1.5 and _zuletzt.back() == "scharf":
+			_zuletzt.pop_back()
+			scharf -= 1
+			_fein_aus = 180
+			_setze()
+			return
+	_fein_aus = maxi(0, _fein_aus - 1)
+	_letzte.append(bilder)
+	if _letzte.size() > 6:
+		_letzte.pop_front()
+	var mittel := 0.0
+	for w in _letzte:
+		mittel += w / _letzte.size()
+	if bilder >= 52.0 and _letzte.size() == 6 and mittel < 57.0 and _probe == 0 and _fein_aus == 0 and _ruhe == 0 and scharf < 2 and prozessor < ZU_VIEL:
+		# nur ein paar Bilder fehlen, der Prozessor hat Luft: eine Spur groeber probieren
+		_probe = 6
+		_probe_vor = mittel
+		_probe_sum = 0.0
+		_letzte.clear()
+		_spare(false, true)
+		return
 	if bilder < 52.0:
 		_gut = 0
 		_schlecht += 1
@@ -94,6 +131,7 @@ func _spare(rechnen: bool, grafik: bool) -> void:
 
 func _setze() -> void:
 	stufe = scharf + leute
+	_letzte.clear()
 	_gut = 0
 	_schlecht = 0
 	_ruhe = 2

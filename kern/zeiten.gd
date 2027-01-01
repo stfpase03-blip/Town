@@ -49,10 +49,7 @@ func _malen() -> void:
 
 
 func _fertig() -> void:
-	var d := _seit()
-	var z := minf(d, RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(_bild))
-	_s[2] += z
-	_s[3] += d - z
+	_s[3] += _seit()
 	_n += 1
 
 
@@ -62,8 +59,9 @@ func nimm() -> void:
 		return
 	physik = _s[0] / _n
 	spiel = _s[1] / _n
-	zeichnen = _s[2] / _n
-	warten = _s[3] / _n
+	# nur hier fragen, nicht in jedem Bild: die Antwort kann auf den Grafikfaden warten
+	zeichnen = minf(_s[3] / _n, RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(_bild))
+	warten = _s[3] / _n - zeichnen
 	rest = _s[4] / _n
 	schritte = _s[5] / _n
 	_s.fill(0.0)

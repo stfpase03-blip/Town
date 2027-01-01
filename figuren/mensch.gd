@@ -900,6 +900,8 @@ func _fliege(dt: float) -> void:
 	if h.is_empty() and v.y <= 0.0:
 		h = leute.strahl(q + Vector3.UP * 0.2, q - Vector3.UP * halb, FEST)
 	if not h.is_empty():
+		if h.normal.y > 0.2 and h.normal.y <= 0.6:
+			tempo = absf(v.dot(h.normal))       # am Hang entlang rutschen ist kein Aufprall
 		_knall(tempo)
 		if tempo > 9.0:
 			var s := clampf((tempo - 6.0) / 22.0, 0.15, 1.0)
@@ -949,6 +951,14 @@ func _fliege(dt: float) -> void:
 			q = ort + h.normal * 0.32
 			v = Vector3(v.x * 0.55, absf(v.y) * 0.28, v.z * 0.55)
 			_dreh = clampf(v.length() * 0.9, 1.0, 7.0) * (signf(_dreh) if _dreh != 0.0 else 1.0)
+		elif h.normal.y > 0.2:
+			# steiler Hang: herunterrollen. Nicht abprallen wie an der Wand, sonst haengt er zappelnd in der Luft.
+			q = h.position + h.normal * 0.26
+			v = v.slide(h.normal) * (1.0 - minf(0.5, 0.8 * dt))
+			_dreh = clampf(v.length() * 1.1, 1.5, 7.0) * (signf(_dreh) if _dreh != 0.0 else 1.0)
+			if _t > 8.0:
+				_lege(h.position)          # kommt nirgends unten an
+				return
 		else:
 			q = h.position + h.normal * 0.34
 			v = v.bounce(h.normal) * 0.3
@@ -964,7 +974,9 @@ func _fliege(dt: float) -> void:
 		return
 	if tempo > 7.0:
 		leute.treffe(self, q, 0.95, v)
-	q.y = maxf(q.y, Plan.boden(q.x, q.z, q.y) + 0.3)
+	var tief: float = Plan.boden(q.x, q.z, q.y) + 0.3
+	if q.y < tief and leute.strahl(q + Vector3.UP * 0.1, q - Vector3.UP * 12.0, 1).is_empty():       # wie in schlaff.gd
+		q.y = tief
 	position = q - Vector3.UP * MITTE
 	_achse.rotation.x += _dreh * dt
 	if _t > 12.0:

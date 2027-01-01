@@ -30,6 +30,7 @@ var _gr_b := PackedInt32Array()
 var _gr_min := PackedFloat32Array()
 var _gr_max := PackedFloat32Array()
 var _auf_o := PackedVector3Array()  # worauf jeder Punkt zuletzt lag (Normale ZERO = auf nichts)
+var _raus := PackedVector3Array()      # wohin ein Punkt gerade aus dem Boden geschoben wurde
 var _auf_n := PackedVector3Array()
 var _bild := randi() % 12
 var _frage := PhysicsRayQueryParameters3D.new()
@@ -72,6 +73,7 @@ func beginne(w: Node3D, s: Skeleton3D, tempo: Vector3, dreh := Vector3.ZERO) -> 
 		_gr_max.append(l * a[3])
 	_auf_o.resize(p.size())
 	_auf_n.resize(p.size())
+	_raus.resize(p.size())
 	schnell = tempo.length()
 	_rahmen_b = _rahmen(sk.get_bone_global_rest(_nr.pelvis).origin, sk.get_bone_global_rest(_nr.spine_03).origin, sk.get_bone_global_rest(_nr.thigh_l).origin, sk.get_bone_global_rest(_nr.thigh_r).origin)
 	_rahmen_o = _rahmen(sk.get_bone_global_rest(_nr.spine_03).origin, sk.get_bone_global_rest(_nr.neck_01).origin, sk.get_bone_global_rest(_nr.upperarm_l).origin, sk.get_bone_global_rest(_nr.upperarm_r).origin)
@@ -179,6 +181,7 @@ func schritt(dt: float) -> Dictionary:
 			q = p
 	# Boden und Waende
 	var hart := {}
+	_raus.fill(Vector3.ZERO)
 	var raum := sk.get_world_3d().direct_space_state
 	for i in zahl:
 		if haelt and i == 1:
@@ -200,19 +203,25 @@ func schritt(dt: float) -> Dictionary:
 				_frage.collision_mask = 1 | 8 | 16 | 64
 				h = raum.intersect_ray(_frage)
 			if h.is_empty():
-				_frage.from = o + Vector3.UP * 0.1
-				_frage.to = o - Vector3.UP * dick
+				# am Hang von der Flaeche aus suchen, auf der er eben lag: sonst beginnt der Strahl schon darunter
+				if n != Vector3.ZERO and n.y < 0.97:
+					_frage.from = o + n * 0.3
+					_frage.to = o - n * (dick + 0.03)
+				else:
+					_frage.from = o + Vector3.UP * 0.1
+					_frage.to = o - Vector3.UP * dick
 				_frage.collision_mask = 1 | 8 | 16
 				h = raum.intersect_ray(_frage)
-			if not h.is_empty():
+			if not h.is_empty() and h.normal != Vector3.ZERO:      # ZERO: der Strahl begann in etwas drin
 				liegt = true
 				n = h.normal
 				auf = h.position
 				k = h.collider
 			elif (_bild + i) % 4 == 0 and not nass:
-				# Notnetz: nie unter die Karte
+				# Notnetz: nie unter die Karte. Nur, wenn wirklich nichts mehr unter ihm ist: Plan.boden ist an
+				# manchen Haengen hoeher als der sichtbare Boden, dann schwebte und zappelte er.
 				var tief: float = Plan.boden(o.x, o.z, o.y + 0.5)
-				if o.y < tief + dick:
+				if o.y < tief + dick and welt.menschen.strahl(o + Vector3.UP * 0.1, o - Vector3.UP * 12.0, 1).is_empty():
 					liegt = true
 					n = Vector3.UP
 					auf = Vector3(o.x, tief, o.z)
@@ -223,13 +232,20 @@ func schritt(dt: float) -> Dictionary:
 		var tempo := -u[i].dot(n)
 		if tempo > 4.0 and (hart.is_empty() or tempo > hart.tempo):
 			hart = {"ort": auf, "n": n, "tempo": tempo, "k": k}
-		o -= n * minf(0.0, (o - auf).dot(n) - dick)
+		var tief_drin := minf(0.0, (o - auf).dot(n) - dick)
+		if tief_drin < 0.0:
+			o -= n * tief_drin
+			_raus[i] = n
 		# rutscht noch ein Stueck
 		q[i] = o - (o - alt[i]).slide(n) * minf(1.0, (0.35 if tempo > 3.0 else 0.2) * dt * 60.0)
 	var schnellste := 0.0
 	var bremse := 1.0 - minf(0.5, (2.2 if haelt else 0.5) * dt)
 	for i in zahl:
 		var w := ((q[i] - alt[i]) / dt).limit_length(45.0)
+		# herausgeschoben werden gibt keinen Schwung: sonst huepft er am Hang endlos
+		var ab := w.dot(_raus[i])
+		if ab > 0.0:
+			w -= _raus[i] * ab
 		u[i] = w * bremse
 		schnellste = maxf(schnellste, w.length_squared())
 	p = q

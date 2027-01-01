@@ -10,6 +10,12 @@ uniform vec4 riss = vec4(0.0);
 uniform float russ = 0.0;     // ausgebrannt
 uniform vec2 aus = vec2(0.0); // Lampen vorn, hinten kaputt
 
+#ifdef DURCHBLICK
+// wie in welt.gdshader, siehe kern/durchblick.gd
+uniform mat4 sicht_kasten[4];           // Dinge dicht vor der Kamera (Autos): Welt -> Kasten
+uniform vec4 sicht_halb[4];             // halbe Groesse; w: wie sehr durchsichtig
+#endif
+
 varying vec3 ort;
 varying vec3 mn;
 varying float schaden;
@@ -64,6 +70,19 @@ float scherben(vec2 p, float breit) {
 }
 
 void fragment() {
+#ifdef DURCHBLICK
+	if (!IN_SHADOW_PASS) {
+		vec3 da = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float punkt = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		for (int i = 0; i < 4; i++) {
+			if (sicht_halb[i].w > 0.0 && punkt < sicht_halb[i].w * 0.85) {
+				vec3 k = (sicht_kasten[i] * vec4(da, 1.0)).xyz;
+				// unten nicht: der Boden bleibt ganz
+				if (abs(k.x) < sicht_halb[i].x + 0.3 && abs(k.z) < sicht_halb[i].z + 0.3 && k.y < sicht_halb[i].y + 0.3 && k.y > 0.12 - sicht_halb[i].y) discard;
+			}
+		}
+	}
+#endif
 	bool gemalt = COLOR.a < 0.75;
 	vec3 grund = pow(gemalt ? COLOR.rgb * lack : COLOR.rgb, vec3(2.2));
 	ALBEDO = grund;

@@ -35,3 +35,10 @@ func bild() -> void:
 	if dauer > _je[sek % 10]:
 		_je[sek % 10] = dauer
 		jetzt = maxf(jetzt, dauer)
+
+
+## Laengstes Bild der letzten etwa anderthalb Sekunden (ms)
+func letzte() -> float:
+	if _je.is_empty():
+		return 0.0
+	return maxf(_je[_sek % 10], _je[(_sek + 9) % 10])

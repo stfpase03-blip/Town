@@ -103,7 +103,8 @@ func _physics_process(delta: float) -> void:
 		welt.wasser.platsch(q, tempo)
 		_v *= 0.25              # im Fluss versinkt es
 	var boden := Plan.boden(q.x, q.z, q.y) + halb
-	if q.y < boden:                  # nie unter die Strasse
+	# nie unter die Strasse (nur, wenn wirklich nichts mehr darunter ist: an Haengen stimmt Plan.boden nicht genau)
+	if q.y < boden and welt.menschen.strahl(q + Vector3.UP * 0.1, q - Vector3.UP * 12.0, 1).is_empty():
 		q.y = boden
 		_v.y = absf(_v.y) * 0.3
 	if tempo > 6.0:

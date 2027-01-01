@@ -9,6 +9,8 @@ uniform sampler2DArray tex : filter_linear_mipmap_anisotropic, repeat_enable;
 // kern/durchblick.gd: was zwischen Kamera und Figur steht, loest sich in feine Punkte auf
 uniform vec4 ich = vec4(0.0);     // Kopf der Figur; w: nur was hoeher liegt (der Boden bleibt)
 uniform float frei = 0.0;
+uniform mat4 sicht_kasten[4];           // Dinge dicht vor der Kamera (Autos): Welt -> Kasten
+uniform vec4 sicht_halb[4];             // halbe Groesse; w: wie sehr durchsichtig
 #endif
 
 varying vec3 mp;
@@ -85,6 +87,17 @@ vec3 zimmer(vec2 o, vec3 d, float halb, float hoch, float z) {
 
 void fragment() {
 #ifdef DURCHBLICK
+	if (!IN_SHADOW_PASS) {
+		vec3 da = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float punkt = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		for (int i = 0; i < 4; i++) {
+			if (sicht_halb[i].w > 0.0 && punkt < sicht_halb[i].w * 0.85) {
+				vec3 k = (sicht_kasten[i] * vec4(da, 1.0)).xyz;
+				// unten nicht: der Boden bleibt ganz
+				if (abs(k.x) < sicht_halb[i].x + 0.3 && abs(k.z) < sicht_halb[i].z + 0.3 && k.y < sicht_halb[i].y + 0.3 && k.y > 0.12 - sicht_halb[i].y) discard;
+			}
+		}
+	}
 	if (!IN_SHADOW_PASS && frei > 0.0) {
 		vec3 hier = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 kopf = (VIEW_MATRIX * vec4(ich.xyz, 1.0)).xyz;
