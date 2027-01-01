@@ -51,7 +51,7 @@ func beginne(w: Node3D) -> void:
 				for i in h.mesh.get_surface_count():
 					c.set_surface_override_material(i, h.get_active_material(i))
 	_zeig(Fetzen.stumpf(), null)
-	for art in ["flasche", "dose", "kippe", "keule", "rohr", "messer", "metallarm", "spinnenbein"]:
+	for art in ["flasche", "dose", "kippe", "keule", "rohr", "messer", "metallarm", "spinnenbein", "stock", "saebel", "wurfmesser", "klinge", "sprungbein"]:
 		_zeig(Zubehoer._hole(art, Color.WHITE), null)
 	_zeig(Auto.rad(), null)
 	# lose Autos mit allen Teilen (das Zeigen in wracks.gd kommt, solange 3D noch aus ist)

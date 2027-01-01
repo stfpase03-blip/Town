@@ -621,6 +621,14 @@ for i in range(2):
     schreibe("metallarm_%d" % (i + 1), mix(0.6, (band(rau(tempo(mh, 0.5), 5), 210, 1000), 1.0, 0.0), (punch, 0.9, 0.0), (band(rau(ms, 6), 210, 700), 0.6, 0.02)), 0.9, 0.4)
     schreibe("metall_block_%d" % (i + 1), mix(0.28, (band(tempo(mm_, 0.65), 280, 1300), 1.0, 0.0), (band(rau(tempo(ms, 1.2), 4), 300, 900), 0.5, 0.0)), 0.7, 0.55)
     schreibe("metall_ab_%d" % (i + 1), mix(0.8, (band(tempo(lies(RP + "creak%d.mp3" % (i + 1)), 1.1), 350, 1900), 0.55, 0.0), (band(tempo(mh, 0.6), 240, 1400), 1.0, 0.16), (band(tempo(lies("%sTin_medium_00%d.mp3" % (I, i)), 0.6), 300, 1500), 0.5, 0.3)), 0.85, 0.35)
+    # Gang Weiss
+    zieh = band(tempo(lies(RP + "drawKnife%d.mp3" % (i + 1)), 0.75), 400, 2100)
+    schreibe("stock_%d" % (i + 1), mix(0.34, (band(tempo(lies("%sPlank_medium_00%d.mp3" % (I, i)), 1.15), 320, 1700), 1.0, 0.0), (punch, 0.6, 0.0)), 0.75, 0.4)
+    schreibe("saebel_%d" % (i + 1), mix(0.5, (schnitt, 1.0, 0.0), (zieh, 0.35, 0.02), (brei, 0.75, 0.05)), 0.8, 0.4)
+    schreibe("klinge_%d" % (i + 1), mix(0.34, (tempo(schnitt, 1.45), 1.0, 0.0), (brei, 0.55, 0.03), (tempo(schnitt, 1.7), 0.5, 0.1)), 0.75, 0.4)
+    schreibe("metalltritt_%d" % (i + 1), mix(0.55, (band(rau(tempo(mm_, 0.5), 4), 230, 1100), 0.9, 0.0), (punch, 0.9, 0.0), (band(tempo(ms, 0.8), 210, 800), 0.6, 0.01)), 0.88, 0.4)
+    schreibe("federbein_%d" % (i + 1), mix(0.6, (band(tempo(lies(RP + "creak%d.mp3" % (i + 2)), 1.5), 380, 1800), 0.8, 0.0), (band(luft(0.2, 700, 1900, 0.5, zb), 400, 2200), 0.5, 0.36), (band(tempo(mm_, 0.9), 300, 1300), 0.6, 0.4)), 0.65, 0.35)
+    schreibe("wurfmesser_%d" % (i + 1), mix(0.26, (band(tempo(lies("%sWood_light_00%d.mp3" % (I, i + 2)), 0.9), 400, 1900), 0.9, 0.0), (band(tempo(mm_, 1.1), 400, 1700), 0.45, 0.0)), 0.65, 0.5)
     for k in ([0, 1] if i == 0 else [2]):
         schreibe("spinne_%d" % (k + 1), mix(0.16, (band(tempo(lies("%sMetal_light_00%d.mp3" % (I, k)), 0.6), 320, 1500), 1.0, 0.0), (band(tempo(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, k)), 0.9), 400, 2000), 0.6, 0.0)), 0.6, 0.5)
     schreibe("messer_%d" % (i + 1), mix(0.4, (band(luft(0.14, 1500, 700, 0.4, zb), 400, 1900), 0.5, 0.0), (band(tempo(lies(RP + "knifeSlice%s.mp3" % ("" if i == 0 else "2")), 0.62), 300, 1700), 0.7, 0.03), (punch, 0.35, 0.08)), 0.65, 0.35)

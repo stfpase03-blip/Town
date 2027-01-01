@@ -1,5 +1,6 @@
 extends Node3D
 ## Metall am Koerper der Anfuehrer (figuren/schlaeger.gd, kern/banden.gd), im Stil meiner Greifarme.
+## "klingen": zwei lange Klingen statt der Haende. "sprung": Beine aus Metall mit Federklingen statt der Fuesse.
 ## "arm": dicker rechter Arm mit Greifhand. "beine": sechs Spinnenbeine statt Beine, jeder Fuss haelt seinen Platz,
 ## bis er umgreift. Alle Beine zusammen = zwei MultiMeshes.
 
@@ -8,7 +9,10 @@ const Stoffe := preload("res://bau/material.gd")
 const DUNKEL := Color(0.3, 0.32, 0.36)
 const HELL := Color(0.55, 0.57, 0.62)
 const LICHT := Color(1.0, 0.42, 0.05)
+const WEISS := Color(0.75, 0.9, 1.0)
 const HUB := 0.42                # so viel hoeher sitzt er auf den Spinnenbeinen
+const HUB_FEDER := 0.13
+const WEG := {"arm": ["hand_r"], "beine": ["thigh_l", "thigh_r"], "klingen": ["hand_l", "hand_r"], "sprung": ["foot_l", "foot_r"]}
 const BEINE := 6
 const WINKEL := [0.55, -0.55, 1.6, -1.6, 2.6, -2.6]      # vorn links, vorn rechts, ...
 const OBEN := 0.8
@@ -49,6 +53,16 @@ func baue(wer: Node3D, welche: String) -> void:
 		_an(sk, "upperarm_r", "lowerarm_r", _hole("ober_arm"))
 		_an(sk, "lowerarm_r", "hand_r", _hole("unter_arm"))
 		set_process(false)
+		return
+	if art == "klingen":
+		for s in ["_l", "_r"]:
+			_an(sk, "lowerarm" + s, "hand" + s, _hole("klinge_arm"))
+		set_process(false)
+		return
+	if art == "sprung":
+		for s in ["_l", "_r"]:
+			_an(sk, "thigh" + s, "calf" + s, _hole("feder_ober"))
+			_an(sk, "calf" + s, "foot" + s, _hole("feder_unter"))
 		return
 	_an(sk, "pelvis", "", _hole("huefte"))
 	for name in ["ober_bein", "unter_bein"]:
@@ -107,12 +121,14 @@ func neu() -> void:
 	fehlt.clear()
 	heil = 3
 	var sk: Skeleton3D = m.skelett()
-	for name in (["hand_r"] if art == "arm" else ["thigh_l", "thigh_r"]):
+	for name in WEG[art]:
 		sk.set_bone_pose_scale(sk.find_bone(name), Vector3.ONE * 0.001)
-	if art == "arm":
+	if art in ["arm", "klingen"]:
 		return
-	hub = HUB
+	hub = HUB if art == "beine" else HUB_FEDER
 	m._achse.position.y = m.MITTE + hub
+	if art == "sprung":
+		return
 	_st_t = -1.0
 	_alt = m.position
 	_tempo = Vector3.ZERO
@@ -150,6 +166,32 @@ static func _hole(name: String) -> ArrayMesh:
 			n.rolle(Vector3(0, 0.02, 0), 0.212, 0.212, 0.035, HELL, Netz.GLATT, Netz.METALL, 12)
 			n.rolle(Vector3(0, -0.2, 0), 0.07, 0.2, 0.18, DUNKEL, Netz.BLECH, Netz.METALL, 10)
 			n.rolle(Vector3(0, -0.225, 0), 0.045, 0.05, 0.03, LICHT, Netz.GLATT, Netz.NEON, 8)
+		"klinge_arm":
+			# Manschette, dann die Klinge weit ueber die Hand hinaus (1 = Handgelenk)
+			n.rolle(Vector3(0, 0, 0.12), 0.066, 0.06, 0.7, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer)
+			n.rolle(Vector3(0, 0, 0.1), 0.074, 0.074, 0.1, HELL, Netz.GLATT, Netz.METALL, 8, quer)
+			n.rolle(Vector3(0, 0, 0.78), 0.074, 0.056, 0.26, HELL, Netz.GLATT, Netz.METALL, 8, quer)
+			n.rolle(Vector3(0, 0.052, 0.3), 0.016, 0.016, 0.5, WEISS, Netz.GLATT, Netz.NEON, 5, quer)
+			var blank := Color(0.84, 0.86, 0.9)
+			n.kiste(Vector3(0, -0.01, 1.95), Vector3(0.014, 0.088, 2.0), blank, Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.03, 1.55), Vector3(0.03, 0.026, 1.2), DUNKEL, Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.0, 3.02), Vector3(0.011, 0.062, 0.3), blank, Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.012, 3.24), Vector3(0.008, 0.03, 0.24), blank, Netz.GLATT, Netz.METALL, 0.0)
+		"feder_ober":
+			n.kugel(Vector3(0, 0, 0.1), Vector3(0.125, 0.125, 0.17), DUNKEL, Netz.BLECH, Netz.METALL, 10, 6)
+			n.rolle(Vector3(0, 0, 0.1), 0.122, 0.088, 0.8, DUNKEL, Netz.BLECH, Netz.METALL, 10, quer)
+			n.rolle(Vector3(0, 0, 0.34), 0.122, 0.115, 0.08, HELL, Netz.GLATT, Netz.METALL, 10, quer)
+			n.kugel(Vector3(0, 0, 0.98), Vector3(0.09, 0.09, 0.16), HELL, Netz.GLATT, Netz.METALL, 8, 5)
+		"feder_unter":
+			# Huelle um die Wade, zwei Kolben, unten die gebogene Federklinge
+			n.rolle(Vector3(0, 0, 0.06), 0.09, 0.062, 0.9, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer)
+			for s in [-1.0, 1.0]:
+				n.rolle(Vector3(s * 0.085, 0, 0.05), 0.02, 0.02, 0.8, HELL, Netz.GLATT, Netz.METALL, 5, quer)
+			n.rolle(Vector3(0, 0, 0.3), 0.088, 0.085, 0.05, WEISS, Netz.GLATT, Netz.NEON, 8, quer)
+			n.rolle(Vector3(0, 0, 0.9), 0.07, 0.07, 0.12, HELL, Netz.GLATT, Netz.METALL, 8, quer)
+			# y zeigt hier nach vorn oder hinten: die Klinge ist nach beiden Seiten gebogen und passt immer
+			for k in [[0.0, 1.1, 0.0, 0.24], [0.03, 1.3, 0.35, 0.22], [0.1, 1.42, 0.95, 0.2], [0.2, 1.465, 1.45, 0.2]]:
+				n.kiste(Vector3(0, k[0], k[1]), Vector3(0.075, 0.022, k[3] if k[2] < 0.5 else k[3] * 1.6), HELL, Netz.GLATT, Netz.METALL, 0.0, 0.0, false, Basis(Vector3.RIGHT, -k[2]))
 		"ober_bein":
 			n.kugel(Vector3.ZERO, Vector3(0.075, 0.075, 0.1), HELL, Netz.GLATT, Netz.METALL, 8, 5)
 			n.rolle(Vector3.ZERO, 0.06, 0.046, 1.0, DUNKEL, Netz.BLECH, Netz.METALL, 8, quer, false)
@@ -219,11 +261,11 @@ func _process(dt: float) -> void:
 	_alt = ort
 	v.y = 0.0
 	_tempo = _tempo.lerp(v.limit_length(7.0), minf(1.0, dt * 10.0))
-	var steht: bool = m.steht() and not m.gehalten and uebrig() > 2
+	var steht: bool = m.steht() and not m.gehalten and (uebrig() > 2 or art == "sprung")
 	if m.was != "tot":
-		hub = move_toward(hub, HUB if steht else 0.0, dt * (1.0 if steht else 4.0))
+		hub = move_toward(hub, (HUB if art == "beine" else HUB_FEDER) if steht else 0.0, dt * (1.0 if steht else 4.0))
 		m._achse.position.y = m.MITTE + hub
-	if m.weit > 95.0:
+	if m.weit > 95.0 or art == "sprung":
 		return
 	var becken: Vector3 = m.ort_von("pelvis")
 	var b: Basis = Basis(Vector3.UP, m.rotation.y) if steht or m.was == "tot" else m._achse.global_basis.orthonormalized()

@@ -120,6 +120,12 @@ func koerper(m: Node3D, stoss: Vector3, kraft: float) -> void:
 		for i in 3:
 			if m.metall.uebrig() > i:
 				m.bande.fallen("spinnenbein", mitte, Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)), 4.0)
+	elif m.metall and m.metall.art != "arm":
+		var k := "unterarm" if m.metall.art == "klingen" else "unterbein"
+		for s in ["_l", "_r"]:
+			if not m.ab.has(k + s):
+				weg[ZU[k + s][0]] = true
+				m.bande.fallen("klinge" if k == "unterarm" else "sprungbein", mitte, Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)), 4.0)
 	elif m.metall and not m.ab.has("unterarm_r"):
 		weg["lowerarm_r"] = true
 		m.bande.fallen("metallarm", mitte, stoss.normalized(), 3.0)

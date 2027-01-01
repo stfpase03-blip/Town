@@ -83,6 +83,32 @@ static func _hole(art: String, farbe: Color) -> ArrayMesh:
 			var rost := Color(0.42, 0.4, 0.39)
 			n.rolle(Vector3(0, -0.12, 0), 0.018, 0.018, 0.72, rost, Netz.GLATT, Netz.METALL, 8)
 			n.rolle(Vector3(0, 0.56, 0), 0.027, 0.027, 0.07, Color(0.5, 0.28, 0.16), Netz.GLATT, Netz.METALL, 8)
+		"stock":
+			# ausziehbarer Schlagstock
+			n.rolle(Vector3(0, -0.1, 0), 0.02, 0.02, 0.22, Color(0.07, 0.07, 0.08), Netz.GLATT, Netz.MATT, 8)
+			n.rolle(Vector3(0, 0.12, 0), 0.015, 0.015, 0.24, Color(0.16, 0.17, 0.19), Netz.GLATT, Netz.METALL, 8)
+			n.rolle(Vector3(0, 0.36, 0), 0.011, 0.011, 0.22, Color(0.2, 0.21, 0.23), Netz.GLATT, Netz.METALL, 8)
+			n.kugel(Vector3(0, 0.58, 0), Vector3(0.018, 0.018, 0.018), Color(0.2, 0.21, 0.23), Netz.GLATT, Netz.METALL, 6, 4)
+		"saebel":
+			n.kiste(Vector3(0, -0.02, 0), Vector3(0.024, 0.2, 0.034), Color(0.93, 0.92, 0.88), Netz.GLATT, Netz.LACK, 0.0)
+			n.kiste(Vector3(0, 0.088, 0), Vector3(0.05, 0.014, 0.09), Color(0.85, 0.66, 0.24), Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.32, 0.0), Vector3(0.007, 0.46, 0.042), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.6, 0.008), Vector3(0.0062, 0.16, 0.036), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0, 0.0, false, Basis(Vector3.RIGHT, 0.12))
+			n.kiste(Vector3(0, 0.7, 0.02), Vector3(0.0055, 0.08, 0.02), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0, 0.0, false, Basis(Vector3.RIGHT, 0.25))
+		"wurfmesser":
+			n.kiste(Vector3(0, -0.06, 0), Vector3(0.01, 0.11, 0.018), Color(0.12, 0.12, 0.13), Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.06, 0), Vector3(0.008, 0.14, 0.034), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.15, 0), Vector3(0.006, 0.06, 0.016), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0)
+		"klinge":
+			n.rolle(Vector3(0, -0.3, 0), 0.03, 0.045, 0.05, Color(0.35, 0.05, 0.04), Netz.GLATT, Netz.LACK, 6)
+			n.rolle(Vector3(0, -0.26, 0), 0.064, 0.058, 0.22, Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 8)
+			n.kiste(Vector3(0, 0.22, 0), Vector3(0.014, 0.54, 0.085), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.53, 0), Vector3(0.01, 0.1, 0.045), Color(0.84, 0.86, 0.9), Netz.GLATT, Netz.METALL, 0.0)
+		"sprungbein":
+			n.rolle(Vector3(0, 0.26, 0), 0.045, 0.03, 0.05, Color(0.35, 0.05, 0.04), Netz.GLATT, Netz.LACK, 6)
+			n.rolle(Vector3(0, -0.12, 0), 0.062, 0.09, 0.38, Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 8)
+			n.kiste(Vector3(0, -0.2, 0.01), Vector3(0.07, 0.2, 0.022), Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 0.0, 0.0, false, Basis(Vector3.RIGHT, -0.3))
+			n.kiste(Vector3(0, -0.3, 0.12), Vector3(0.07, 0.2, 0.022), Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 0.0, 0.0, false, Basis(Vector3.RIGHT, -1.3))
 		"metallarm":
 			# abgerissen (figuren/metall.gd)
 			n.rolle(Vector3(0, -0.18, 0), 0.03, 0.045, 0.06, Color(0.35, 0.05, 0.04), Netz.GLATT, Netz.LACK, 6)

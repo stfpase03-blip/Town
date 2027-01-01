@@ -13,12 +13,22 @@ const HIEBE := {
 	"messer": [["stich", 1.0, 0.27, 0.6, 1.45, 0.09, "messer"]],
 	"metallarm": [["schlag2", 0.62, 0.31, 0.75, 1.6, 0.17, "metallarm"]],
 	"links": [["schlag1", 0.7, 0.24, 0.5, 1.3, 0.05, "faust_ich"]],          # der Metallarm ist ab
+	"stock": [["hieb", 1.0, 0.45, 0.9, 1.65, 0.09, "stock"]],
+	"saebel": [["hieb", 0.84, 0.54, 1.1, 1.85, 0.15, "saebel"], ["stich", 0.8, 0.4, 0.8, 1.8, 0.12, "saebel"]],
+	# Klingenarme: schnelle lange Reihen; ist eine ab, sticht sie mit der anderen weiter, ohne beide tritt sie
+	"klingen": [["schlag1", 0.8, 0.2, 0.36, 1.95, 0.085, "klinge"], ["schlag2", 0.8, 0.23, 0.4, 1.95, 0.085, "klinge"], ["hieb", 1.25, 0.37, 0.6, 1.95, 0.12, "klinge"]],
+	"klinge_l": [["schlag1", 0.75, 0.22, 0.45, 1.95, 0.085, "klinge"]],
+	"klinge_r": [["schlag2", 0.75, 0.25, 0.48, 1.95, 0.085, "klinge"], ["stich", 1.0, 0.27, 0.55, 2.0, 0.1, "klinge"]],
+	"tritt": [["schlag_tritt", 0.75, 0.26, 0.7, 1.6, 0.06, "faust_ich"]],
+	"sprung": [["schlag_tritt", 0.72, 0.28, 0.75, 1.85, 0.13, "metalltritt"]],
 	"spinne": [["bein", 1.0, 0.24, 0.62, 2.45, 0.11, "stachel"]],
 }
 const AUSHOLEN := 0.36          # Faust und Messer: so lange sieht man es vorher, dann erst kommt der Schlag
 const REIF := 0.4                # ab hier kann man kontern, und leichte Schlaege halten ihn nicht mehr auf
-const NOCHMAL := {"": 0.55, "messer": 0.4, "metallarm": 0.25, "links": 0.5, "spinne": 0.45}      # so oft setzt er gleich nach (ohne Warnung: darum den ersten kontern)
-const AM_KOERPER := ["metallarm", "links", "spinne"]      # nichts in der Hand
+const NOCHMAL := {"": 0.55, "messer": 0.4, "metallarm": 0.25, "links": 0.5, "spinne": 0.45, "klingen": 0.85, "klinge_l": 0.6, "klinge_r": 0.6, "tritt": 0.3, "sprung": 0.35}      # so oft setzt er gleich nach (ohne Warnung: darum den ersten kontern)
+const AM_KOERPER := ["metallarm", "links", "spinne", "klingen", "klinge_l", "klinge_r", "tritt", "sprung"]      # nichts in der Hand
+const HEIL := {"arm": "metallarm", "beine": "spinne", "klingen": "klingen", "sprung": "sprung"}
+const DUCK := 0.5                # Sprungbeine: so lange geht er vorher in die Knie
 const WURF := [0.34, 0.75]      # los, Dauer
 
 var waffe := ""
@@ -38,6 +48,11 @@ var _weich := Vector3.ZERO       # taucht zur Seite weg
 var nachschub := false           # kam im Kampf dazu
 var ueber := Vector3.INF         # erst dorthin (um die Ecke), dann zu mir
 var gezaehlt := false
+var _satz_t := -1.0              # Sprungbeine: laeuft seit (unter DUCK: geht in die Knie)
+var _satz_in := 0.0
+var _satz_von := Vector3.ZERO
+var _satz_bis := Vector3.ZERO
+var _satz_dauer := 0.5
 var _ring := 3.1
 var gibt_auf := false            # schwer verletzt und allein: haut ab
 var _platz_w := 0.0              # wo im Kreis um mich
@@ -60,11 +75,13 @@ func stelle_hin(ort: Vector3, blick: float, art: String) -> void:
 	nachschub = false
 	ueber = Vector3.INF
 	gezaehlt = false
+	_satz_t = -1.0
+	_satz_in = randf_range(0.5, 2.0)
 	_stockt = 0.0
 	_gewehrt = 0
 	_weich = Vector3.ZERO
 	if metall:
-		waffe = "metallarm" if metall.art == "arm" else "spinne"
+		waffe = HEIL[metall.art]
 		metall.neu()
 	_ruhig()
 
@@ -90,6 +107,9 @@ func wehrt_sich() -> bool:
 
 ## 0 = nein, sonst 0..1: gleich trifft er (ab REIF kann ich kontern)
 func holt_aus() -> float:
+	if _satz_t >= 0.0 and was == "kampf":
+		# im Anflug: kurz bevor er da ist
+		return clampf((_satz_t - DUCK) / _satz_dauer, 0.01, 1.0)
 	if _hieb.is_empty() or _hieb_da or _folge > 1 or was != "kampf" or _hieb[0] == "wurf":
 		return 0.0
 	var ganz: float = _hieb[2] + (AUSHOLEN if NOCHMAL.has(waffe) else 0.0)
@@ -98,6 +118,7 @@ func holt_aus() -> float:
 
 ## Ich fange seinen Schlag ab: er haengt fest, bis es knackt (gekontert).
 func abgefangen() -> void:
+	_satz_t = -1.0
 	_hieb = []
 	was = "taumelt"
 	_t = -0.25
@@ -107,14 +128,16 @@ func abgefangen() -> void:
 
 func gekontert(vor: Vector3, arme: bool) -> void:
 	_gewehrt = 0
-	if metall and waffe != "links":
+	if metall and waffe == HEIL[metall.art] or metall and metall.art == "klingen" and waffe != "tritt":
 		# mit den Greifarmen reisst das Metall beim zweiten Mal ab, mit der Faust beim dritten (ein Spinnenbein immer)
 		leben -= 0.1
 		metall.heil -= 2 if arme else 1
 		if metall.art == "beine":
 			_bein_ab(vor)
+		elif metall.art == "klingen":
+			reiss_ab("unterarm_l" if ab.has("unterarm_r") else "unterarm_r", vor * 5.0)
 		elif metall.heil <= 0:
-			reiss_ab("unterarm_r", vor * 5.0)
+			reiss_ab("unterarm_r" if metall.art == "arm" else "unterbein_r", vor * 5.0)
 		else:
 			leute.ton("metall_block", mitte(), 0.0)
 		super.schlag(vor * (10.0 if arme else 6.0) + Vector3.UP * (4.0 if arme else 2.0), true, 0.45)
@@ -156,7 +179,7 @@ func brich(was_: String) -> void:
 		return
 	if _spinne() and was_.begins_with("bein"):
 		_bein_ab(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)))
-	elif metall and metall.art == "arm" and was_ == "arm_r":
+	elif metall and (metall.art == "arm" and was_ == "arm_r" or metall.art == "klingen" and was_.begins_with("arm") or metall.art == "sprung" and was_.begins_with("bein")):
 		leute.ton("metall_block", mitte(), -2.0)
 	else:
 		super(was_)
@@ -176,6 +199,16 @@ func reiss_ab(teil: String, stoss: Vector3, brei := false) -> void:
 		leute.ton("metall_ab", mitte(), 0.0)
 		if was != "tot":
 			leben = vorher - 0.15        # das war nur Metall, er macht weiter
+		return
+	if metall and (metall.art == "klingen" and teil.begins_with("unterarm") or metall.art == "sprung" and teil.begins_with("unterbein")):
+		var vorher := leben
+		super(teil, stoss, true)
+		if metall.art == "klingen":
+			waffe = "tritt" if ab.has("unterarm_l") and ab.has("unterarm_r") else "klinge_l" if ab.has("unterarm_r") else "klinge_r"
+		bande.fallen("klinge" if metall.art == "klingen" else "sprungbein", mitte() + Vector3.UP * (0.4 if metall.art == "klingen" else -0.3), stoss.normalized(), 4.0)
+		leute.ton("metall_ab", mitte(), 0.0)
+		if was != "tot":
+			leben = maxf(vorher - 0.15, 0.05)
 		return
 	super(teil, stoss, brei)
 
@@ -254,6 +287,9 @@ func laufweg() -> Vector3:
 func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 	bande.geblockt = false
 	bande.alarm(self)
+	if _satz_t >= 0.0:
+		stark = stark or _satz_t > DUCK       # aus der Luft geholt
+		_satz_t = -1.0
 	if was in ["tot", "weg"]:
 		super(stoss, stark, wunde)
 		return
@@ -280,18 +316,27 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 
 ## Gerade Schlaege blocken, vor den Greifarmen wegtauchen: hoechstens zweimal hintereinander, nie beim Ausholen.
 func _wehrt_ab(stoss: Vector3) -> bool:
-	if was != "kampf" or gibt_auf or not _hieb.is_empty() or brueche.has("arm_l") or brueche.has("arm_r"):
+	if was != "kampf" or gibt_auf or not _hieb.is_empty() or _satz_t >= 0.0 or brueche.has("arm_l") or brueche.has("arm_r"):
 		return false
 	var vor := Vector3(sin(rotation.y), 0, cos(rotation.y))
 	if vor.dot(Vector3(stoss.x, 0, stoss.z).normalized()) > -0.4:
 		return false             # von hinten sieht er nichts
+	if bande.womit == "faust" and metall == null and _gewehrt < 2 and randf() < bande.stil("weicht", 0.0):
+		# Weiss: taucht weg und schlaegt sofort zurueck
+		_gewehrt += 1
+		was = "duckt"
+		_t = 0.42
+		_weich = Vector3(-stoss.z, 0, stoss.x).normalized() * (3.4 if randf() < 0.5 else -3.4)
+		_pause = 0.0
+		figur.spiele("x/ducken", 1.4)
+		return true
 	if bande.womit == "faust" and _gewehrt < 2 and randf() < (0.6 if metall else 0.42):
 		_gewehrt += 1
 		_pause = minf(_pause, 0.25)
 		_block_t = 0.3
 		_schiebe(Vector3(stoss.x, 0, stoss.z).normalized() * 0.12)
 		figur.einmal("block", 1.0)
-		if metall and waffe != "links":
+		if metall and metall.art in ["arm", "klingen"] and not waffe in ["links", "tritt"]:
 			leute.ton("metall_block", mitte(), -2.0)
 		return true
 	if bande.womit == "arm" and _gewehrt < 2 and randf() < (0.62 if metall else 0.5):
@@ -331,6 +376,7 @@ func umwerfen(wucht := 5.0) -> void:
 
 func gepackt() -> void:
 	bande.alarm(self)
+	_satz_t = -1.0
 	_hieb = []
 	super()
 
@@ -371,6 +417,10 @@ func ducken() -> void:
 func _kampf(dt: float) -> void:
 	_pause -= dt
 	_block_t -= dt
+	_satz_in -= dt
+	if _satz_t >= 0.0:
+		_satz(dt)
+		return
 	if not bande.wuetend:
 		_heimweg(dt)
 		return
@@ -400,6 +450,8 @@ func _kampf(dt: float) -> void:
 		else:
 			_renn(ueber, 6.0, dt)
 			return
+	if metall and metall.art == "sprung" and _satz_in <= 0.0 and l > 3.6 and l < 13.0 and absf(hoehe) < 4.0 and _spring_los(ich, w / l):
+		return
 	var nah: bool = absf(hoehe) < 1.5
 	if nah and bande.darf_ran(self):
 		var h: Array = HIEBE[waffe].pick_random()
@@ -426,7 +478,7 @@ func _kampf(dt: float) -> void:
 		_hieb_los = 0.0
 		_hieb_da = false
 		_v = 0.0
-		nimm("flasche")
+		nimm(bande.stil("wurf", "flasche"))
 		figur.einmal("wurf", 1.0)
 		return
 	_platz_w += dt * 0.25
@@ -441,6 +493,59 @@ func _kampf(dt: float) -> void:
 			_platz_w = atan2(position.x - ich.x, position.z - ich.z)
 	else:
 		_steh(ich, dt)
+
+
+## Sprungbeine: in die Knie, dann in hohem Bogen mit dem Fuss voran auf mich. Wer weggeht oder kontert, kommt davon.
+func _spring_los(ich: Vector3, r: Vector3) -> bool:
+	_satz_in = 0.4
+	var o := position + Vector3.UP * 2.6
+	if not leute.strahl(position + Vector3.UP * 1.0, o, 1).is_empty() or not leute.strahl(o, ich + Vector3.UP * 1.9, 1).is_empty():
+		return false
+	_satz_t = 0.0
+	_satz_von = position
+	_satz_bis = ich - r * 0.95
+	_v = 0.0
+	figur._zusatz()
+	figur.spiele("x/ducken", 1.3)
+	leute.ton("federbein", mitte(), -4.0)
+	return true
+
+
+func _satz(dt: float) -> void:
+	var ich: Vector3 = bande.ich
+	var vorher := _satz_t
+	_satz_t += dt
+	_schau(ich, dt)
+	if _satz_t < DUCK:
+		return
+	if vorher < DUCK:
+		var w := ich - position
+		w.y = 0.0
+		_satz_von = position
+		_satz_bis = ich - w.normalized() * 0.95
+		_satz_dauer = clampf(w.length() / 13.0, 0.42, 0.85)
+		figur.einmal("schlag_tritt", 0.2 / _satz_dauer)
+	var u := (_satz_t - DUCK) / _satz_dauer
+	if u < 1.0:
+		var neu := _satz_von.lerp(_satz_bis, u) + Vector3.UP * 4.0 * u * (1.0 - u) * (1.2 + _satz_dauer * 1.4)
+		if not leute.strahl(position + Vector3.UP * 1.0, neu + Vector3.UP * 1.0, 1).is_empty():
+			_satz_t = -1.0
+			werfen((neu - position) / maxf(dt, 0.01) * 0.3)
+			return
+		position = neu
+		return
+	_satz_t = -1.0
+	_satz_in = randf_range(2.2, 4.5)
+	_pause = 0.5
+	var h: Dictionary = leute.strahl(_satz_bis + Vector3.UP * 1.4, _satz_bis - Vector3.UP * 1.2, 1 | 8 | 16)
+	if h.is_empty():
+		werfen(Vector3.DOWN)           # kein Boden mehr da
+		return
+	position = h.position
+	leute.ton("metalltritt", position, -7.0)
+	var d := ich - position
+	if Vector2(d.x, d.z).length() < 1.5 and absf(d.y) < 1.3:
+		bande.triff(0.17, Vector3(d.x, 0, d.z).normalized(), "metalltritt", mitte())
 
 
 ## Steht ein anderer fast auf meiner Stelle? Dann in die andere Richtung um mich herum (-1 / 1, 0 = gut so).
@@ -483,7 +588,7 @@ func _schlage(dt: float, ich: Vector3, hoehe: float, l: float) -> void:
 	if _hieb_los >= float(_hieb[3]):
 		var w_art: String = _hieb[0]
 		_hieb = []
-		if w_art != "wurf" and _folge < 3 and l < 1.5 and absf(hoehe) < 1.0 and bande.darf_ran(self) and randf() < NOCHMAL.get(waffe, 0.0):
+		if w_art != "wurf" and _folge < (5 if waffe == "klingen" else 3) and l < 1.5 and absf(hoehe) < 1.0 and bande.darf_ran(self) and randf() < NOCHMAL.get(waffe, 0.0):
 			_hol_aus(HIEBE[waffe].pick_random())
 			return
 		_pause = randf_range(0.35, 1.1) * (0.45 if metall else 1.0)
@@ -531,6 +636,7 @@ func _heimweg(dt: float) -> void:
 
 ## Ein Stueck zum Ziel laufen: um Hindernisse herum, Stufen hinauf und hinunter, nie durch Waende oder ins Wasser.
 func _renn(ziel: Vector3, tempo: float, dt: float) -> void:
+	tempo *= bande.stil("tempo", 1.0) * (1.15 if metall and metall.art in ["klingen", "sprung"] else 1.0) if bande.wuetend else 1.0
 	_ziel_ort = ziel
 	var w := ziel - position
 	w.y = 0.0

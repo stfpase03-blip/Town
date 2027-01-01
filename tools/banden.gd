@@ -78,6 +78,7 @@ func _orte(b: int) -> void:
 		seit = 8999
 		return
 	merk.t += 1
+	b_._friede = 1e9             # sie sollen stehen bleiben, auch Gangs
 	if merk.t == 1:
 		b_._raeume()
 		spiel.stadt.sofort(b_.orte[merk.nr].ort)

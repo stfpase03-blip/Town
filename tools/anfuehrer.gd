@@ -1,5 +1,5 @@
 extends "res://tools/kampf.gd"
-## Pruefung der Anfuehrer mit Metall (figuren/metall.gd). CHEF=beine/arm, NR=Ort (sonst der erste der Gang Orange)
+## Pruefung der Anfuehrer mit Metall (figuren/metall.gd). CHEF=beine/arm (Orange), klingen/sprung (Weiss), NR=Ort (sonst der erste der Gang Orange)
 ## TEIL=zuege (Treffer, Konter, abreissen, tot, wieder heil) schwer (WIE=wild/kontern/arme, mit der ganzen Gruppe) lauf (kommt er ueberall zu mir?) bild (WAS=steht/stich/ab/tot/gehalten, OUT)
 
 var chef_ := ""
@@ -23,10 +23,11 @@ func _vorher(b: int) -> void:
 			pass
 		if OS.get_environment("NR") == "":
 			for i in b_.orte.size():
-				if b_.orte[i].gang == "orange":
+				if b_.orte[i].gang == ("orange" if chef_ in ["beine", "arm"] else "weiss"):
 					nr_ = i
 					break
-		print("Gang Orange an: ", range(b_.orte.size()).filter(func(i): return b_.orte[i].gang == "orange"))
+		for g in b_.ART:
+			print("Gang ", g, " an: ", range(b_.orte.size()).filter(func(i): return b_.orte[i].gang == g))
 		spiel.stadt.sofort(b_.orte[nr_].ort)
 	if b < 230:
 		_still()
@@ -88,12 +89,15 @@ func _einzeln(b: int) -> void:
 			_knopf("schlagen")
 	if b in [345, 495]:
 		_pruef("Knopf heisst Kontern", merk.text == "Kontern", merk.text)
-		var ab_: int = m_.metall.fehlt.size() if chef_ == "beine" else 3 - m_.metall.heil
-		_pruef("Konter trifft das Metall", ab_ == (1 if b == 345 or chef_ == "beine" else 2) and m_.leben > 0.3, [ab_, m_.leben, m_.was, m_.ab])
+		var ab_: int = m_.metall.fehlt.size() if chef_ == "beine" else m_.ab.size() if chef_ == "klingen" else 3 - m_.metall.heil
+		_pruef("Konter trifft das Metall", ab_ == (1 if b == 345 or chef_ in ["beine", "klingen"] else 2) and m_.leben > 0.3, [ab_, m_.leben, m_.was, m_.ab])
 	if b == 520:
 		if chef_ == "arm":
 			m_.gekontert(Vector3.FORWARD, true)
 			_pruef("Arm ab, kaempft mit links", m_.ab.has("unterarm_r") and m_.waffe == "links" and m_.leben > 0.3, [m_.ab, m_.waffe, m_.leben])
+		if chef_ == "sprung":
+			m_.gekontert(Vector3.FORWARD, true)
+			_pruef("Sprungbein ab, kriecht oder faellt", m_.ab.has("unterbein_r") and m_.leben > 0.0, [m_.ab, m_.was, m_.leben])
 		_pruef("Metall liegt da", b_._waffen.any(func(w): return w.k.visible), 0)
 	if b == 530:
 		_nur_chef(3.0)
@@ -103,13 +107,33 @@ func _einzeln(b: int) -> void:
 			m_._lege(m_.position)
 	if b == 760 and chef_ == "beine":
 		_pruef("ohne Beine kriecht er", m_.was == "kriecht", [m_.was, m_.leben])
+	if chef_ == "sprung":
+		# der Sprung: trifft, wenn ich stehen bleibe; geht ins Leere, wenn ich weggehe
+		if b in [560, 660]:
+			_nur_chef(6.0)
+			spiel.leben.wert = 1.0
+			m_._satz_in = 0.0
+			m_._pause = 9.0
+			merk.hoch = 0.0
+			merk.boden = m_.position.y
+		if b > 560 and b < 650 or b > 660 and b < 750:
+			merk.hoch = maxf(merk.hoch, m_.position.y - merk.boden)
+			if b == 562:
+				merk.weg = [m_._satz_t, m_.position - spiel.spieler.position, spiel.menschen.strahl(m_.position + Vector3.UP, m_.position + Vector3.UP * 2.6, 1).is_empty(), spiel.menschen.strahl(m_.position + Vector3.UP * 2.6, spiel.spieler.position + Vector3.UP * 1.9, 1).is_empty()]
+			if b > 660 + 30:
+				spiel.steuerung.stick = Vector2(1, 0)
+		if b == 650:
+			_pruef("springt mich an", merk.hoch > 0.8 and spiel.leben.wert < 0.95, [merk.hoch, spiel.leben.wert, m_.was, merk.weg, "(kein Platz nach oben: dann springt er zu Recht nicht)"])
+		if b == 728:
+			spiel.steuerung.stick = Vector2.ZERO
+			_pruef("wer weggeht, kommt davon", merk.hoch > 0.8 and spiel.leben.wert > 0.95, [merk.hoch, spiel.leben.wert, m_.was])
 	if b == 765:
 		m_.platzen(Vector3(0, 3, 0), 0.8)
 	if b == 790:
 		_pruef("zerplatzt", m_.was == "weg", m_.was)
 		_nur_chef(3.0)
 	if b == 830:
-		_pruef("wieder heil", m_.leben == 1.0 and m_.metall.fehlt.is_empty() and m_.ab.is_empty() and m_.waffe in ["spinne", "metallarm"], [m_.leben, m_.metall.fehlt, m_.ab])
+		_pruef("wieder heil", m_.leben == 1.0 and m_.metall.fehlt.is_empty() and m_.ab.is_empty() and m_.waffe in ["spinne", "metallarm", "klingen", "sprung"], [m_.leben, m_.metall.fehlt, m_.ab])
 		if chef_ == "beine":
 			var schief := 0
 			for i in 6:
@@ -152,7 +176,7 @@ func _lauf(b: int) -> void:
 func _bild_(b: int) -> void:
 	var was_ := OS.get_environment("WAS")
 	var SICHT := OS.get_environment("SICHT") != ""
-	var fotos_: Array = {"steht": [60, 100], "seite": [60, 100], "gruppe": [20, 90, 150, 210], "stich": [62, 74, 86, 92, 100, 116], "ab": [70, 84, 110, 160], "tot": [75, 100, 200], "gehalten": [70, 90], "lauf": [62, 70, 78, 86, 94]}[was_]
+	var fotos_: Array = {"steht": [60, 100], "seite": [60, 100], "gruppe": [20, 90, 150, 210], "stich": [62, 74, 86, 92, 100, 116], "ab": [70, 84, 110, 160], "tot": [75, 100, 200], "gehalten": [70, 90], "lauf": [62, 70, 78, 86, 94], "satz": [50, 70, 76, 82, 88, 100]}[was_]
 	RenderingServer.render_loop_enabled = b < 3 or fotos_.any(func(f): return b >= f - 4 and b <= f)
 	spiel.leben.wert = 1.0
 	if was_ == "gruppe" and b == 40:
@@ -161,7 +185,7 @@ func _bild_(b: int) -> void:
 		if b == 2:
 			_arme(was_ in ["ab", "gehalten"])
 		if b == 30:
-			_nur_chef(1.8 if was_ != "lauf" else 6.0)
+			_nur_chef(1.8 if not was_ in ["lauf", "satz"] else 6.0)
 			m_._pause = 9.0 if was_ != "lauf" else 0.0
 	if was_ == "stich" and b == 58 or was_ == "ab" and b == 44:
 		m_._folge = 0
@@ -170,6 +194,8 @@ func _bild_(b: int) -> void:
 		_knopf("schlagen")
 	if was_ == "tot" and b == 60:
 		m_.sterben(Vector3(0.5, 1, 1))
+	if was_ == "satz" and b == 31:
+		m_._satz_in = 0.0
 	if was_ == "gehalten" and b == 40:
 		_knopf("greifen")
 	var q: Vector3 = spiel.spieler.position

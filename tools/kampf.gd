@@ -29,6 +29,7 @@ func _allein(weit := 1.1, waffe := "") -> void:
 	spiel.leben.schutz = 0.0
 	spiel.spieler.beschmiere(-1.0)
 	b_._stelle_auf(nr_)
+	b_.orte[nr_].rest = 0        # kein Nachschub, sonst kommt derselbe als neuer Mann wieder
 	m_ = b_.leute[0]
 	for o in b_.leute:
 		if o != m_:
@@ -129,10 +130,12 @@ func _schmetter(b: int) -> void:
 		merk.tief = minf(merk.tief, m_.mitte().y - spiel.spieler.position.y)
 	if m_ and b > 75 and m_.was == "tot" and merk.tot < 0:
 		merk.tot = merk.n
+	if m_ and m_.was == "weg":
+		merk.weg = true              # danach darf dieselbe Figur als neuer Mann wiederkommen
 	if b == 399:
 		_pruef("Knopf heisst Rammen", merk.text == "Rammen", merk.text)
 		_pruef("in den Boden geschlagen", merk.tief < 0.6, merk.tief)
-		_pruef("nach 2 bis 4 Mal tot, dann zerplatzt", merk.tot >= 2 and merk.tot <= 4 and m_.was == "weg" and spiel.arme.traegt == null, [merk, m_.was])
+		_pruef("nach 2 bis 4 Mal tot, dann zerplatzt", merk.tot >= 2 and merk.tot <= 4 and merk.has("weg") and spiel.arme.traegt == null, [merk, m_.was])
 
 
 func _zeit(b: int) -> void:
@@ -188,6 +191,9 @@ func _schwer_(b: int) -> void:
 	merk.nah = maxi(merk.get("nah", 0), lebt.filter(func(m): return m.position.distance_to(spiel.spieler.position) < 7.0).size())
 	if spiel.leben.ko > 0.0 or lebt.is_empty() and rest_ <= 0 or b == 6990:
 		merk.ende = "verloren" if spiel.leben.ko > 0.0 else "gewonnen" if lebt.is_empty() and rest_ <= 0 else "offen"
+		for m in lebt:
+			if not OS.get_environment("LAUT").is_empty():
+				print("    uebrig: ", m.was, " bei ", m.position, " von mir ", m.position - spiel.spieler.position, " stockt ", m._stockt, " gibt auf ", m.gibt_auf, " leben ", m.leben, " ueber ", m.ueber, " nachschub ", m.nachschub, " ab ", m.ab)
 		print("  SCHWER ", wie, " Saat ", OS.get_environment("SAAT"), ": ", merk.ende, " nach %.0f s, Leben mindestens %.2f, Gegner uebrig %d, Konter %d, Flaschen %d" % [(b - 30) / 60.0, merk.min, lebt.size(), merk.konter, merk.fl], ", Nachschub uebrig ", rest_, ", hoechstens da ", merk.da, ", um mich ", merk.nah)
 		seit = 6999
 		return
