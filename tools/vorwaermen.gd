@@ -92,21 +92,8 @@ func _process(_d: float) -> bool:
 				m.metall._kettenbild(0.016)
 				print("  Kette: ", m.metall._glieder.visible_instance_count, " Glieder, Hand ", m.metall._flug.is_visible_in_tree())
 				m._kette_t = 0.0)
-			24: _tu("Riese", func():
-				spiel.geraet.waehle("riese")
-				spiel.geraet.an = false
-				spiel.geraet.offen = 0.0
-				spiel.geraet.form = "riese"
-				spiel.geraet.umschalten())
-			34: _tu("Riese hebt Auto", func():
-				print("  Riese: ", spiel.geraet.riesig(), " sichtbar ", spiel.geraet._mi_riese.is_visible_in_tree())
-				var w: Node3D = spiel.wracks.loese(spiel.verkehr.autos[0])
-				spiel.geraet.wucht._hebe({"w": w, "ort": ort}))
-			36: _tu("Riese schwingt", func(): spiel.geraet.wucht._schwinge())
-			38: _tu("Riese wirft", func(): spiel.geraet.wucht._wirf_auto())
-			40: _tu("Riese rollt", func(): spiel.geraet.wucht._rollt = 1.0)
-			42: _tu("Riese schlaegt ein", func(): spiel.geraet.wucht.einschlag(1.0))
-			50: _tu("wieder Anzug", func(): spiel.geraet.waehle("anzug"); spiel.geraet._gleich = 0.01)
+			24: _tu("Anzug", func(): spiel.geraet.waehle("anzug"); spiel.geraet._gleich = 0.01)
+			42: _tu("Anzug schlaegt ein", func(): spiel.geraet.wucht.einschlag(1.0))
 			# erst wenn Rauch und Feuer weg sind
 			68: _tu("Garage zu", func(): spiel.spieler.position = spiel.bunker.position + Vector3(0, 0.1, 0))
 			70: _tu("Bunker", func():

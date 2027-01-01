@@ -11,7 +11,7 @@ uniform float blut = 0.0;
 uniform vec4 bogen[4];          // Spritzer vom Katana: Hoehe, Steigung, Breite, Staerke (kern/geraet.gd beflecke())
 
 varying vec3 ort;
-varying float art;              // nur Platten: 0 dunkel, 0.25 Helm (figuren/riese.gd), 0.5 wie sonst, 1 rot
+varying float art;              // nur Platten: 0 dunkel, 0.25 Helm (figuren/anzug.gd), 0.5 wie sonst, 1 rot
 varying float teil;             // 1 = feste Platte (Schulter, Knie, Stiefel ...), 0 = liegt am Koerper
 
 float strich(float d, float an) {          // Abstand, nur wo an > 0
@@ -76,7 +76,7 @@ float fugen(vec3 p, out float g) {
 	return d;
 }
 
-// Helm des Riesen: Fugen und g (dunkel), auge = Schlitz. Ort in Ruhehaltung, Gesicht bei z > 0
+// Maske: Fugen und g (dunkel), auge = Schlitz. Ort in Ruhehaltung, Gesicht bei z > 0
 float helm(vec3 p, out float g, out float auge) {
 	float a = abs(p.x);
 	float vorn = step(0.0, p.z);
@@ -205,7 +205,7 @@ void fragment() {
 	float korn = texture(rauschen, ort.xy * vec2(3.0, 9.0) + ort.z * 2.0).r;
 	farbe *= 0.93 + 0.12 * korn;
 	farbe = mix(farbe, vec3(0.17, 0.18, 0.20) * mix(0.9, 0.55 + 0.75 * riffel, fein), g);
-	farbe *= 1.0 - 0.72 * step(art, 0.1);          // unter den Platten des Riesen: fast schwarz
+	farbe *= 1.0 - 0.72 * step(art, 0.1);          // am Hals unter der Maske: fast schwarz
 	farbe = mix(farbe, vec3(0.035, 0.037, 0.042), fuge * 0.92);
 	// Spiegelbild wie bei blankem Stahl: heller Himmel, dunkler Streifen am Horizont, Boden. Ohne Textur, auch im Bunker
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, n), 0.0)).xyz;

@@ -35,8 +35,8 @@ func treffer(s: float, vor: Vector3) -> void:
 	if ko > 0.0 or schutz > 0.0 or welt.probe.an:
 		return
 	if welt.geraet.traegt():
-		s *= welt.geraet.panzer()
-		welt.klang.kurz("panzer", -6.0, randf_range(0.94, 1.06) * (0.84 if welt.geraet.riesig() else 1.0))
+		s *= welt.geraet.PANZER
+		welt.klang.kurz("panzer", -6.0, randf_range(0.94, 1.06))
 	wert = maxf(0.0, wert - s)
 	_ruhe = HEILT
 	_rot = minf(1.0, _rot + 0.35 + s * 3.0)
@@ -117,7 +117,7 @@ func _draw() -> void:
 				[Vector2.ZERO, Vector2(0, g.y), Vector2(b, g.y), Vector2(b, 0)], [Vector2(g.x, 0), g, Vector2(g.x - b, g.y), Vector2(g.x - b, 0)]]:
 			draw_polygon(PackedVector2Array(q), PackedColorArray([f, f, n, n]))
 	if _zeigt > 0.01:
-		var breit := 240.0 if not welt.geraet.traegt() else 480.0 if welt.geraet.riesig() else 380.0       # im Anzug habe ich mehr Leben
+		var breit := 240.0 if not welt.geraet.traegt() else 380.0       # im Anzug habe ich mehr Leben
 		var o := Vector2((g.x - breit) * 0.5, 92.0)
 		draw_rect(Rect2(o - Vector2(3, 3), Vector2(breit + 6, 18)), Color(0.05, 0.04, 0.08, 0.6 * _zeigt))
 		draw_rect(Rect2(o, Vector2(breit * wert, 12)), Color(Color(0.85, 0.12, 0.1) if wert < 0.35 else Color(0.35, 0.78, 0.36).lerp(Color(0.95, 0.7, 0.2), clampf((0.85 - wert) * 2.0, 0.0, 1.0)), 0.95 * _zeigt))

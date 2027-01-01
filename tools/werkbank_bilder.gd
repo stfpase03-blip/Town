@@ -8,7 +8,7 @@ var b := 0
 
 func _initialize() -> void:
 	# beim allerersten Mal gibt es die Bilder noch nicht
-	for t in ["arme", "anzug", "riese"]:
+	for t in ["arme", "anzug"]:
 		if not ResourceLoader.exists("res://ui/bilder/teil_%s.png" % t):
 			Image.create(4, 4, false, Image.FORMAT_RGBA8).save_png("res://ui/bilder/teil_%s.png" % t)
 	spiel = load("res://start.tscn").instantiate()
@@ -22,9 +22,7 @@ func _process(_d: float) -> bool:
 		spiel.geraet.umschalten()
 	if b == 110:
 		spiel.geraet.waehle("anzug")
-	if b == 280:
-		spiel.geraet.waehle("riese")
-	for t in [[90, "arme"], [260, "anzug"], [560, "riese"]]:
+	for t in [[90, "arme"], [260, "anzug"]]:
 		if b == t[0]:
 			_allein(true)
 			RenderingServer.render_loop_enabled = true
@@ -37,7 +35,7 @@ func _process(_d: float) -> bool:
 			print(t[1], i.get_size())
 			_allein(false)
 			RenderingServer.render_loop_enabled = false
-	return b > 570
+	return b > 270
 
 
 func _allein(ja: bool) -> void:
@@ -55,7 +53,6 @@ func _allein(ja: bool) -> void:
 		k.fov = 30.0
 		k.far = 12.0          # keine Schiffe am Horizont
 		var w: float = spiel.spieler.blick + (-0.55 if spiel.geraet.teil != "arme" else 0.5)
-		var g: float = spiel.geraet.gross()
-		k.global_position = p + Vector3(sin(w) * 6.2, 1.5, cos(w) * 6.2) * g
-		k.look_at(p + Vector3.UP * 1.2 * g)
+		k.global_position = p + Vector3(sin(w) * 6.2, 1.5, cos(w) * 6.2)
+		k.look_at(p + Vector3.UP * 1.2)
 		k.make_current()

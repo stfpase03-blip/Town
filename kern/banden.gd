@@ -712,7 +712,7 @@ func halte(wer: Node3D) -> void:
 		return
 	halter = wer
 	# ein Schlag auf ihn macht mich sofort frei; im Anzug und mit den Armen schuettle ich ihn schneller ab
-	_halte_t = 0.3 if welt.geraet.riesig() else 0.65 if welt.geraet.traegt() or welt.arme.draussen() else 1.5
+	_halte_t = 0.65 if welt.geraet.traegt() or welt.arme.draussen() else 1.5
 	welt.klang.kurz("packen", -3.0, randf_range(0.95, 1.05))
 
 

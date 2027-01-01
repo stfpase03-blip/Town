@@ -367,7 +367,5 @@ func _kamera(delta: float) -> void:
 		weit = 7.0
 	if haeuser.drin:
 		weit = 3.1
-	var gross: float = geraet.gross()
-	weit += (gross - 1.0) * 4.6
-	kamera.folge(delta, spieler.get_global_transform_interpolated().origin + Vector3(0, 1.55 * gross + spieler.hoch * 0.7, 0),
+	kamera.folge(delta, spieler.get_global_transform_interpolated().origin + Vector3(0, 1.55 + spieler.hoch * 0.7, 0),
 		[spieler.get_rid()], spieler.velocity, weit, wand)

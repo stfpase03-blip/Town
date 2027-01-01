@@ -29,8 +29,7 @@ extends Node
 ## Metallanzug (kern/geraet.gd): anzug_an/_aus = faltet sich aus dem Geraet, einrasten = Werkbank, panzer = Treffer auf dem Anzug,
 ## eisensprung, eisenlandung, eisenschritt. So kaempft er: griff = packt zu, schleuder = wirft ihn, ramme = rennt ihn um,
 ## einschlag = landet zwischen ihnen.
-## Riesenanzug (figuren/riesenkampf.gd): riese_an/_aus, riesenschritt, riesenhieb = das Auto in seinen Haenden zieht durch die Luft,
-## riesenfaust = trifft, auto_hoch = hebt ein Auto, platte_ab und riese_kaputt = unbenutzt (er verliert keine Platten), rollen = Raeder (im Kreis).
+## riese_*, riesen*, auto_hoch, platte_ab, rollen = unbenutzt (den Riesenanzug gibt es nicht mehr)
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const FERTIG := "res://gebacken/toene.bin"      # alle kurzen Toene ausgepackt (tools/toene.gd)
@@ -191,16 +190,9 @@ func schritt(delta: float, tempo: float, am_boden: bool) -> void:
 		_weg = SCHRITT * 0.6    # der erste Schritt kommt bald
 		return
 	_weg += tempo * delta
-	var riese: bool = welt.geraet.riesig()
-	if riese and welt.geraet.rollt():
-		return
-	var weit := SCHRITT * maxf(1.0, tempo / 8.0) * (1.6 if riese else 1.0)      # im Anzug rennend werden die Schritte weiter
+	var weit := SCHRITT * maxf(1.0, tempo / 8.0)      # im Anzug rennend werden die Schritte weiter
 	if _weg >= weit:
 		_weg -= weit
-		if riese:
-			kurz("riesenschritt", -9.0 if tempo < 3.0 else -5.0, randf_range(0.94, 1.06))
-			welt.kamera.stoss(0.012)
-			return
 		_fuss.stream = _schritte[randi() % _schritte.size()]
 		_fuss.pitch_scale = randf_range(0.92, 1.08)
 		_fuss.play()

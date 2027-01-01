@@ -54,10 +54,10 @@ var _r := [Vector3.DOWN, Vector3.DOWN]
 var _l := [Vector3.DOWN, Vector3.DOWN]
 var _stark := Vector3.ZERO       # wie sehr: rechter Arm, linker Arm, Ruecken
 var _ruecken := Vector2.ZERO     # vorbeugen, drehen
-var reicht := REICHT
 var _gerammt := 0                # in diesem Bild schon so viele
 var _bild := -1
 var _krach_t := 0.0
+var _umgerannt := {}             # eben umgerannte Autos -> Zeit, bis sie wieder dran sind
 
 
 func beginne(w: Node3D, sk: Skeleton3D) -> void:
@@ -105,7 +105,7 @@ func knopf() -> void:
 
 func _packe() -> void:
 	var p: Vector3 = spieler.global_position + Vector3.UP * 0.9
-	var wen: Node3D = welt.arme._gegner(p, reicht, 1.3, 1)
+	var wen: Node3D = welt.arme._gegner(p, REICHT, 1.3, 1)
 	if wen == null:
 		wen = welt.arme._gegner(p - Vector3.UP * 0.4, 2.4, 1.3, -1)
 	_griff_t = 0.0
@@ -349,7 +349,41 @@ func eben() -> bool:
 
 
 ## Je Physikschritt (figuren/greifarme.gd takt): der Stoss laeuft nach aussen, hoechstens vier je Schritt.
+## Rennend werfe ich auch Autos, Tonnen, Kisten aus dem Weg, ohne langsamer zu werden (sein Wunsch)
+func _renne_um(dt: float) -> void:
+	for k in _umgerannt.keys():
+		_umgerannt[k] -= dt
+		if _umgerannt[k] <= 0.0:
+			_umgerannt.erase(k)
+	var tempo: float = spieler.tempo_jetzt
+	if tempo < 7.0 or spieler.anlauf < 0.3:
+		return
+	var vor := Vector3(sin(spieler.blick), 0, cos(spieler.blick))
+	var p := spieler.global_position + Vector3.UP * 0.9
+	for a in welt.wracks.suche(p + vor * (1.0 + tempo * 0.03), 1.3):
+		var k: Node3D = a.auto.k if a.has("auto") else a.w
+		if _umgerannt.has(k):
+			continue
+		var zur: Vector3 = a.ort - p
+		var quer := Vector3(vor.z, 0, -vor.x)
+		quer *= signf(quer.dot(zur) + 0.001)
+		_umgerannt[k] = 0.5
+		welt.wracks.getroffen(k, a.punkt, vor * (tempo * 0.75 + 4.0) + quer * 7.0 + Vector3.UP * 5.0, 0.6, true)
+		for w in welt.wracks.lose:           # aus dem Verkehr wurde eben ein loses Auto
+			if w.global_position.distance_to(a.ort) < 1.5:
+				_umgerannt[w] = 0.5
+		welt.klang.kurz("ramme", -4.0, randf_range(0.80, 0.88))
+		welt.kamera.stoss(0.14)
+	if welt.stadt and spieler.am_boden:
+		for d in welt.stadt.dinge_nah(p + vor * 1.3 - Vector3.UP * 0.4, 1.0).slice(0, 2):
+			var quer := Vector3(vor.z, 0, -vor.x) * (1.0 if randf() < 0.5 else -1.0)
+			welt.stadt.nimm(d, welt).geworfen(vor * tempo * 0.7 + quer * 4.0 + Vector3.UP * 4.0)
+			welt.klang.kurz("beule", -8.0, 0.9)
+
+
 func takt(dt: float) -> void:
+	if active:
+		_renne_um(dt)
 	if _welle.is_empty():
 		return
 	_welle.t += dt

@@ -6,40 +6,27 @@ extends Node
 
 const Anzug := preload("res://figuren/anzug.gd")
 const Wucht := preload("res://figuren/wucht.gd")
-const Riese := preload("res://figuren/riese.gd")
-const Riesenkampf := preload("res://figuren/riesenkampf.gd")
 const DATEI := "user://geraet.txt"
 const TEILE := {
 	"arme": {"name": "Greifarme", "knopf": "Arme", "text": ["Klettern und ziehen", "Packen und werfen", "Schlagen von weit weg"]},
-	"anzug": {"name": "Metallanzug", "knopf": "Anzug", "text": ["Viel mehr Leben", "Rennt schnell, springt weit", "Rammen, einschlagen, werfen"]},
-	"riese": {"name": "Riesenanzug", "knopf": "Riese", "text": ["Metallanzug in riesig, mit Maske", "Packt und wirft auch Autos", "Rollt schnell, hält am meisten aus"]},
+	"anzug": {"name": "Metallanzug", "knopf": "Anzug", "text": ["Viel mehr Leben, mit Maske", "Rennt Autos über den Haufen", "Rammen, einschlagen, werfen"]},
 }
 const PANZER := 0.65             # so viel von jedem Treffer kommt durch den Anzug
 const HEILT := 0.02              # so viel Leben extra fuer jeden Besiegten
 const DAUER := 0.85              # so lange waechst er ueber mich
 const RENNT := 18.0              # volles Tempo im Anzug (zu Fuss 6,6; auf den Armen 17)
 const SPRUNG := 13.2             # Absprung mit Anzug (ohne: 6,2)
-# Riesenanzug
-const ROLLT := 24.0              # volles Tempo auf seinen Raedern
-const PANZER_RIESE := 0.45       # wie PANZER: er steckt mehr weg, geht aber nie kaputt (sein Wunsch: keine Platten verlieren)
 
 var welt: Node3D
 var teil := "arme"
 var an := false                 # soll der Anzug an sein?
-var form := "anzug"             # welcher Anzug gerade zu sehen ist
 var offen := 0.0                # 0 = im Geraet, 1 = ganz angezogen
 var merken := false             # nur im echten Spiel, nicht bei den Werkzeugen
 var _mi: MeshInstance3D
 var _mat: ShaderMaterial
-var _mi_riese: MeshInstance3D
-var _mat_riese: ShaderMaterial
 var _sk: Skeleton3D
 var _gleich := 0.0              # nach dem Wechsel faltet sich das Neue von selbst aus
-var wucht: Wucht                # der, der gerade gilt
-var _wuchten := {}
-var _sagt := ""                 # steht kurz auf dem Knopf ("Zu eng")
-var _sagt_t := 0.0
-var _gross_jetzt := false
+var wucht: Wucht
 var _bogen: Array = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
 var _nr_bogen := 0
 var _blut := 0.0
@@ -57,12 +44,8 @@ func _ready() -> void:
 	_mat = Anzug.material()
 	_kopf = _sk.get_node("Kopf").get_active_material(0)
 	_kopf.set_shader_parameter("rauschen", load("res://figuren/figur.gd")._rauschen)
-	_mi_riese = Riese.haenge_an(_sk.get_node("SuperHero_Male"), _sk, _sk)
-	_mat_riese = Riese.material()
 	wucht = Wucht.new()
 	wucht.beginne(welt, _sk)
-	_wuchten = {"anzug": wucht, "riese": Riesenkampf.new()}
-	_wuchten.riese.beginne(welt, _sk)
 	_zeige(0.0)
 
 
@@ -71,45 +54,8 @@ func traegt() -> bool:
 	return offen > 0.6
 
 
-func riesig() -> bool:
-	return traegt() and form == "riese"
-
-
-## So viel groesser als sonst bin ich gerade (1 = normal)
-func gross() -> float:
-	return lerpf(1.0, Riese.GROSS, _wuchs(offen)) if form == "riese" else 1.0
-
-
-static func _wuchs(k: float) -> float:
-	return smoothstep(0.25, 1.0, k)
-
-
-func rennt() -> float:
-	return ROLLT if riesig() else RENNT
-
-
-func sprung() -> float:
-	return SPRUNG
-
-
-func panzer() -> float:
-	return PANZER_RIESE if riesig() else PANZER
-
-
-func rollt() -> bool:
-	return riesig() and wucht.rollt()
-
-
 func knopf() -> String:
-	if _sagt_t > 0.0:
-		return _sagt
 	return TEILE[teil].knopf
-
-
-func _sage(t: String) -> void:
-	_sagt = t
-	_sagt_t = 1.6
-	welt.klang.kurz("einrasten", -8.0, 0.8)
 
 
 func draussen() -> bool:
@@ -120,21 +66,10 @@ func umschalten() -> void:
 	if teil == "arme":
 		welt.arme.umschalten()
 	elif an or welt.arme.modus == "frei":
-		if not an:
-			if offen > 0.0 and form != teil:
-				return            # der andere faltet sich noch ein
-			if teil == "riese" and offen == 0.0:
-				if welt.bunker.innen:
-					_sage("Nur oben")
-					return
-				if not welt.spieler.platz_fuer_riesen():
-					_sage("Zu eng")
-					return
-			form = teil
 		an = not an
 		if not an:
 			welt.arme.lass_los()
-		welt.klang.kurz(("riese_" if form == "riese" else "anzug_") + ("an" if an else "aus"), -4.0)
+		welt.klang.kurz("anzug_an" if an else "anzug_aus", -4.0)
 
 
 ## Alles zurueck ins Geraet (umgehauen, Wechsel an der Werkbank)
@@ -150,7 +85,7 @@ func waehle(neu: String) -> void:
 		return
 	einfahren()
 	teil = neu
-	_gleich = 1.7 if form == "riese" and offen > 0.0 else 1.0
+	_gleich = 1.0
 	welt.klang.kurz("einrasten", -3.0)
 	if merken:
 		var f := FileAccess.open(DATEI, FileAccess.WRITE)
@@ -162,6 +97,8 @@ func erinnere() -> void:
 	merken = true
 	if FileAccess.file_exists(DATEI):
 		var t := FileAccess.get_file_as_string(DATEI).strip_edges()
+		if t == "riese":             # den gibt es nicht mehr
+			t = "anzug"
 		if TEILE.has(t):
 			teil = t
 
@@ -169,24 +106,21 @@ func erinnere() -> void:
 func _process(delta: float) -> void:
 	if _gleich > 0.0:
 		_gleich -= delta
-		if _gleich <= 0.0 and not draussen() and not (teil == "riese" and welt.bunker.innen):
+		if _gleich <= 0.0 and not draussen():
 			umschalten()
-	_sagt_t -= delta
 	var soll := 1.0 if an else 0.0
 	if offen != soll:
-		offen = move_toward(offen, soll, delta / (DAUER if form != "riese" else 1.5))
+		offen = move_toward(offen, soll, delta / DAUER)
 	if offen != _gezeigt and not _probe:
 		_zeige(offen)
 	var b: float = welt.spieler.blut
 	if _blut != b and offen > 0.0:
 		_blut = b
 		_mat.set_shader_parameter("blut", b)
-		_mat_riese.set_shader_parameter("blut", b)
 	if offen > 0.0:
 		if b == 0.0 and _bogen[0] + _bogen[1] + _bogen[2] + _bogen[3] != Vector4.ZERO:
 			_bogen.fill(Vector4.ZERO)
 			_mat.set_shader_parameter("bogen", _bogen)
-			_mat_riese.set_shader_parameter("bogen", _bogen)
 	if _blut_kopf != b * offen:
 		_blut_kopf = b * offen
 		_kopf.set_shader_parameter("blut", _blut_kopf)
@@ -194,22 +128,9 @@ func _process(delta: float) -> void:
 
 func _zeige(k: float) -> void:
 	_gezeigt = k
-	var r := form == "riese"
-	if wucht != _wuchten[form]:
-		wucht.an_aus(false)
-		wucht = _wuchten[form]
-	if _gross_jetzt != (r and k > 0.6 and not _probe):
-		_gross_jetzt = not _gross_jetzt
-		welt.spieler.werde_gross(_gross_jetzt)
-	_mi.visible = k > 0.0 and not r
-	_mi_riese.visible = k > 0.0 and r
-	(_mat_riese if r else _mat).set_shader_parameter("offen", k)
-	if r:
-		var w := _wuchs(k)
-		Riese.wachse(welt.spieler.figur._modell, w)
-		_sk.get_node("Kopf").visible = k < 0.98
-		_sk.get_node("Geraet").visible = k < 0.6
-		_sk.get_node("Einfassung").visible = k < 0.6
+	_mi.visible = k > 0.0
+	_mat.set_shader_parameter("offen", k)
+	_sk.get_node("Kopf").visible = k < 0.98      # dann ist die Maske zu
 	wucht.an_aus(k > 0.6 and not _probe)
 	# darunter stecke ich in meinen Sachen, ganz zu braucht man sie nicht mehr zu zeichnen
 	_sk.get_node("SuperHero_Male").visible = k < 1.0
@@ -220,9 +141,6 @@ func _zeige(k: float) -> void:
 func probe(zeigen: bool) -> void:
 	_probe = zeigen
 	_zeige(0.5 if zeigen else offen)
-	# den Riesen und ein abgefallenes Stueck daneben, sonst uebersetzt es mitten im Kampf
-	_mi_riese.visible = zeigen or _mi_riese.visible
-	_mat_riese.set_shader_parameter("offen", 0.5 if zeigen else offen)
 
 
 ## Es spritzt quer ueber den Anzug, passend zu dem, was ich tue (Hoehe ueber dem Boden in der Mitte, Steigung nach links, wie breit, wie stark).
@@ -231,4 +149,4 @@ func beflecke(art: String) -> void:
 	var r := randf_range(-1.0, 1.0)
 	_bogen[_nr_bogen] = {"ramme": Vector4(1.24 + r * 0.14, 0.16 + r * 0.25, 0.05, 1.0), "griff": Vector4(1.34 + r * 0.08, -0.9 + r * 0.4, 0.035, 0.8),
 		"einschlag": Vector4(0.72 + r * 0.2, 0.5 * r, 0.065, 1.0)}[art]
-	(_mat_riese if form == "riese" else _mat).set_shader_parameter("bogen", _bogen)
+	_mat.set_shader_parameter("bogen", _bogen)

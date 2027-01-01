@@ -349,8 +349,7 @@ func _werkstatt() -> void:
 
 
 ## Der Anzug auf seinem Staender: ein eigenes stilles Skelett in ruhiger Haltung. Erst wenn es meine Figur gibt.
-func _stelle_anzug(name_ := "anzug", ort := Vector3(-3.7, -T + 0.05 + 0.14, BANK_Z - 1.0)) -> void:
-	var riese := name_ == "riese"
+func _stelle_anzug() -> void:
 	var figur: Node3D = welt.spieler.figur
 	var mein: Skeleton3D = figur.find_children("*", "Skeleton3D", true, false)[0]
 	var a: Animation = figur.anim.get_animation("x/schlag1")
@@ -361,9 +360,9 @@ func _stelle_anzug(name_ := "anzug", ort := Vector3(-3.7, -T + 0.05 + 0.14, BANK
 		sk.set_bone_parent(i, mein.get_bone_parent(i))
 		sk.set_bone_rest(i, mein.get_bone_rest(i))
 	var halter := Node3D.new()
-	_teile[name_] = halter
+	_teile.anzug = halter
 	add_child(halter)
-	halter.position = ort
+	halter.position = Vector3(-3.7, -T + 0.05 + 0.14, BANK_Z - 1.0)
 	halter.rotation.y = PI - 0.25
 	halter.scale = Vector3.ONE * 1.06       # so gross wie ich (figuren/ich.gd)
 	halter.add_child(sk)
@@ -379,12 +378,9 @@ func _stelle_anzug(name_ := "anzug", ort := Vector3(-3.7, -T + 0.05 + 0.14, BANK
 		var name := str(a.track_get_path(t).get_concatenated_subnames())
 		if a.track_get_type(t) == Animation.TYPE_ROTATION_3D and ["index", "middle", "ring", "pinky", "thumb"].any(func(x): return name.begins_with(x)):
 			sk.set_bone_pose_rotation(sk.find_bone(name), mein.get_bone_rest(sk.find_bone(name)).basis.get_rotation_quaternion().slerp(a.rotation_track_interpolate(t, 0.0), 0.45))
-	var bau: GDScript = preload("res://figuren/riese.gd") if riese else preload("res://figuren/anzug.gd")
-	if riese:
-		bau.wachse(halter, 1.0)
+	var bau := preload("res://figuren/anzug.gd")
 	var mi: MeshInstance3D = bau.haenge_an(mein.get_node("SuperHero_Male"), mein, sk)
 	var mat: ShaderMaterial = bau.material().duplicate()
-	mat.set_shader_parameter("ab", 0)
 	mat.set_shader_parameter("offen", 1.0)
 	mat.set_shader_parameter("blut", 0.0)
 	mi.set_surface_override_material(0, mat)
@@ -395,7 +391,6 @@ func _stelle_anzug(name_ := "anzug", ort := Vector3(-3.7, -T + 0.05 + 0.14, BANK
 func _zeige_teile() -> void:
 	if not _teile.has("anzug"):
 		_stelle_anzug()
-		_stelle_anzug("riese", Vector3(-7.0, -T + 0.05 + 0.14, BANK_Z - 1.5))
 	_gezeigt = welt.geraet.teil
 	for t in _teile:
 		_teile[t].visible = t != _gezeigt

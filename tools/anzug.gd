@@ -12,8 +12,8 @@ func _initialize() -> void:
 	match OS.get_environment("TEIL"):
 		"schwer": schritte = [[_da, 200], [_zieh_an, 70], [_schwer_, 7000]]
 		"bild":
-			schritte = ([[_da, 200], [_zieh_an, 70]] if OS.get_environment("WAS") in ["packen", "ramme", "einschlag"] else []) + [[_fotos, 130]]
-		_: schritte = [[_bank, 480], [_springen, 760], [_leben, 560], [_da, 200], [_zieh_an, 70], [_packen_, 900], [_rammen_, 240], [_springen_, 260]]
+			schritte = ([[_da, 200], [_zieh_an, 70]] if OS.get_environment("WAS") in ["packen", "ramme", "einschlag", "auto"] else []) + [[_fotos, 130]]
+		_: schritte = [[_bank, 480], [_springen, 760], [_leben, 560], [_da, 200], [_zieh_an, 70], [_packen_, 900], [_rammen_, 240], [_springen_, 260], [_autos_, 200]]
 
 
 func _tipp(p: Vector2) -> void:
@@ -50,7 +50,7 @@ func _bank(b: int) -> void:
 		_pruef("Anzug genommen, Karten zu", g.teil == "anzug" and not spiel.werkbank.visible and spiel.steuerung.visible and not spiel.arme.an)
 	if b == 230:
 		_pruef("Anzug faltet sich von selbst aus", g.offen == 1.0 and g.traegt() and spiel.arme.aus == 0.0, [g.offen, spiel.arme.aus])
-		_pruef("nur der Anzug ist zu sehen", g._mi.visible and not g._sk.get_node("SuperHero_Male").visible and g._sk.get_node("Kopf").visible)
+		_pruef("nur der Anzug ist zu sehen, mit Maske", g._mi.visible and not g._sk.get_node("SuperHero_Male").visible and not g._sk.get_node("Kopf").visible)
 		_pruef("Knopf heisst Anzug, kein Ziehen", spiel.steuerung._geraet == "Anzug" and spiel.steuerung._geraet_an and not spiel.steuerung._arme)
 		_pruef("jetzt haengen die Arme da", not spiel.bunker._teile.anzug.visible and spiel.bunker._teile.arme.visible)
 		_knopf("arme")
@@ -220,6 +220,42 @@ func _rammen_(b: int) -> void:
 		_pruef("und ich werde nicht langsamer", merk.tempo > 7.0, merk.tempo)
 
 
+## Ein Auto quer vor mir: rennend werfe ich es aus dem Weg
+func _autos_(b: int) -> void:
+	if b == 0:
+		_hin(Vector3(-64.0, 0.2, 46.0), 0.0)
+		for m in b_.leute:
+			m.visible = false
+	if b == 5:
+		merk = {"tempo": 99.0, "w": _auto_hin(16.0)}
+	if b < 40:
+		return
+	_ruhig()
+	spiel.steuerung.stick = Vector2(0, -1.0) if b < 150 else Vector2.ZERO
+	var weit: float = spiel.spieler.position.z - 46.0
+	if b == 41:
+		merk.p = merk.w.global_position
+	if weit > 12.0 and weit < 24.0:
+		merk.tempo = minf(merk.tempo, spiel.spieler.tempo_jetzt)
+	if b == 199:
+		var w: Node3D = merk.w
+		_pruef("Auto fliegt aus dem Weg", w.global_position.distance_to(merk.p) > 3.0 and w.bild.wert > 0.1, [w.global_position.distance_to(merk.p), w.bild.wert])
+		_pruef("und ich renne mitten hindurch weiter", weit > 24.0 and merk.tempo > 9.0 and merk.tempo < 90.0, [weit, merk.tempo])
+
+
+func _auto_hin(weit: float) -> Node3D:
+	var bild: Node3D = load("res://stadt/wagen_bild.gd").new()
+	bild.baue("limousine", Color(0.2, 0.3, 0.5))
+	var w = load("res://stadt/wagen.gd").new()
+	w.welt = spiel
+	w.baue(bild, "limousine")
+	var vor := Vector3(sin(spiel.spieler.blick), 0, cos(spiel.spieler.blick))
+	w.transform = Transform3D(Basis(Vector3.UP, spiel.spieler.blick + PI * 0.5), spiel.spieler.position + vor * weit + Vector3.UP * 0.6)
+	spiel.wracks.add_child(w)
+	spiel.wracks.lose.append(w)
+	return w
+
+
 ## Hoch und mitten in sie hinein
 func _springen_(b: int) -> void:
 	if b == 2:
@@ -280,6 +316,20 @@ func _fotos(b: int) -> void:
 				spiel.kamera.gier = 2.2 + PI * 0.8
 			if b == 60: _knopf("arme")
 			if b in [75, 88, 100, 125]: _foto("an%d" % b)
+		"auto":
+			if b == 0:
+				_hin(Vector3(-64.0, 0.2, 46.0), 0.0)
+				merk = {"k": _kamera()}
+				merk.k.fov = 55.0
+			if b == 5:
+				_auto_hin(16.0)
+			_ruhig()
+			spiel.steuerung.stick = Vector2(0, -1.0) if b > 40 else Vector2.ZERO
+			merk.k.look_at_from_position(Vector3(-57.5, 2.6, 54.0), Vector3(-64.0, 1.2, 61.0))
+			RenderingServer.render_loop_enabled = b < 3 or b > 85
+			if b >= 92 and b < 124 and b % 4 == 0:
+				warte = 3
+				_foto("auto%03d" % b)
 		"packen", "ramme", "einschlag":
 			_kampf_foto(b, was)
 
