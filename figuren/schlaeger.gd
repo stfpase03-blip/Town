@@ -41,6 +41,12 @@ const DUCK := 0.5                # Sprungbeine: so lange geht er vorher in die K
 const WURF := [0.34, 0.75]      # los, Dauer
 
 var waffe := ""
+var _draengt := Vector3.ZERO     # weg von den Nebenleuten
+var _draengt_nr := randi() % 3
+var _eben := false               # der letzte Schritt war frei und flach
+var _eben_ort := Vector3.ZERO
+var _eben_r := Vector3.ZERO
+var _eben_y := 0.0
 var heim := Vector3.ZERO
 var heim_blick := 0.0
 var heim_art := "stehen"
@@ -905,13 +911,19 @@ func _renn(ziel: Vector3, tempo: float, dt: float) -> void:
 		_um = _taste(r, r, clampf(l, 0.4, 1.1))
 	if _um != Vector3.ZERO:
 		r = _um
-	for o in bande.leute:
-		if o != self and o.visible and o.was != "tot":
+	# nicht ineinander stehen: fragt alle anderen, darum nur jedes dritte Mal
+	_draengt_nr += 1
+	if _draengt_nr % 3 == 0:
+		_draengt = Vector3.ZERO
+		for o in bande.leute:
 			var a: Vector3 = position - o.position
+			if absf(a.x) > 0.85 or absf(a.z) > 0.85 or o == self or not o.visible or o.was == "tot":
+				continue
 			a.y = 0.0
 			var d := a.length()
 			if d < 0.85 and d > 0.01:
-				r += a / d * (0.85 - d) * 2.0
+				_draengt += a / d * (0.85 - d) * 2.0
+	r += _draengt
 	if r.length_squared() < 0.01:
 		return
 	r = r.normalized()
@@ -923,15 +935,32 @@ func _renn(ziel: Vector3, tempo: float, dt: float) -> void:
 		tempo = minf(tempo, 1.3)
 	var neu := position + _richt * tempo * dt
 	var stufe := 1.6 if _spinne() else 0.55
+	if _eben and position == _eben_ort and _richt.dot(_eben_r) > 0.97:
+		# eben war der Weg frei und flach: dieser eine kleine Schritt braucht keine neuen Strahlen
+		_eben = false
+		position = Vector3(neu.x, move_toward(position.y, _eben_y, dt * 6.0), neu.z)
+		_stockt = 0.0
+		_lauf_bild(tempo, bein, dt)
+		return
+	_eben = false
 	var h: Dictionary = leute.strahl(neu + Vector3.UP * (stufe + 0.4), neu - Vector3.UP * 1.7, 1 | 8 | 16)
 	var geht: bool = not h.is_empty() and h.position.y - position.y < stufe and (h.position.y > Plan.WASSER_Y + 0.15 or not Plan.im_nassen(neu.x, 0.0, neu.z))
 	if geht and _schiebe(_richt * tempo * dt):
 		position.y = move_toward(position.y, h.position.y, dt * 6.0) if h.position.y < position.y else lerpf(position.y, h.position.y, minf(1.0, dt * 14.0))
 		_stockt = 0.0
+		if h.normal.y > 0.98 and absf(h.position.y - position.y) < 0.05:
+			_eben = true
+			_eben_ort = position
+			_eben_r = _richt
+			_eben_y = h.position.y
 	else:
 		_fuehl = 0.0
 		_stockt += dt
 		_richt = r
+	_lauf_bild(tempo, bein, dt)
+
+
+func _lauf_bild(tempo: float, bein: bool, dt: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(_richt.x, _richt.z), minf(1.0, dt * 10.0))
 	_v = tempo
 	if _spinne():

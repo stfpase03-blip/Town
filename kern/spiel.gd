@@ -162,6 +162,9 @@ func _ready() -> void:
 	regler.welt = self
 	add_child(regler)
 	anzeige.regler = regler
+	var gleichtakt := preload("res://kern/gleichtakt.gd").new()
+	gleichtakt.zeiten = anzeige.zeiten
+	add_child(gleichtakt)
 
 	schaerfe = preload("res://kern/schaerfe.gd").new()
 	schaerfe.welt = self

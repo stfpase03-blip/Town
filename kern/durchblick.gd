@@ -47,7 +47,18 @@ func _ready() -> void:
 	_frage.collision_mask = EBENEN
 
 
+var _rest := 0.0
+var _letztes := -1
+
+
 func _physics_process(delta: float) -> void:
+	# nur fuer das Bild: bei zwei Physikschritten reicht einer
+	_rest += delta
+	if Engine.get_process_frames() == _letztes:
+		return
+	_letztes = Engine.get_process_frames()
+	delta = _rest
+	_rest = 0.0
 	var kam: Vector3 = welt.kamera.global_position
 	var kopf: Vector3 = welt.kamera.kopf() - Vector3.UP * 0.45      # Brust: auch die Beine sollen frei sein
 	var fuss: float = welt.spieler.global_position.y

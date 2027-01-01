@@ -150,6 +150,9 @@ func _schwarm() -> void:
 	add_child(_moewen)
 
 
+var _rest := 0.0
+
+
 func _process(delta: float) -> void:
 	if welt == null or welt.spieler == null:
 		return
@@ -158,6 +161,12 @@ func _process(delta: float) -> void:
 	if innen:
 		return
 	_t += delta
+	# weit draussen und langsam: jedes dritte Bild reicht
+	_rest += delta
+	if Engine.get_process_frames() % 3 != 0:
+		return
+	delta = _rest
+	_rest = 0.0
 	var p: Vector3 = welt.spieler.global_position
 	var nah := 1e9
 	for s: Array in schiffe:

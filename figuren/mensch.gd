@@ -401,13 +401,15 @@ func schritt(delta: float, nr: int) -> void:
 	var takt := 1
 	if was == "tot":
 		# mehrere frische Tote teilen sich die Bilder (jeder kostet so viel wie zwanzig Gehende)
-		if not gehalten and (leute.wache > 2 or weit > 25.0):
-			takt = 2
+		if not gehalten and (leute.wache > 1 or weit > 25.0):
+			takt = 3 if leute.wache > 5 else 2
 	elif was != "fliegt" and not gehalten:
 		var nah := 9.0 if leute.sparen else 20.0
 		takt = 1 if weit < nah else 2 if weit < 38.0 else 4 if weit < 60.0 else 6
 		if takt < (2 if was == "kampf" else 4) and weit > 4.0 and not welt.kamera.is_position_in_frustum(position + Vector3.UP):
 			takt = 2 if was == "kampf" else 4                # sieht gerade keiner
+		elif takt == 1 and was == "kampf" and weit > 5.5 and not bande.darf_ran(self) and bande.aktive() > 7:
+			takt = 2                # im Gedraenge: wer hinten wartet
 	if nr % takt != 0:
 		return
 	var dt := _dt

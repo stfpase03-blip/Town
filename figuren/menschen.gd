@@ -290,7 +290,12 @@ func schreck(ort: Vector3, nah := 13.0) -> void:
 ## Tote stossen keine Toten an: im Haufen schubsten sie sich sonst endlos gegenseitig herum.
 func treffe(wer: Node3D, p: Vector3, weite: float, v: Vector3) -> void:
 	var tot: bool = wer.get("was") == "tot"
+	var nah := weite + 1.0
 	for m in liste:
+		# erst das Billige: fast alle stehen weit weg
+		var o: Vector3 = m.position
+		if absf(o.x - p.x) > nah or absf(o.z - p.z) > nah:
+			continue
 		if m == wer or m.gehalten or m.was in ["fliegt", "schwimmt", "weg"] or m.was == "tot" and (m._hieb_t > 0.0 or tot):
 			continue
 		if m.mitte().distance_squared_to(p) < weite * weite and strahl(p, m.mitte(), 1).is_empty():

@@ -112,7 +112,7 @@ func stil(was: String, sonst: Variant) -> Variant:
 
 ## So viele Fussgaenger gibt es in einem Gang-Gebiet weniger: die Rechenzeit gehoert den Kaempfern.
 func statt(soll: int) -> int:
-	return roundi(soll * 0.6) if gebiet() else 0
+	return roundi(soll * (0.75 if wuetend else 0.6)) if gebiet() else 0
 
 
 ## So viele kaempfen zugleich in einer Gang

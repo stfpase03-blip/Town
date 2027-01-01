@@ -272,7 +272,18 @@ func _male(i: int) -> void:
 	_mm.set_instance_transform(i, Transform3D(Basis.from_euler(e.dreh).scaled_local(g), e.ort))
 
 
+var _rest := 0.0
+var _letztes := -1
+
+
 func _physics_process(delta: float) -> void:
+	# bei zwei Physikschritten in einem Bild reicht einer
+	_rest += delta
+	if Engine.get_process_frames() == _letztes:
+		return
+	_letztes = Engine.get_process_frames()
+	delta = _rest
+	_rest = 0.0
 	_ton_t -= delta
 	_dran = false
 	if not _warten.is_empty():

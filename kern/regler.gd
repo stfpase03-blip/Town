@@ -126,8 +126,6 @@ func _spare(rechnen: bool, grafik: bool) -> void:
 	var war := stufe
 	if grafik and scharf == SCHARF.size() - 1:
 		rechnen = true             # mehr gibt das Bild nicht her: dann weniger zeigen
-	if rechnen and leute == LEUTE.size() - 1:
-		grafik = true
 	if rechnen and leute < LEUTE.size() - 1:
 		leute += 1
 		_zuletzt.append("leute")

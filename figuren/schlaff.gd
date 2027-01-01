@@ -32,6 +32,7 @@ var _gr_max := PackedFloat32Array()
 var _auf_o := PackedVector3Array()  # worauf jeder Punkt zuletzt lag (Normale ZERO = auf nichts)
 var _raus := PackedVector3Array()      # wohin ein Punkt gerade aus dem Boden geschoben wurde
 var _auf_n := PackedVector3Array()
+var _von := PackedVector3Array()       # hier war der Punkt, als er zuletzt nach Boden und Waenden gefragt hat
 var _bild := randi() % 12
 var _frage := PhysicsRayQueryParameters3D.new()
 var _still := 0.0
@@ -74,6 +75,7 @@ func beginne(w: Node3D, s: Skeleton3D, tempo: Vector3, dreh := Vector3.ZERO) -> 
 	_auf_o.resize(p.size())
 	_auf_n.resize(p.size())
 	_raus.resize(p.size())
+	_von = p.duplicate()
 	schnell = tempo.length()
 	_rahmen_b = _rahmen(sk.get_bone_global_rest(_nr.pelvis).origin, sk.get_bone_global_rest(_nr.spine_03).origin, sk.get_bone_global_rest(_nr.thigh_l).origin, sk.get_bone_global_rest(_nr.thigh_r).origin)
 	_rahmen_o = _rahmen(sk.get_bone_global_rest(_nr.spine_03).origin, sk.get_bone_global_rest(_nr.neck_01).origin, sk.get_bone_global_rest(_nr.upperarm_l).origin, sk.get_bone_global_rest(_nr.upperarm_r).origin)
@@ -110,6 +112,7 @@ func stoss(s: Vector3, wo := 1) -> void:
 func setze(weg: Vector3) -> void:
 	for i in p.size():
 		p[i] += weg
+	_von = p.duplicate()
 
 
 ## Ein Stueck Zeit. Zurueck: der haerteste neue Aufprall {ort, n, tempo, k} oder leer.
@@ -136,15 +139,26 @@ func schritt(dt: float) -> Dictionary:
 	var haelt := halter.is_finite()
 	if haelt:
 		q[1] = halter
+	# viele zugleich: eher liegen bleiben, das sieht im Getuemmel keiner
+	var viele: bool = welt.menschen.wache > 2
+	var stab_a := _stab_a
+	var stab_b := _stab_b
+	var lang := _lang
+	var gr_a := _gr_a
+	var gr_b := _gr_b
+	var gr_min := _gr_min
+	var gr_max := _gr_max
+	var staebe := stab_a.size()
+	var grenzen := gr_a.size()
 	for runde in (6 if haelt or schnell > 5.0 else 4):
-		for k in _stab_a.size():
-			var a := _stab_a[k]
-			var b := _stab_b[k]
+		for k in staebe:
+			var a := stab_a[k]
+			var b := stab_b[k]
 			var w := q[b] - q[a]
 			var ist := w.length()
 			if ist < 0.0001:
 				continue
-			w *= (ist - _lang[k]) / ist
+			w *= (ist - lang[k]) / ist
 			if haelt and a == 1:
 				q[b] -= w
 			elif haelt and b == 1:
@@ -153,14 +167,14 @@ func schritt(dt: float) -> Dictionary:
 				w *= 0.5
 				q[a] += w
 				q[b] -= w
-		for k in _gr_a.size():
-			var a := _gr_a[k]
-			var b := _gr_b[k]
+		for k in grenzen:
+			var a := gr_a[k]
+			var b := gr_b[k]
 			var w := q[b] - q[a]
 			var ist := w.length_squared()
-			var soll := _gr_min[k]
+			var soll := gr_min[k]
 			if ist >= soll * soll:
-				soll = _gr_max[k]
+				soll = gr_max[k]
 				if ist <= soll * soll:
 					continue
 			if ist < 0.00000001:
@@ -192,13 +206,16 @@ func schritt(dt: float) -> Dictionary:
 		var auf := _auf_o[i]
 		var liegt := n != Vector3.ZERO
 		var k: Object = null
-		if (_bild + i) % 3 == 0 or haelt or u[i].length_squared() > 2.2:
+		var geprueft := false
+		# die Strahlen sind das Teure hier: Schnelle fragen jedes zweite Mal, dafuer den ganzen Weg seit dem letzten Mal
+		if (_bild + i) % 3 == 0 or haelt or (_bild + i) % 2 == 0 and u[i].length_squared() > 2.2:
+			geprueft = true
 			liegt = false
-			var w := o - alt[i]
+			var w := o - _von[i]
 			var l := w.length()
 			var h := {}
 			if l > 0.02:
-				_frage.from = alt[i]
+				_frage.from = _von[i]
 				_frage.to = o + w / l * dick
 				_frage.collision_mask = 1 | 8 | 16 | 64
 				h = raum.intersect_ray(_frage)
@@ -232,6 +249,7 @@ func schritt(dt: float) -> Dictionary:
 					auf = Vector3(o.x, tief, o.z)
 			_auf_n[i] = n if liegt else Vector3.ZERO
 			_auf_o[i] = auf
+			_von[i] = o
 		if not liegt:
 			continue
 		var tempo := -u[i].dot(n)
@@ -243,6 +261,8 @@ func schritt(dt: float) -> Dictionary:
 			_raus[i] = n
 		# rutscht noch ein Stueck
 		q[i] = o - (o - alt[i]).slide(n) * minf(1.0, (0.35 if tempo > 3.0 else 0.2) * dt * 60.0)
+		if geprueft:
+			_von[i] = q[i]
 	var schnellste := 0.0
 	var bremse := 1.0 - minf(0.5, (2.2 if haelt else 0.5) * dt)
 	for i in zahl:
@@ -259,7 +279,7 @@ func schritt(dt: float) -> Dictionary:
 	# je laenger er schon liegt, desto weniger Zappeln reicht zum Einschlafen
 	var ruhig := 0.3 if _seit < 1.5 else 0.8 if _seit < 3.0 else 2.0
 	_still = _still + dt if schnell < ruhig else 0.0
-	if not haelt and (_still > 0.3 or _seit > 7.0 and schnell < 5.0 or _seit > 14.0):
+	if not haelt and (_still > (0.15 if viele else 0.3) or _seit > (3.5 if viele else 7.0) and schnell < 5.0 or _seit > 14.0):
 		wach = false
 	zeige()
 	return hart
