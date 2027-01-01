@@ -340,6 +340,8 @@ func um_mich(delta: float) -> void:
 	var getragen: bool = sp.getragen > 0.0 or sp.hoch > 0.5
 	var voraus := 1.2 + tempo * 0.36
 	var wucht: Node = welt.geraet.wucht if welt.geraet.traegt() else null
+	var riese: bool = welt.geraet.riesig()
+	var eng := 0.6 if not riese else 0.95
 	for m in liste:
 		var w: Vector3 = m.position - p
 		if absf(w.x) > 9.0 or absf(w.z) > 9.0 or absf(w.y) > 3.0 or m.gehalten or not m.visible:
@@ -348,13 +350,16 @@ func um_mich(delta: float) -> void:
 		w.y = 0.0
 		var l := w.length()
 		if m.unten():
-			if l < 0.7 and absf(hoehe) < 0.5:
+			if riese:
+				if l < 0.8 and absf(hoehe) < 0.6 and sp.am_boden and tempo > 1.0:
+					wucht.tritt(m)
+			elif l < 0.7 and absf(hoehe) < 0.5:
 				sp.auf_mensch = true        # ueber ihn drueber steigen
 			continue
 		if not m.steht():
 			continue
 		if wucht and wucht.rammt(tempo):
-			if l < (1.4 if m.bande else 0.7) and absf(hoehe) < 1.5 and w.dot(vor) > -0.3:
+			if l < (1.4 if m.bande else 0.7) + (0.5 if riese else 0.0) and absf(hoehe) < 1.5 and w.dot(vor) > -0.3:
 				wucht.ramme(m, w, vor, tempo)
 			continue
 		if wucht and not sp.am_boden and sp.velocity.y < -3.0:
@@ -378,7 +383,7 @@ func um_mich(delta: float) -> void:
 			if l < 0.6 and sp.hoch < 0.9:
 				m.schlag(vor * 5.0 + Vector3.UP * 2.0)
 			continue
-		if l < 0.6:
+		if l < eng:
 			var weg := w / l if l > 0.02 else Vector3(sin(sp.blick), 0, cos(sp.blick))
 			if tempo > 5.2 and vor.dot(weg) > 0.4 and m.was != "taumelt":
 				m.schlag(vor * minf(tempo * 0.8, 10.0) + Vector3.UP * (1.0 if tempo < 9.0 else 2.5))

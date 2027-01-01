@@ -26,6 +26,7 @@ func auf() -> void:
 	visible = true
 	_los = 0.25                    # der Finger vom Knopf soll nicht gleich waehlen
 	welt.klang.kurz("einrasten", -9.0, 1.25)
+	welt.geraet.repariere()
 	queue_redraw()
 
 
@@ -41,7 +42,7 @@ func _process(delta: float) -> void:
 
 func _karten() -> Dictionary:
 	var namen: Array = welt.geraet.TEILE.keys()
-	var b := minf(250.0, size.x * 0.34)
+	var b := minf(250.0, size.x * 0.96 / namen.size() - 22.0)
 	var h := minf(300.0, size.y - 96.0)
 	var aus := {}
 	for i in namen.size():

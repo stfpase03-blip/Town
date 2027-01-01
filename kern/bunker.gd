@@ -317,6 +317,10 @@ func _werkstatt() -> void:
 	n.rolle(Vector3(-3.7, 0.0, w - 1.0), 0.645, 0.645, 0.05, TOR_ROT.lightened(0.05), Netz.GLATT, Netz.LACK, 20)
 	n.rolle(Vector3(-3.7, 0.1, w - 0.72), 0.035, 0.035, 1.75, STAHL, Netz.GLATT, Netz.METALL, 8)
 	n.fest_kiste(Vector3(-3.7, 0.95, w - 0.95), Vector3(0.95, 1.9, 0.95))
+	# daneben das grosse fuer den Riesen
+	n.rolle(Vector3(-7.0, 0.0, w - 1.5), 1.0, 0.95, 0.14, Color(0.26, 0.27, 0.29), Netz.BLECH, Netz.METALL, 24)
+	n.rolle(Vector3(-7.0, 0.0, w - 1.5), 1.03, 1.03, 0.05, TOR_ROT.lightened(0.05), Netz.GLATT, Netz.LACK, 24)
+	n.fest_kiste(Vector3(-7.0, 1.6, w - 1.5), Vector3(1.5, 3.2, 1.3))
 	_k(n, -4.5, -2.9, 0.05, 2.6, w - 0.07, w - 0.02, Color(0.36, 0.37, 0.4), Netz.BLECH)
 	_k(n, 2.9, 4.5, 0.05, 2.6, w - 0.07, w - 0.02, Color(0.36, 0.37, 0.4), Netz.BLECH)
 	_k(n, 2.95, 4.45, 2.2, 2.3, w - 0.34, w - 0.04, STAHL, Netz.BLECH, Netz.METALL)
@@ -345,7 +349,8 @@ func _werkstatt() -> void:
 
 
 ## Der Anzug auf seinem Staender: ein eigenes stilles Skelett in ruhiger Haltung. Erst wenn es meine Figur gibt.
-func _stelle_anzug() -> void:
+func _stelle_anzug(name_ := "anzug", ort := Vector3(-3.7, -T + 0.05 + 0.14, BANK_Z - 1.0)) -> void:
+	var riese := name_ == "riese"
 	var figur: Node3D = welt.spieler.figur
 	var mein: Skeleton3D = figur.find_children("*", "Skeleton3D", true, false)[0]
 	var a: Animation = figur.anim.get_animation("x/schlag1")
@@ -355,12 +360,13 @@ func _stelle_anzug() -> void:
 	for i in mein.get_bone_count():
 		sk.set_bone_parent(i, mein.get_bone_parent(i))
 		sk.set_bone_rest(i, mein.get_bone_rest(i))
-	_teile.anzug = Node3D.new()
-	add_child(_teile.anzug)
-	_teile.anzug.position = Vector3(-3.7, -T + 0.05 + 0.14, BANK_Z - 1.0)
-	_teile.anzug.rotation.y = PI - 0.25
-	_teile.anzug.scale = Vector3.ONE * mein.global_basis.get_scale().y
-	_teile.anzug.add_child(sk)
+	var halter := Node3D.new()
+	_teile[name_] = halter
+	add_child(halter)
+	halter.position = ort
+	halter.rotation.y = PI - 0.25
+	halter.scale = Vector3.ONE * 1.06       # so gross wie ich (figuren/ich.gd)
+	halter.add_child(sk)
 	sk.reset_bone_poses()              # (Haltungen gelten erst, wenn es im Baum haengt)
 	for s in ["l", "r"]:            # Arme haengen herunter, leicht abgespreizt
 		var w := sk.find_bone("upperarm_" + s)
@@ -373,8 +379,12 @@ func _stelle_anzug() -> void:
 		var name := str(a.track_get_path(t).get_concatenated_subnames())
 		if a.track_get_type(t) == Animation.TYPE_ROTATION_3D and ["index", "middle", "ring", "pinky", "thumb"].any(func(x): return name.begins_with(x)):
 			sk.set_bone_pose_rotation(sk.find_bone(name), mein.get_bone_rest(sk.find_bone(name)).basis.get_rotation_quaternion().slerp(a.rotation_track_interpolate(t, 0.0), 0.45))
-	var mi: MeshInstance3D = preload("res://figuren/anzug.gd").haenge_an(mein.get_node("SuperHero_Male"), mein, sk)
-	var mat: ShaderMaterial = preload("res://figuren/anzug.gd").material().duplicate()
+	var bau: GDScript = preload("res://figuren/riese.gd") if riese else preload("res://figuren/anzug.gd")
+	if riese:
+		bau.wachse(halter, sk, 1.0)
+	var mi: MeshInstance3D = bau.haenge_an(mein.get_node("SuperHero_Male"), mein, sk)
+	var mat: ShaderMaterial = bau.material().duplicate()
+	mat.set_shader_parameter("ab", 0)
 	mat.set_shader_parameter("offen", 1.0)
 	mat.set_shader_parameter("blut", 0.0)
 	mi.set_surface_override_material(0, mat)
@@ -385,6 +395,7 @@ func _stelle_anzug() -> void:
 func _zeige_teile() -> void:
 	if not _teile.has("anzug"):
 		_stelle_anzug()
+		_stelle_anzug("riese", Vector3(-7.0, -T + 0.05 + 0.14, BANK_Z - 1.5))
 	_gezeigt = welt.geraet.teil
 	for t in _teile:
 		_teile[t].visible = t != _gezeigt

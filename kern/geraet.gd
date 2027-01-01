@@ -7,17 +7,23 @@ extends Node
 const Anzug := preload("res://figuren/anzug.gd")
 const Wucht := preload("res://figuren/wucht.gd")
 const Riese := preload("res://figuren/riese.gd")
+const Riesenkampf := preload("res://figuren/riesenkampf.gd")
 const DATEI := "user://geraet.txt"
 const TEILE := {
 	"arme": {"name": "Greifarme", "knopf": "Arme", "text": ["Klettern und ziehen", "Packen und werfen", "Schlagen von weit weg"]},
 	"anzug": {"name": "Metallanzug", "knopf": "Anzug", "text": ["Viel mehr Leben", "Rennt schnell, springt weit", "Rammen, einschlagen, werfen"]},
-	"riese": {"name": "Riesenanzug", "knopf": "Riese", "text": ["Drei Meter gross", "Helm schliesst sich ganz", "Am staerksten"]},
+	"riese": {"name": "Riesenanzug", "knopf": "Riese", "text": ["Drei Meter groß, mit Maske", "Autos als Keule, rollt schnell", "Geht langsam kaputt"]},
 }
 const PANZER := 0.65             # so viel von jedem Treffer kommt durch den Anzug
 const HEILT := 0.02              # so viel Leben extra fuer jeden Besiegten
 const DAUER := 0.85              # so lange waechst er ueber mich
 const RENNT := 18.0              # volles Tempo im Anzug (zu Fuss 6,6; auf den Armen 17)
 const SPRUNG := 13.2             # Absprung mit Anzug (ohne: 6,2)
+# Riesenanzug
+const ROLLT := 24.0              # volles Tempo auf seinen Raedern
+const SATZ := 10.0               # er springt schwer
+const HAELT := 0.60              # so viel von jedem Treffer geht in die Platten, an mich kommt nichts
+const BAUT := 40.0               # so lange baut das Geraet einen ganz kaputten wieder auf (s)
 
 var welt: Node3D
 var teil := "arme"
@@ -32,7 +38,14 @@ var _mat_riese: ShaderMaterial
 var _haltung: SkeletonModifier3D
 var _sk: Skeleton3D
 var _gleich := 0.0              # nach dem Wechsel faltet sich das Neue von selbst aus
-var wucht: Wucht
+var wucht: Wucht                # der, der gerade gilt
+var heil := 1.0                 # Riesenanzug: 1 = ganz, 0 = faellt auseinander
+var kaputt := 0.0               # > 0: so lange baut ihn das Geraet noch
+var _wuchten := {}
+var _ab := 0                    # abgefallene Stuecke, ein Bit je Stueck
+var _sagt := ""                 # steht kurz auf dem Knopf ("Zu eng")
+var _sagt_t := 0.0
+var _gross_jetzt := false
 var _bogen: Array = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
 var _nr_bogen := 0
 var _blut := 0.0
@@ -56,6 +69,8 @@ func _ready() -> void:
 	_haltung.beginne(_sk)
 	wucht = Wucht.new()
 	wucht.beginne(welt, _sk)
+	_wuchten = {"anzug": wucht, "riese": Riesenkampf.new()}
+	_wuchten.riese.beginne(welt, _sk)
 	_zeige(0.0)
 
 
@@ -77,8 +92,74 @@ static func _wuchs(k: float) -> float:
 	return smoothstep(0.25, 1.0, k)
 
 
+func rennt() -> float:
+	return ROLLT if riesig() else RENNT
+
+
+func sprung() -> float:
+	return SATZ if riesig() else SPRUNG
+
+
+func rollt() -> bool:
+	return riesig() and wucht.rollt()
+
+
 func knopf() -> String:
+	if _sagt_t > 0.0:
+		return _sagt
+	if teil == "riese" and kaputt > 0.0:
+		return "Baut %d" % ceili(kaputt)
 	return TEILE[teil].knopf
+
+
+func _sage(t: String) -> void:
+	_sagt = t
+	_sagt_t = 1.6
+	welt.klang.kurz("einrasten", -8.0, 0.8)
+
+
+## Der Riese wird getroffen (s wie in kern/leben.gd): die Platten halten es aus, bis sie eine nach der anderen abfallen.
+func getroffen(s: float) -> void:
+	heil = maxf(0.0, heil - s * HAELT)
+	for nr in range(1, Riese.STUECKE + 1):
+		if heil < 1.0 - float(nr) / (Riese.STUECKE + 1) and not _ab & (1 << nr):
+			_wirf_ab(nr)
+			welt.klang.kurz("platte_ab", -2.0, randf_range(0.94, 1.06))
+			welt.kamera.stoss(0.08)
+	if heil <= 0.0:
+		_falle_auseinander()
+
+
+func _wirf_ab(nr: int) -> void:
+	_ab |= 1 << nr
+	_mat_riese.set_shader_parameter("ab", _ab)
+	var w := TAU * randf()
+	welt.wracks.truemmer.teil(Riese.stueck(nr, _sk), Vector3(sin(w) * 6.0, 3.0, cos(w) * 6.0))
+
+
+func _falle_auseinander() -> void:
+	for nr in range(1, 11):
+		if not _ab & (1 << nr):
+			_wirf_ab(nr)
+	welt.arme.lass_los()
+	an = false
+	offen = 0.0
+	kaputt = BAUT
+	_zeige(0.0)
+	welt.spieler.figur.reset_physics_interpolation()      # sonst bin ich noch ein Bild lang riesig
+	welt.leben.schutz = maxf(welt.leben.schutz, 1.2)
+	welt.spieler.velocity.y = 6.0
+	welt.spieler.am_boden = false
+	welt.klang.kurz("riese_kaputt", 0.0)
+	welt.kamera.stoss(0.25)
+
+
+## Alle Platten wieder dran (Werkbank, oder das Geraet hat ihn neu gebaut)
+func repariere() -> void:
+	heil = 1.0
+	kaputt = 0.0
+	_ab = 0
+	_mat_riese.set_shader_parameter("ab", 0)
 
 
 func draussen() -> bool:
@@ -92,11 +173,21 @@ func umschalten() -> void:
 		if not an:
 			if offen > 0.0 and form != teil:
 				return            # der andere faltet sich noch ein
+			if teil == "riese" and offen == 0.0:
+				if kaputt > 0.0:
+					welt.klang.kurz("einrasten", -8.0, 0.8)
+					return
+				if welt.bunker.innen:
+					_sage("Nur oben")
+					return
+				if not welt.spieler.platz_fuer_riesen():
+					_sage("Zu eng")
+					return
 			form = teil
 		an = not an
 		if not an:
 			welt.arme.lass_los()
-		welt.klang.kurz("anzug_an" if an else "anzug_aus", -4.0)
+		welt.klang.kurz(("riese_" if form == "riese" else "anzug_") + ("an" if an else "aus"), -4.0)
 
 
 ## Alles zurueck ins Geraet (umgehauen, Wechsel an der Werkbank)
@@ -112,6 +203,7 @@ func waehle(neu: String) -> void:
 		return
 	einfahren()
 	teil = neu
+	repariere()
 	_gleich = 1.7 if form == "riese" and offen > 0.0 else 1.0
 	welt.klang.kurz("einrasten", -3.0)
 	if merken:
@@ -131,8 +223,17 @@ func erinnere() -> void:
 func _process(delta: float) -> void:
 	if _gleich > 0.0:
 		_gleich -= delta
-		if _gleich <= 0.0 and not draussen():
+		if _gleich <= 0.0 and not draussen() and not (teil == "riese" and welt.bunker.innen):
 			umschalten()
+	_sagt_t -= delta
+	if kaputt > 0.0:
+		kaputt -= delta
+		if kaputt <= 0.0:
+			repariere()
+	elif offen == 0.0 and heil < 1.0:
+		heil += delta / BAUT          # eingefaltet baut ihn das Geraet langsam wieder auf
+		if heil >= 1.0:
+			repariere()
 	var soll := 1.0 if an else 0.0
 	if offen != soll:
 		offen = move_toward(offen, soll, delta / (DAUER if form != "riese" else 1.5))
@@ -156,6 +257,12 @@ func _process(delta: float) -> void:
 func _zeige(k: float) -> void:
 	_gezeigt = k
 	var r := form == "riese"
+	if wucht != _wuchten[form]:
+		wucht.an_aus(false)
+		wucht = _wuchten[form]
+	if _gross_jetzt != (r and k > 0.6 and not _probe):
+		_gross_jetzt = not _gross_jetzt
+		welt.spieler.werde_gross(_gross_jetzt)
 	_mi.visible = k > 0.0 and not r
 	_mi_riese.visible = k > 0.0 and r
 	(_mat_riese if r else _mat).set_shader_parameter("offen", k)
@@ -177,6 +284,9 @@ func _zeige(k: float) -> void:
 func probe(zeigen: bool) -> void:
 	_probe = zeigen
 	_zeige(0.5 if zeigen else offen)
+	# den Riesen und ein abgefallenes Stueck daneben, sonst uebersetzt es mitten im Kampf
+	_mi_riese.visible = zeigen or _mi_riese.visible
+	_mat_riese.set_shader_parameter("offen", 0.5 if zeigen else offen)
 
 
 ## Es spritzt quer ueber den Anzug, passend zu dem, was ich tue (Hoehe ueber dem Boden in der Mitte, Steigung nach links, wie breit, wie stark).

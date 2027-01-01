@@ -76,6 +76,9 @@ func beginne(w: Node3D) -> void:
 	welt.bunker._zeige_teile()                 # der Anzug auf dem Staender
 	_staender = welt.bunker._teile.anzug.duplicate()
 	_schau.add_child(_staender)
+	var stueck: MeshInstance3D = welt.geraet.Riese.stueck(1, welt.geraet._sk)      # eine abgefallene Platte
+	_schau.add_child(stueck)
+	stueck.position = -stueck.get_aabb().get_center()
 	_staender.visible = true
 	_staender.position = Vector3.ZERO
 	_alle_sorten()

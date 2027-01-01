@@ -712,6 +712,44 @@ for name_, um_ in (("anzug_an_1", False), ("anzug_aus_1", True)):
                    (gedaempft(tempo(lies("%sSoft_medium_00%d.mp3" % (I, k % 4)), 0.8), 520), 0.35, t_)]
     teile_ += [(gedaempft(rau(tempo(lies(I + "Soft_heavy_002.mp3"), 0.6), 6), 480), 1.0, 0.8), (nur_anschlag(gedaempft(tempo(lies(I + "Metal_heavy_002.mp3"), 0.35), 560), 0.05), 0.5, 0.8)]
     schreibe(name_, mix(1.15, *teile_), 0.72, 0.25)
+# Riesenanzug: wie der kleine, aber noch tiefer, breiter und laenger. Nichts klingelt.
+zr = np.random.default_rng(610)
+for i in range(3):
+    sr_ = lies("%sSoft_heavy_00%d.mp3" % (I, i))
+    pr_ = lies("%sPunch_heavy_00%d.mp3" % (I, i))
+    wr_ = lies("%sWood_heavy_00%d.mp3" % (I, i))
+    br_ = lies("%sfootstep_concrete_00%d.mp3" % (G + "/impact-sounds/", i))
+    mr_ = nur_anschlag(gedaempft(tempo(lies("%sMetal_heavy_00%d.mp3" % (I, i)), 0.30), 560), 0.07)
+    schreibe("riesenschritt_%d" % (i + 1), mix(0.42, (gedaempft(rau(tempo(sr_, 0.42 + 0.03 * i), 8), 400), 1.0, 0.0), (gedaempft(tempo(br_, 0.42), 560), 0.55, 0.0), (mr_, 0.25, 0.02)), 0.72, 0.5)
+    schreibe("riesenfaust_%d" % (i + 1), mix(0.7, (gedaempft(rau(tempo(sr_, 0.46 + 0.03 * i), 9), 460), 1.0, 0.0), (gedaempft(rau(tempo(pr_, 0.55), 6), 600), 0.95, 0.004), (nur_anschlag(gedaempft(tempo(wr_, 0.45), 760), 0.07), 0.5, 0.04), (mr_, 0.4, 0.0)), 0.94, 0.45)
+    schreibe("platte_ab_%d" % (i + 1), mix(0.75, (gedaempft(rau(tempo(wr_, 0.5), 5), 620), 1.0, 0.0), (mr_, 0.7, 0.0), (gedaempft(tempo(lies(RP + "creak%d.mp3" % (i + 1)), 0.6), 720), 0.35, 0.03), (gedaempft(tempo(br_, 0.5), 620), 0.5, 0.34), (mr_, 0.35, 0.36)), 0.84, 0.4)
+    if i == 2:
+        continue
+    schreibe("riesenhieb_%d" % (i + 1), mix(0.6, (gedaempft(tempo(lies(G + "/opengameart/whoosh-%d.mp3" % (2 + 2 * i)), 0.46), 620), 1.0, 0.0), (gedaempft(luft(0.45, 260, 520, 0.4, zr), 640), 0.7, 0.0)), 0.7, 0.4)
+    schreibe("auto_hoch_%d" % (i + 1), mix(0.8, (gedaempft(rau(tempo(sr_, 0.6), 6), 520), 0.9, 0.0), (mr_, 0.5, 0.0), (gedaempft(tempo(lies(RP + "creak%d.mp3" % (i + 1)), 0.5), 780), 0.7, 0.08), (gedaempft(tempo(lies(RP + "creak%d.mp3" % (i + 2)), 0.45), 700), 0.5, 0.3)), 0.72, 0.35)
+for name_, um_ in (("riese_an_1", False), ("riese_aus_1", True)):
+    teile_ = [(gedaempft(luft(1.4, 420 if um_ else 220, 220 if um_ else 420, 0.5, zr), 480), 0.5, 0.0)]
+    for k in range(11):
+        t_ = 0.06 + 0.115 * k + 0.01 * (k % 3)
+        h_ = (0.50 - 0.014 * k) if um_ else (0.36 + 0.014 * k)
+        teile_ += [(nur_anschlag(gedaempft(tempo(lies("%sWood_heavy_00%d.mp3" % (I, k % 4)), h_), 560), 0.06), 0.45 + 0.03 * k, t_),
+                   (gedaempft(tempo(lies("%sSoft_heavy_00%d.mp3" % (I, k % 4)), 0.6), 460), 0.4, t_)]
+    teile_ += [(gedaempft(rau(tempo(lies(I + "Soft_heavy_002.mp3"), 0.42), 8), 420), 1.1, 1.40), (nur_anschlag(gedaempft(tempo(lies(I + "Metal_heavy_002.mp3"), 0.28), 480), 0.08), 0.5, 1.40)]
+    schreibe(name_, mix(1.9, *teile_), 0.82, 0.25)
+teile_ = [(gedaempft(rau(tempo(lies(I + "Soft_heavy_001.mp3"), 0.36), 9), 430), 1.0, 0.0), (gedaempft(luft(1.2, 500, 220, 0.1, zr), 560), 0.4, 0.0)]
+for k in range(8):
+    teile_ += [(nur_anschlag(gedaempft(tempo(lies("%sWood_heavy_00%d.mp3" % (I, k % 4)), 0.42 + 0.03 * (k % 3)), 620), 0.07), 0.6 - 0.05 * k, 0.1 + 0.13 * k + 0.03 * zr.random()),
+               (nur_anschlag(gedaempft(tempo(lies("%sMetal_heavy_00%d.mp3" % (I, k % 4)), 0.33), 560), 0.06), 0.35 - 0.03 * k, 0.16 + 0.13 * k)]
+schreibe("riese_kaputt_1", mix(1.7, *teile_), 0.94, 0.3)
+# rollen = schwere Raeder auf Asphalt: tiefes Rauschen mit leichtem Poltern, genau im Kreis (ganze Schwingungen in 2 s)
+n_ = int(R * 2)
+f_ = np.fft.rfftfreq(n_, 1 / R)
+ph_ = np.exp(2j * np.pi * zr.random(len(f_)))
+st_ = np.exp(-(np.log2(np.maximum(f_, 1) / 300) / 0.55) ** 2)
+ro_ = norm(np.fft.irfft(ph_ * st_, n_))
+t_ = np.arange(n_) / R
+ro_ = ro_ * (0.75 + 0.18 * np.sin(2 * np.pi * 9 * t_) + 0.10 * np.sin(2 * np.pi * 14 * t_ + 1.0))
+schreibe("rollen_1", ro_, 0.6, 0.0005)
 schreibe("einrasten_1", mix(0.34, (nur_anschlag(gedaempft(tempo(lies(I + "Wood_medium_002.mp3"), 0.6), 680), 0.05), 0.9, 0.0), (gedaempft(rau(tempo(lies(I + "Soft_heavy_001.mp3"), 0.8), 4), 520), 1.0, 0.08)), 0.6, 0.45)
 schreibe("umgehauen_1", mix(1.1, (band(rau(tempo(lies(I + "Punch_heavy_003.mp3"), 0.6), 6), 205, 700), 1.0, 0.0), (band(rau(tempo(lies(I + "Plank_medium_001.mp3"), 0.5), 5), 205, 600), 0.6, 0.4), (band(luft(0.8, 700, 260, 0.2, zb), 210, 900), 0.25, 0.1)), 0.8, 0.35)
 # Herzschlag: zwei dumpfe Schlaege je Sekunde

@@ -8,6 +8,7 @@ uniform vec3 silber : source_color = vec3(0.74, 0.77, 0.81);
 uniform vec3 arm : source_color = vec3(0.62, 0.035, 0.085);
 uniform float offen = 1.0;      // 0 = steckt im Geraet am Ruecken, 1 = ganz angezogen
 uniform float blut = 0.0;
+uniform int ab = 0;             // welche Stuecke des Riesen schon abgefallen sind (ein Bit je Stueck, COLOR.a)
 uniform vec4 bogen[4];          // Spritzer vom Katana: Hoehe, Steigung, Breite, Staerke (kern/geraet.gd beflecke())
 
 varying vec3 ort;
@@ -168,6 +169,9 @@ void vertex() {
 	ort = CUSTOM0.xyz;
 	teil = COLOR.g;
 	art = COLOR.r;
+	if (ab > 0 && (ab & (1 << int(round((1.0 - COLOR.a) * 20.0)))) > 1) {
+		VERTEX = vec3(0.0);      // alle Ecken an einer Stelle = nichts zu sehen
+	}
 	VERTEX += NORMAL * (1.0 - teil) * 0.011;
 }
 

@@ -415,6 +415,10 @@ func _waehle(dt: float) -> void:
 		r = []
 		l = []
 		ruecken = Vector2.ZERO
+	_setze_haltung(r, l, ruecken, rasch, dt)
+
+
+func _setze_haltung(r: Array, l: Array, ruecken: Vector2, rasch: float, dt: float) -> void:
 	var u := 1.0 - exp(-dt * rasch)
 	if not r.is_empty():
 		_r = [r[0], r[1]] if _stark.x < 0.02 else [_hin(_r[0], r[0], u), _hin(_r[1], r[1], u)]

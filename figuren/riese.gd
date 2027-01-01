@@ -10,6 +10,7 @@ const HALS := -0.070             # so tief sinkt der Kopf in den Kragen
 const SCHULTER := 0.125          # so weit ruecken die Arme nach aussen
 const HUEFTE := 0.075
 const HAND := 1.75
+const STUECKE := 8               # so viele fallen nacheinander ab; 9 Helm und 10 Brust erst ganz am Ende
 
 # Wie viel dicker: [Stelle, quer, tief]
 const ARM := [[0.225, 1.0], [0.30, 0.85], [0.70, 0.90], [0.74, 1.0], [1.2, 1.0]]
@@ -18,6 +19,9 @@ const BEIN := [[0.0, 0.85], [0.60, 0.85], [0.80, 0.88], [1.0, 1.0]]
 
 static var _netz: ArrayMesh
 static var _mat: ShaderMaterial
+static var _nr: PackedInt32Array         # je Ecke: zu welchem Stueck sie gehoert, 0 = faellt nie ab
+static var _stuecke := {}                # Nr -> [Netz, Knochen], einzeln zum Wegfliegen
+static var _stueck_mat: ShaderMaterial
 static var _art: PackedFloat32Array      # je Ecke: 0 dunkel, 0.25 Helm, 0.5 silbern, 1 rot (COLOR.r im Shader)
 
 
@@ -72,6 +76,7 @@ static func netz(koerper: MeshInstance3D, sk: Skeleton3D) -> ArrayMesh:
 	Anzug._b = PackedFloat32Array()
 	Anzug._i = PackedInt32Array()
 	_art = PackedFloat32Array()
+	_nr = PackedInt32Array()
 	_platten(sk, koerper.skin)
 	var je: int = a[Mesh.ARRAY_BONES].size() / alt
 	var neu: int = Anzug._v.size()
@@ -90,7 +95,7 @@ static func netz(koerper: MeshInstance3D, sk: Skeleton3D) -> ArrayMesh:
 	var ge: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
 	for i in neu:
 		ort.append_array([Anzug._v[i].x, Anzug._v[i].y, Anzug._v[i].z])
-		farbe[alt + i] = Color(_art[i] if i < _art.size() else 0.5, 1.0, Anzug._b[i])
+		farbe[alt + i] = Color(_art[i] if i < _art.size() else 0.5, 1.0, Anzug._b[i], 1.0 - 0.05 * (_nr[i] if i < _nr.size() else 0))
 		for j in je:
 			kn.append(Anzug._k[i] if j == 0 else 0)
 			ge.append(1.0 if j == 0 else 0.0)
@@ -115,6 +120,7 @@ static func netz(koerper: MeshInstance3D, sk: Skeleton3D) -> ArrayMesh:
 	_netz.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, aus, [], {},
 		Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | (Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if je == 8 else 0))
 	_netz.surface_set_material(0, material())
+	_einzeln(sk, koerper.skin, farbe, alt, idx)
 	return _netz
 
 
@@ -145,6 +151,62 @@ static func wachse(modell: Node3D, sk: Skeleton3D, k: float, grund := 1.06) -> v
 
 # ---------------------------------------------------------------- Platten
 
+static func _stueck(nr: int) -> void:
+	while _nr.size() < Anzug._v.size():
+		_nr.append(nr)
+
+
+## Jedes Stueck, das abfallen kann, noch einmal als eigenes Netz ohne Skelett, schon in der vollen Groesse
+static func _einzeln(sk: Skeleton3D, haut: Skin, farbe: PackedColorArray, alt: int, idx: PackedInt32Array) -> void:
+	_stueck_mat = material().duplicate()
+	_stueck_mat.set_shader_parameter("offen", 1.0)
+	_stueck_mat.set_shader_parameter("blut", 0.45)
+	_stueck_mat.set_shader_parameter("ab", 0)
+	_stuecke = {}
+	for nr in range(1, 11):
+		var neu := {}
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var f := PackedColorArray()
+		var o := PackedFloat32Array()
+		var j := PackedInt32Array()
+		var b := -1
+		for i in idx:
+			var e := i - alt
+			if e < 0 or _nr[e] != nr:
+				continue
+			if not neu.has(e):
+				neu[e] = v.size()
+				b = Anzug._k[e]
+				v.append(Anzug._v[e] * 1.06 * GROSS)
+				n.append(Anzug._n[e])
+				f.append(farbe[i])
+				o.append_array([Anzug._v[e].x, Anzug._v[e].y, Anzug._v[e].z])
+			j.append(neu[e])
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = n
+		a[Mesh.ARRAY_COLOR] = f
+		a[Mesh.ARRAY_CUSTOM0] = o
+		a[Mesh.ARRAY_INDEX] = j
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		m.surface_set_material(0, _stueck_mat)
+		var name := String(haut.get_bind_name(b))
+		_stuecke[nr] = [m, sk.find_bone(name) if name != "" else haut.get_bind_bone(b)]
+
+
+## Ein Stueck, so wie es gerade an mir sitzt (fuer truemmer.teil())
+static func stueck(nr: int, sk: Skeleton3D) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _stuecke[nr][0]
+	var b: int = _stuecke[nr][1]
+	var l := sk.global_transform * sk.get_bone_global_pose(b) * sk.get_bone_global_rest(b).affine_inverse()
+	mi.set_meta("lage", Transform3D(l.basis.orthonormalized(), l.origin))
+	return mi
+
+
 ## Alles seit dem letzten Mal bekommt diese Farbe
 static func _male(art: float) -> void:
 	while _art.size() < Anzug._v.size():
@@ -168,30 +230,39 @@ static func _platten(sk: Skeleton3D, haut: Skin) -> void:
 		Anzug._schale(o, Vector3(s * 0.300, 1.472, -0.068), Vector3(0.092, 0.152, 0.156), Vector3(s * 0.05, 1, 0), 1.85)
 		Anzug._schale(o, Vector3(s * 0.222, 1.478, -0.066), Vector3(0.138, 0.196, 0.190), Vector3(s * -0.05, 1, 0), 2.1)
 		Anzug._schale(o, Vector3(s * 0.216, 1.512, -0.066), Vector3(0.146, 0.186, 0.178), Vector3(s * -0.05, 1, 0), 1.15)
+		_stueck(1 if s > 0.0 else 5)
 		Anzug._schale(nr["lowerarm" + e], Vector3(s * 0.463, 1.455, -0.085), Vector3(0.066, 0.072, 0.082), Vector3(0, 0, -1), 1.35)
 		# Unterarm: schwerer Panzer, zur Hand hin schmaler, mit Ringnut
 		_rolle(nr["lowerarm" + e], Vector3(s * 0.492, 1.4555, -0.069), Vector3(s, 0, 0), [[0.074, 0.010], [0.112, 0.0], [0.128, 0.012], [0.131, 0.034], [0.118, 0.042], [0.118, 0.050], [0.130, 0.058], [0.120, 0.135], [0.108, 0.142], [0.108, 0.150], [0.116, 0.158], [0.104, 0.205], [0.088, 0.212], [0.066, 0.200]])
 		_kiste(nr["lowerarm" + e], Vector3(s * 0.585, 1.565, -0.069), Vector3(0.070, 0.022, 0.060), 0.018, Vector2(0.85, 0.75))
+		_stueck(8 if s > 0.0 else 2)
 		# Handruecken
 		_kiste(nr["hand" + e], Vector3(s * 0.768, 1.490, -0.060), Vector3(0.052, 0.018, 0.050), 0.017, Vector2(0.85, 0.8))
 		_male(farbe)
+		_stueck(0)
 		# ---- Bein
 		Anzug._schale(nr["thigh" + e], Vector3(s * 0.160, 0.900, -0.036), Vector3(0.140, 0.120, 0.165), Vector3(s, 0.35, 0), 1.25)
 		_rolle(nr["thigh" + e], Vector3(s * 0.130, 0.935, -0.036), -U, [[0.090, 0.030], [0.126, 0.0], [0.146, 0.022], [0.150, 0.100], [0.140, 0.170], [0.144, 0.180], [0.138, 0.235], [0.116, 0.270], [0.102, 0.280], [0.085, 0.265]])
-		_rolle(nr["calf" + e], Vector3(s * 0.116, 0.500, -0.062), -U, [[0.080, 0.020], [0.098, 0.0], [0.112, 0.014], [0.126, 0.080], [0.126, 0.170], [0.112, 0.260], [0.104, 0.300], [0.110, 0.312], [0.110, 0.345], [0.100, 0.356], [0.080, 0.350]])
 		_kiste(nr["thigh" + e], Vector3(s * 0.134, 0.785, 0.094), Vector3(0.072, 0.105, 0.040), 0.040, Vector2(1.28, 1.05), Basis(R, 0.05) * Basis(U, s * 0.18))
+		_stueck(0 if s > 0.0 else 6)
+		_rolle(nr["calf" + e], Vector3(s * 0.116, 0.500, -0.062), -U, [[0.080, 0.020], [0.098, 0.0], [0.112, 0.014], [0.126, 0.080], [0.126, 0.170], [0.112, 0.260], [0.104, 0.300], [0.110, 0.312], [0.110, 0.345], [0.100, 0.356], [0.080, 0.350]])
 		_kiste(nr["calf" + e], Vector3(s * 0.116, 0.548, 0.052), Vector3(0.076, 0.070, 0.052), 0.046, Vector2(0.84, 0.9))
 		_kiste(nr["calf" + e], Vector3(s * 0.116, 0.335, 0.052), Vector3(0.066, 0.150, 0.048), 0.050, Vector2(1.36, 1.25), Basis(R, 0.03))
 		_kiste(nr["calf" + e], Vector3(s * 0.116, 0.370, -0.155), Vector3(0.060, 0.100, 0.040), 0.046, Vector2(1.28, 1.35))
+		_stueck(4 if s > 0.0 else 0)
 		_groesser(func(): Anzug._stiefel(nr, e, s), Vector3(s * 0.116, 0.0, -0.045), Vector3(1.60, 1.30, 1.34))
 		_kiste(nr["ball" + e], Vector3(s * 0.116, 0.062, 0.140), Vector3(0.082, 0.046, 0.072), 0.034, Vector2(0.82, 0.62))
 		_kiste(nr["foot" + e], Vector3(s * 0.116, 0.120, 0.020), Vector3(0.072, 0.048, 0.060), 0.030, Vector2(0.85, 0.55), Basis(R, 0.42))
 		_kiste(nr["foot" + e], Vector3(s * 0.116, 0.065, -0.190), Vector3(0.066, 0.060, 0.034), 0.026, Vector2(0.85, 0.8))
 		# ---- Brust: eine dicke Platte je Seite, darunter die Flanke
 		var br: int = nr["spine_03"]
+		_stueck(0)
 		_kiste(br, Vector3(s * 0.124, 1.388, 0.112), Vector3(0.112, 0.098, 0.080), 0.056, Vector2(1.14, 0.74), Basis(U, s * 0.26) * Basis(R, -0.10))
+		_stueck(3 if s > 0.0 else 10)
 		_kiste(br, Vector3(s * 0.172, 1.250, 0.060), Vector3(0.050, 0.060, 0.078), 0.034, Vector2(1.30, 1.1), Basis(U, s * 0.45) * Basis(B, s * -0.20))
+		_stueck(0)
 		_kiste(br, Vector3(s * 0.120, 1.375, -0.135), Vector3(0.108, 0.120, 0.052), 0.038, Vector2(1.18, 0.8), Basis(U, s * -0.22))
+		_stueck(0 if s > 0.0 else 7)
 		# vom Nacken zur Schulter
 		_kiste(br, Vector3(s * 0.118, 1.500, -0.035), Vector3(0.092, 0.040, 0.105), 0.034, Vector2(0.82, 0.78), Basis(B, s * -0.16))
 		# Bauch: drei Reihen
@@ -212,7 +283,9 @@ static func _platten(sk: Skeleton3D, haut: Skin) -> void:
 	# Halsring
 	_rolle(ru, Vector3(0, 1.495, -0.030), U, [[0.170, 0.0], [0.176, 0.030], [0.164, 0.058], [0.140, 0.064], [0.125, 0.050]], Vector3(1.05, 1.0, 1.0), 36)
 	_male(0.5)
+	_stueck(0)
 	_helm(nr["Head"])
+	_stueck(9)
 	_male(0.25)
 
 

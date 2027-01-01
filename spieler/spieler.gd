@@ -39,6 +39,7 @@ var _raus := Vector3.INF       # dorthin gleite ich aus etwas Niedrigem heraus
 var _klemmt := 0.0             # so lange (s) will ich weg und komme nicht vom Fleck
 var liegt := false             # umgehauen (kern/leben.gd)
 var _zuck := Vector2.ZERO     # ein Treffer laesst mich zucken
+var _ist_gross := false     # im Riesenanzug
 var _seite := 1.0           # an welcher Seite an Masten vorbei
 
 
@@ -58,6 +59,46 @@ func _ready() -> void:
 	add_child(_form)
 	figur = Ich.baue()
 	add_child(figur)
+
+
+## Im Riesenanzug (kern/geraet.gd) ist mein Koerper breiter und hoeher: er passt nicht durch jede Luecke.
+const RIESE := Vector2(0.58, 2.6)            # Halbmesser, Hoehe
+
+func werde_gross(ja: bool) -> void:
+	_ist_gross = ja
+	_form.shape.radius = RIESE.x if ja else 0.32
+	_form.shape.height = RIESE.y if ja else 1.88
+	_form.position.y = RIESE.y * 0.5 + 0.01 if ja else 0.95
+
+
+## Passt er hierher? Sonst rueckt er auf die naechste freie Stelle (hoechstens 2 m, nie durch eine Wand).
+func platz_fuer_riesen() -> bool:
+	var raum := get_world_3d().direct_space_state
+	var frage := PhysicsShapeQueryParameters3D.new()
+	var c := CapsuleShape3D.new()
+	c.radius = RIESE.x
+	c.height = RIESE.y
+	frage.shape = c
+	frage.collision_mask = 1 | 8 | 16
+	frage.exclude = [get_rid()]
+	for weit: float in [0.0, 0.4, 0.8, 1.2, 1.6, 2.0]:
+		for i in (1 if weit == 0.0 else 12):
+			var ort := position + Vector3(sin(TAU * i / 12.0), 0, cos(TAU * i / 12.0)) * weit
+			var hoch := ort + Vector3.UP * 1.0
+			if weit > 0.0:
+				if not raum.intersect_ray(PhysicsRayQueryParameters3D.create(position + Vector3.UP, hoch, 1 | 8)).is_empty():
+					continue
+				var unten := raum.intersect_ray(PhysicsRayQueryParameters3D.create(hoch, hoch + Vector3.DOWN * 1.8, 1))
+				if unten.is_empty():
+					continue             # dort geht es hinunter
+				ort.y = unten.position.y
+			frage.transform = Transform3D(Basis(), ort + Vector3.UP * (RIESE.y * 0.5 + 0.14))
+			if raum.intersect_shape(frage, 1).is_empty():
+				if weit > 0.0:
+					_ran = Vector3.ZERO
+					position = ort + Vector3.UP * 0.03
+				return true
+	return false
 
 
 ## Sicherheitsnetz: steckt die Mitte der Figur kurz in einem Haus, geht es zurueck an die letzte freie Stelle.
@@ -117,9 +158,10 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	if getragen > 0.0 and m > 0.0:
 		tempo = getragen
 	var anzug: bool = arme != null and arme.welt.geraet.traegt()
+	var riese: bool = anzug and arme.welt.geraet.riesig()
 	_nimm_anlauf(delta, anzug, m, richtung)
 	if anlauf > 0.0 and m > 0.78:
-		tempo = lerpf(tempo, arme.welt.geraet.RENNT, anlauf)
+		tempo = lerpf(tempo, arme.welt.geraet.rennt(), anlauf)
 	if _schlag_t > 0.0 and getragen <= 0.0:
 		tempo *= 0.25
 	if position.y + hoch < Plan.WASSER_Y - 0.4 and Plan.im_nassen(position.x, 0.0, position.z):
@@ -151,7 +193,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		_los_v = 0.0
 	else:
 		if lenkt:
-			blick = lerp_angle(blick, will, minf(1.0, delta * (18.0 if v_alt < 1.0 else 11.0)))
+			blick = lerp_angle(blick, will, minf(1.0, delta * (18.0 if v_alt < 1.0 else 11.0 if not riese or v_alt < 9.0 else 6.5)))
 		if m > 0.0 and tempo > 0.0:
 			# aus dem Stand erst hindrehen, dann losgehen
 			var soll := tempo if absf(kehr) < 1.4 or v_alt > 1.0 else 0.0
@@ -161,7 +203,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		else:
 			# loslassen: in 0,15 bis 0,25 s stehen, je nach Tempo
 			_los_v = maxf(_los_v, v_alt)
-			var zug := _los_v / clampf(0.13 + _los_v * 0.017, 0.15, 0.36)
+			var zug := _los_v / clampf(0.13 + _los_v * 0.017, 0.15, 0.36 if not riese else 0.60)
 			neu = move_toward(v_alt, 0.0, delta * maxf(8.0, zug) * (1.0 if am_boden else 0.3))
 			if neu <= 0.01:
 				_los_v = 0.0
@@ -170,7 +212,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	_neige = lerpf(_neige, clampf(-rate * neu * 0.012, -0.14, 0.14) if _wende <= 0.0 else 0.0, minf(1.0, delta * 10.0))
 	_zuck = _zuck.lerp(Vector2.ZERO, minf(1.0, delta * 9.0))
 	figur.rotation.z = _neige + _zuck.y
-	figur.rotation.x = lerpf(figur.rotation.x, 0.2 * minf(1.0, neu / 14.0) if getragen > 0.0 and hoch > 0.3 else 0.26 * anlauf if anlauf > 0.0 and am_boden else -0.1 if _los_v > 1.5 or (_wende > 0.0 and _wende < 0.12) else 0.0, minf(1.0, delta * 14.0))
+	figur.rotation.x = lerpf(figur.rotation.x, 0.2 * minf(1.0, neu / 14.0) if getragen > 0.0 and hoch > 0.3 else (0.10 if riese else 0.26) * anlauf if anlauf > 0.0 and am_boden else -0.1 if _los_v > 1.5 or (_wende > 0.0 and _wende < 0.12) else 0.0, minf(1.0, delta * 14.0))
 	figur.rotation.x += _zuck.x * delta * 12.0
 	var waag := Vector3(sin(blick), 0, cos(blick)) * neu
 	velocity.x = waag.x
@@ -179,7 +221,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	# mit den Armen: Knopf halten = hoeher und weiter
 	velocity.y -= (12.0 if (kraft or anzug) and springen and velocity.y > 0.0 else 20.0) * delta
 	if springen and am_boden:
-		velocity.y = arme.welt.geraet.SPRUNG if anzug else 10.5 if kraft else 6.2
+		velocity.y = arme.welt.geraet.sprung() if anzug else 10.5 if kraft else 6.2
 		if kraft:
 			if m > 0.3:
 				# mit Obergrenze: sonst wird man bei gehaltener Taste an Schraegen immer schneller
@@ -312,6 +354,8 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		figur.zustand("x/fliegt")
 	elif hoch > 0.3:
 		figur.zustand("x/getragen", 0.6 + v * 0.07)
+	elif riese and arme.welt.geraet.rollt():
+		figur.laufe(0.0)              # die Raeder fahren, die Beine federn nur (figuren/riesenkampf.gd)
 	else:
 		figur.laufe(v / arme.welt.geraet.gross() if arme != null else v)
 
@@ -337,7 +381,7 @@ func getroffen(vor: Vector3, s: float) -> void:
 	var laengs := vor.dot(Vector3(sin(blick), 0, cos(blick)))
 	var quer := vor.dot(Vector3(cos(blick), 0, -sin(blick)))
 	_zuck = Vector2(laengs, -quer) * (0.16 + s * 1.6)
-	if getragen <= 0.0 and am_boden and not liegt:
+	if getragen <= 0.0 and am_boden and not liegt and not _ist_gross:
 		_ran = vor * (0.1 + s * 2.5)
 
 
@@ -357,7 +401,7 @@ func angefahren(stoss: Vector3) -> void:
 
 ## Der Metallarm (figuren/schlaeger.gd) wirft mich ein paar Meter zurueck.
 func weggehauen(vor: Vector3) -> void:
-	if getragen > 0.0 or liegt:
+	if getragen > 0.0 or liegt or _ist_gross:
 		return
 	if am_boden:
 		velocity.y = 2.6
@@ -493,9 +537,11 @@ func _ausweichen(v: float) -> Vector3:
 	var quer := Vector3(cos(blick), 0, -sin(blick))
 	var raum := get_world_3d().direct_space_state
 	var trifft := []
-	for s in [-0.5, 0.0, 0.5]:
+	for s in ([-0.5, 0.0, 0.5] if not _ist_gross else [-0.85, 0.0, 0.85]):
 		var von: Vector3 = global_position + Vector3.UP * 0.9 + quer * float(s)
-		trifft.append(not raum.intersect_ray(PhysicsRayQueryParameters3D.create(von, von + vorn * maxf(2.0, v * 0.38), 8 if getragen > 0.0 else 8 | 16)).is_empty())
+		var h := raum.intersect_ray(PhysicsRayQueryParameters3D.create(von, von + vorn * maxf(2.0, v * 0.38), 8 if getragen > 0.0 else 8 | 16))
+		# Autos raeumt der Riese selbst aus dem Weg
+		trifft.append(not h.is_empty() and not (_ist_gross and h.collider.is_in_group("auto")))
 	if not (trifft[0] or trifft[1] or trifft[2]):
 		return Vector3.ZERO
 	if trifft[0] != trifft[2]:

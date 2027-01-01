@@ -381,7 +381,7 @@ func _schlaeger(b: int) -> void:
 			_still()
 			spiel.klang.kurz(art, -6.0, 1.0)
 			_pruef("Anfuehrer: " + art, spiel.klang._kurz.get(art, []).size() >= 2, art)
-		for art in ["panzer", "griff", "schleuder", "ramme", "einschlag", "eisensprung", "eisenlandung", "eisenschritt", "anzug_an", "anzug_aus", "einrasten"]:
+		for art in ["panzer", "griff", "schleuder", "ramme", "einschlag", "eisensprung", "eisenlandung", "eisenschritt", "anzug_an", "anzug_aus", "einrasten", "riese_an", "riese_aus", "riesenschritt", "riesenhieb", "riesenfaust", "auto_hoch", "platte_ab", "riese_kaputt"]:
 			_still()
 			spiel.klang.kurz(art, -6.0, 1.0)
 			_pruef("Metallanzug: " + art, spiel.klang._kurz.get(art, []).size() >= 1, art)

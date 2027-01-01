@@ -29,6 +29,8 @@ extends Node
 ## Metallanzug (kern/geraet.gd): anzug_an/_aus = faltet sich aus dem Geraet, einrasten = Werkbank, panzer = Treffer auf dem Anzug,
 ## eisensprung, eisenlandung, eisenschritt. So kaempft er: griff = packt zu, schleuder = wirft ihn, ramme = rennt ihn um,
 ## einschlag = landet zwischen ihnen.
+## Riesenanzug (figuren/riesenkampf.gd): riese_an/_aus, riesenschritt, riesenhieb = die Faust (oder das Auto) zieht durch die Luft,
+## riesenfaust = trifft, auto_hoch = hebt ein Auto, platte_ab = eine Platte faellt ab, riese_kaputt = er faellt auseinander, rollen = Raeder (im Kreis).
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const FERTIG := "res://gebacken/toene.bin"      # alle kurzen Toene ausgepackt (tools/toene.gd)
@@ -41,7 +43,7 @@ const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_s
 	"knochen": 3, "platzen": 3, "fetzen": 3, "abriss": 2, "zuendet": 1, "explosion": 3,
 	"haustuer_auf": 1, "haustuer_zu": 1, "tuer_auf": 2, "tuer_zu": 2, "tuer_tritt": 2, "ladenglocke": 1,
 	"schiebetuer_auf": 1, "schiebetuer_zu": 1, "villentuer_auf": 1, "villentuer_zu": 1, "ladentuer_auf": 1, "ladentuer_zu": 1,
-	"block": 2, "tritt": 2, "stampf": 2, "schmettern": 2, "spinne": 3, "stachel": 2, "metallarm": 2, "metall_block": 2, "metall_ab": 2, "stock": 2, "saebel": 2, "klinge": 2, "metalltritt": 2, "federbein": 2, "wurfmesser": 2, "beil": 2, "hammer": 2, "ring": 2, "stein": 2, "packen": 2, "kette_los": 2, "kette_zieh": 2, "kettengriff": 2, "metallfaust": 2, "abprall": 2, "anzug_an": 1, "anzug_aus": 1, "einrasten": 1, "panzer": 2, "griff": 2, "schleuder": 2, "ramme": 3, "einschlag": 2, "eisensprung": 2, "eisenlandung": 2, "eisenschritt": 3, "faust_ich": 3, "keule": 2, "rohr": 2, "messer": 2, "flasche": 2, "umgehauen": 1}
+	"block": 2, "tritt": 2, "stampf": 2, "schmettern": 2, "spinne": 3, "stachel": 2, "metallarm": 2, "metall_block": 2, "metall_ab": 2, "stock": 2, "saebel": 2, "klinge": 2, "metalltritt": 2, "federbein": 2, "wurfmesser": 2, "beil": 2, "hammer": 2, "ring": 2, "stein": 2, "packen": 2, "kette_los": 2, "kette_zieh": 2, "kettengriff": 2, "metallfaust": 2, "abprall": 2, "anzug_an": 1, "anzug_aus": 1, "einrasten": 1, "panzer": 2, "griff": 2, "schleuder": 2, "ramme": 3, "einschlag": 2, "eisensprung": 2, "eisenlandung": 2, "eisenschritt": 3, "riesenschritt": 3, "riesenhieb": 2, "riesenfaust": 3, "auto_hoch": 2, "platte_ab": 3, "riese_an": 1, "riese_aus": 1, "riese_kaputt": 1, "faust_ich": 3, "keule": 2, "rohr": 2, "messer": 2, "flasche": 2, "umgehauen": 1}
 
 # Sprecher -> [Schreie, kurze Laute]
 const SPRECHER := {
@@ -189,9 +191,16 @@ func schritt(delta: float, tempo: float, am_boden: bool) -> void:
 		_weg = SCHRITT * 0.6    # der erste Schritt kommt bald
 		return
 	_weg += tempo * delta
-	var weit := SCHRITT * maxf(1.0, tempo / 8.0)      # im Anzug rennend werden die Schritte weiter
+	var riese: bool = welt.geraet.riesig()
+	if riese and welt.geraet.rollt():
+		return
+	var weit := SCHRITT * maxf(1.0, tempo / 8.0) * (1.6 if riese else 1.0)      # im Anzug rennend werden die Schritte weiter
 	if _weg >= weit:
 		_weg -= weit
+		if riese:
+			kurz("riesenschritt", -9.0 if tempo < 3.0 else -5.0, randf_range(0.94, 1.06))
+			welt.kamera.stoss(0.012)
+			return
 		_fuss.stream = _schritte[randi() % _schritte.size()]
 		_fuss.pitch_scale = randf_range(0.92, 1.08)
 		_fuss.play()
