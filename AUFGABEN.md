@@ -51,6 +51,12 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
 - Schwerer durch gemischte Gegner statt mehr Leben: Werfer, Schild, einer von hinten, mit Auto; auch große Horden.
 - Krasse Spezialleute je Viertel: normale Menschen, aber stark. Sie merken sich den Kampf, kommen mit Narben und mehr Leuten zurück.
 - Belohnung: Geld und Ruf für neue Schläge, stärkere Arme, besseren Bunker. Nur ich habe Greifarme.
+- **Seine Entscheidung (gilt vor dem Obigen): Das ganze Spiel dreht sich um den Kampf der Gangs um Gebiete.** Kampfqualität und Brutalität stehen an erster Stelle.
+  - Etwa 15 Gangs, jede mit eigenem Gebiet und eigener Farbe; die Farbe ist für den Anfang auch ihr Name. Meine Gang: das Rot von meinem T-Shirt.
+  - Die Leute kämpfen verschieden (jeder mit etwas anderem).
+  - Jedes Oberhaupt hat etwas Besonderes, auch Robotertechnik, aber realistisch und überschaubar, nie unbesiegbar.
+  - Jede Gang kämpft gegen jede. Besiegte tauchen irgendwo wieder auf und wachsen neu. Es gibt nie einen endgültigen Gewinner.
+- Seine Überlegung: begehbare Häuser wieder herausnehmen, weil man drinnen nichts tun kann. Gemessen (hier, nicht iPhone): laufend etwa 2 % der Rechenzeit, Aufstellen kurz bis 2 ms. Empfohlen: zumachen, Bunker behalten. Wartet auf sein Wort.
 - Vorschlag zum Anfangen: nur EIN Viertel mit drei Wellen, gemischten Gegnern und einem Boss.
 
 ## ERST SPÄTER, nur wenn er es sagt
