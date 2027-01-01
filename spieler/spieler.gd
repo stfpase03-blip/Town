@@ -164,10 +164,11 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	velocity.x = waag.x
 	velocity.z = waag.z
 	var kraft: bool = arme != null and arme.draussen()
+	var anzug: bool = arme != null and arme.welt.geraet.traegt()
 	# mit den Armen: Knopf halten = hoeher und weiter
-	velocity.y -= (12.0 if kraft and springen and velocity.y > 0.0 else 20.0) * delta
+	velocity.y -= (12.0 if (kraft or anzug) and springen and velocity.y > 0.0 else 20.0) * delta
 	if springen and am_boden:
-		velocity.y = 10.5 if kraft else 6.2
+		velocity.y = arme.welt.geraet.SPRUNG if anzug else 10.5 if kraft else 6.2
 		if kraft:
 			if m > 0.3:
 				# mit Obergrenze: sonst wird man bei gehaltener Taste an Schraegen immer schneller
@@ -175,6 +176,12 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 				velocity.x = waag.x
 				velocity.z = waag.z
 			arme.abgesprungen()
+		elif anzug:
+			if m > 0.3:
+				# der Anzug drueckt mich weit nach vorn
+				velocity.x = sin(blick) * 13.5
+				velocity.z = cos(blick) * 13.5
+			arme.welt.klang.kurz("eisensprung", -4.0, randf_range(0.95, 1.05))
 		elif arme != null:
 			arme.welt.klang.kurz("sprung", -7.0, randf_range(0.95, 1.1))
 	# Sturz: die Arme fangen mich kurz vor dem Boden ab
@@ -324,6 +331,18 @@ func faust(richtung: Vector3, naeher := 0.0, art := "") -> int:
 	_ran = richtung * clampf(naeher, 0.0, 1.3)
 	figur.einmal("schlag_tritt" if _schlag_nr == 4 else "schlag%d" % _schlag_nr, 1.15)
 	return _schlag_nr
+
+
+## Schlag oder Tritt im Metallanzug (Aufnahme und Tempo aus kern/geraet.gd). false = geht gerade nicht
+func anzug_schlag(richtung: Vector3, naeher: float, name: String, tempo: float) -> bool:
+	if _schlag_t > 0.1 or not am_boden:
+		return false
+	_schlag_nr = 1
+	_schlag_t = figur.anim.get_animation("x/schlag_a_" + name).length / tempo * 0.86
+	blick = atan2(richtung.x, richtung.z)
+	_ran = richtung * clampf(naeher, -0.3, 1.7)
+	figur.einmal("schlag_a_" + name, tempo)
+	return true
 
 
 ## Der Schlag sitzt: kurz stecken bleiben. Nur meine Figur, nie das ganze Bild.

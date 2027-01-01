@@ -70,4 +70,4 @@ func unter_tage(k: float) -> void:
 	sonne.light_energy = 1.35 * (1.0 - k)
 	umwelt.ambient_light_color = Color("#bcd2f2").lerp(Color("#d9d6cc"), k)
 	umwelt.ambient_light_energy = lerpf(0.7, 0.42, k)
-	umwelt.fog_enabled = k < 0.5
+	umwelt.fog_enabled = k < 0.99        # zugleich mit der Sonne: jede Mischung muesste der Grafikchip neu uebersetzen

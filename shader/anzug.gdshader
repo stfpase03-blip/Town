@@ -1,0 +1,137 @@
+shader_type spatial;
+render_mode cull_back;
+// Der Metallanzug (figuren/anzug.gd): Platten, Fugen und Gelenke nach dem Ort in Ruhehaltung (CUSTOM0, Meter,
+// Arme ausgestreckt: x = Arm, y = hoch, +z = vorn). Rechter Arm (x < 0) in der Farbe meiner Gang.
+
+uniform sampler2D rauschen : filter_linear_mipmap, repeat_enable;
+uniform vec3 silber : source_color = vec3(0.74, 0.77, 0.81);
+uniform vec3 arm : source_color = vec3(0.62, 0.035, 0.085);
+uniform float offen = 1.0;      // 0 = steckt im Geraet am Ruecken, 1 = ganz angezogen
+uniform float blut = 0.0;
+
+varying vec3 ort;
+varying float teil;             // 1 = feste Platte (Schulter, Knie, Stiefel ...), 0 = liegt am Koerper
+
+float strich(float d, float an) {          // Abstand, nur wo an > 0
+	return an > 0.0 ? abs(d) : 1.0;
+}
+
+// Abstand zur naechsten Fuge; g = Gelenk (dunkel, geriffelt)
+float fugen(vec3 p, out float g) {
+	float a = abs(p.x);
+	float d = 1.0;
+	g = 0.0;
+	if (a > 0.225 && p.y > 1.2) {
+		float y = p.y - 1.455;
+		float z = p.z + 0.069;
+		d = min(d, min(abs(a - 0.262), min(abs(a - 0.405), abs(a - 0.505))));
+		d = min(d, min(abs(a - 0.660), min(abs(a - 0.700), abs(a - 0.815))));
+		d = min(d, strich(z, step(0.262, a) * step(a, 0.405) * step(y, 0.0)));
+		d = min(d, strich(y + 0.012, step(0.505, a) * step(a, 0.660)));
+		d = min(d, strich(a - 0.600 - z * 0.6, step(0.0, y) * step(0.55, a) * step(a, 0.66)));
+		g = step(0.405, a) * step(a, 0.505) + step(0.660, a) * step(a, 0.700);
+		g += step(0.815, a) * 0.0;
+	} else if (p.y > 1.055) {
+		float vorn = step(0.0, p.z);
+		float brust = 1.262 + a * 0.16 + a * a * 1.6;
+		float rippe = 0.078 + (p.y - 1.06) * 0.20;
+		// Brust
+		d = min(d, strich(p.x, vorn * step(brust, p.y) * step(p.y, 1.50)));
+		d = min(d, strich(p.y - brust, vorn));
+		d = min(d, strich(p.y - 1.418 - a * 0.10, vorn * step(0.035, a)));
+		d = min(d, strich(a - 0.035, vorn * step(1.418 + a * 0.10, p.y)));
+		// Bauch: drei Reihen
+		float bauch = vorn * step(p.y, brust) * step(a, rippe);
+		d = min(d, strich(p.x, bauch * step(1.11, p.y)));
+		d = min(d, min(strich(p.y - 1.212 - a * 0.1, bauch), strich(p.y - 1.160 - a * 0.1, bauch)));
+		d = min(d, strich(p.y - 1.108 + a * 0.25, bauch));
+		d = min(d, strich(a - rippe, vorn * step(p.y, brust)));
+		// Ruecken
+		float hinten = 1.0 - vorn;
+		d = min(d, strich(a - 0.030 - max(p.y - 1.3, 0.0) * 0.25, hinten));
+		d = min(d, min(strich(p.y - 1.215 - a * 0.35, hinten), strich(p.y - 1.395 + a * 0.30, hinten * step(0.05, a))));
+		d = min(d, strich(p.y - 1.13 + a * 0.2, hinten));
+		// Flanke: biegsam
+		float flanke = min(a - rippe - 0.022, brust - 0.030 - p.y);
+		flanke = min(flanke, 0.088 - abs(p.z - 0.004));
+		g = step(0.0, flanke) * step(p.y, 1.25);
+		d = min(d, abs(flanke) + step(1.25, p.y));
+	} else {
+		float b = a - 0.114;
+		float z = p.z + 0.036;
+		d = min(d, min(abs(p.y - 1.055), abs(p.y - 1.008)));
+		float leiste = p.y - 0.800 - a * 0.95;       // vom Schritt schraeg zur Huefte
+		d = min(d, strich(leiste * 0.72, step(p.y, 1.008)));
+		d = min(d, min(abs(p.y - 0.735 + z * 0.35), abs(p.y - 0.612)));
+		d = min(d, min(abs(p.y - 0.482), min(abs(p.y - 0.405 - z * 0.3), abs(p.y - 0.165))));
+		d = min(d, strich(z, step(0.0, b) * step(0.612, p.y) * step(p.y, 0.80 + a * 0.95)));
+		d = min(d, strich(abs(b) - 0.030, step(0.0, z) * step(p.y, 0.405 + z * 0.3) * step(0.165, p.y)));
+		d = min(d, strich(b, step(z, 0.0) * step(p.y, 0.405) * step(0.165, p.y)));
+		g = step(0.482, p.y) * step(p.y, 0.612);
+		g = max(g, step(a, 0.052) * step(0.70, p.y) * step(p.y, 0.95));
+	}
+	g = min(g, 1.0);
+	return d;
+}
+
+void vertex() {
+	ort = CUSTOM0.xyz;
+	teil = COLOR.g;
+	VERTEX += NORMAL * (1.0 - teil) * 0.011;
+}
+
+void fragment() {
+	// waechst vom Geraet am Ruecken aus ueber den Koerper, Schuppe fuer Schuppe
+	float weg = distance(ort, vec3(0.0, 1.32, -0.18)) * 0.62;
+	vec2 schuppe = floor(ort.xy * 42.0 + ort.z * 20.0);
+	weg += fract(sin(dot(schuppe, vec2(12.99, 78.23))) * 43758.5) * 0.055;
+	float rand = offen * 1.02 - weg;
+	if (rand < 0.0) {
+		discard;
+	}
+	if (teil < 0.5 && (ort.y < 0.10 || ort.y > 1.590 || (ort.y > 1.535 && length(vec2(ort.x, ort.z + 0.035)) < 0.078))) {
+		discard;             // Stiefel und Kopf haben eigene Netze
+	}
+	float g = 0.0;
+	float d = teil > 0.5 ? COLOR.b * 0.1 : fugen(ort, g);
+	float breit = max(0.0018, fwidth(d) * 0.75);
+	float fein = 1.0 - smoothstep(0.004, 0.012, fwidth(d));       // weit weg keine Fugen: sonst flimmert es
+	float fuge = (1.0 - smoothstep(breit * 0.5, breit * 1.5, d)) * mix(0.35, 1.0, fein);
+	// Kante der Platte faellt zur Fuge hin ab
+	vec3 dx = dFdx(VERTEX);
+	vec3 dy = dFdy(VERTEX);
+	vec3 hin = dx * dFdx(d) / max(dot(dx, dx), 1e-9) + dy * dFdy(d) / max(dot(dy, dy), 1e-9);
+	float kante = (1.0 - smoothstep(0.002, 0.011, d)) * fein * (1.0 - g);
+	vec3 n = normalize(NORMAL - clamp(hin, vec3(-1.0), vec3(1.0)) * kante * 0.55);
+	NORMAL = n;
+	float riffel = 0.5 + 0.5 * sin((abs(ort.x) > 0.225 && ort.y > 1.2 ? ort.x : ort.y) * 620.0);
+	vec3 farbe = (ort.x < -0.225 && ort.y > 1.2) ? arm : silber;
+	float korn = texture(rauschen, ort.xy * vec2(3.0, 9.0) + ort.z * 2.0).r;
+	farbe *= 0.93 + 0.12 * korn;
+	farbe = mix(farbe, vec3(0.17, 0.18, 0.20) * mix(0.9, 0.55 + 0.75 * riffel, fein), g);
+	farbe = mix(farbe, vec3(0.035, 0.037, 0.042), fuge * 0.92);
+	// Spiegelbild wie bei blankem Stahl: heller Himmel, dunkler Streifen am Horizont, Boden. Ohne Textur, auch im Bunker
+	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, n), 0.0)).xyz;
+	float well = (korn - 0.5) * 0.10;
+	float bild = mix(0.42, 0.10, smoothstep(-0.75, -0.05, r.y + well));
+	bild = mix(bild, 1.0, smoothstep(-0.02, 0.20, r.y + well));
+	bild = mix(bild, 0.34, smoothstep(0.30, 0.85, r.y + well));
+	float blank = (1.0 - g * 0.85) * (1.0 - fuge);
+	ALBEDO = mix(farbe * 0.9, farbe * (0.10 + 0.62 * bild), blank);
+	METALLIC = 0.55 * blank;
+	ROUGHNESS = mix(0.55, 0.27 + 0.10 * korn, blank);
+	SPECULAR = 0.5;
+	EMISSION = farbe * bild * blank * 0.13;
+	if (offen < 1.0) {
+		EMISSION += vec3(0.9, 0.95, 1.0) * (1.0 - smoothstep(0.0, 0.03, rand)) * 0.8;
+	}
+	if (blut > 0.01) {
+		float f = texture(rauschen, ort.xy * 1.9 + ort.z * 0.7).r * 0.65 + texture(rauschen, ort.yx * 6.5 + ort.z).r * 0.35;
+		float ab = 0.88 - 0.42 * blut - 0.22 * smoothstep(0.42, 0.75, abs(ort.x)) - 0.05 * smoothstep(-0.02, 0.1, ort.z);
+		float b = smoothstep(ab, ab + 0.03, f);
+		ALBEDO = mix(ALBEDO, vec3(0.20, 0.006, 0.008), b * 0.92);
+		EMISSION *= 1.0 - b;
+		METALLIC *= 1.0 - b;
+		ROUGHNESS = mix(ROUGHNESS, 0.3, b);
+	}
+}

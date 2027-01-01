@@ -35,6 +35,8 @@ var fetzen: Node3D             # zerplatzte Koerper
 var explosion: Node3D          # brennende Autos
 var durchblick: Node
 var haeuser: Node3D              # begehbare Haeuser (kern/haeuser.gd)
+var geraet: Node                # was im Geraet am Ruecken steckt (kern/geraet.gd)
+var werkbank: Control
 var bunker: Node3D
 var _letztes := -1
 var _rest := 0.0
@@ -66,11 +68,14 @@ func _ready() -> void:
 	spieler.position = Vector3(-h - 2.2, Plan.KANTE, h - 3.0)
 	spieler.blick = PI
 	add_child(spieler)
-	spieler.figur.rotation.y = PI
 	# im Spiel laedt das Ladebild die ganze Stadt; Werkzeuge (tools/) wollen sofort anfangen
 	var ladebild := get_tree().current_scene == self or OS.get_environment("LADEBILD") != ""
-	if not ladebild:
+	if ladebild:
+		spieler.position = Plan.BUNKER + preload("res://kern/bunker.gd").VOR_GARAGE      # immer vor meiner Garage (Werkzeuge: an der Kreuzung)
+		spieler.blick = 0.0
+	else:
 		stadt.sofort(spieler.position)
+	spieler.figur.rotation.y = spieler.blick
 
 	arme = preload("res://figuren/greifarme.gd").new()
 	arme.welt = self
@@ -79,7 +84,7 @@ func _ready() -> void:
 
 	kamera = preload("res://spieler/kamera.gd").new()
 	add_child(kamera)
-	kamera.gier = PI
+	kamera.gier = spieler.blick
 
 	var ebene := CanvasLayer.new()
 	add_child(ebene)
@@ -96,6 +101,15 @@ func _ready() -> void:
 	klang = preload("res://kern/klang.gd").new()
 	klang.welt = self
 	add_child(klang)
+
+	geraet = preload("res://kern/geraet.gd").new()
+	geraet.welt = self
+	add_child(geraet)
+	if ladebild:
+		geraet.erinnere()
+	werkbank = preload("res://ui/werkbank.gd").new()
+	werkbank.welt = self
+	ebene.add_child(werkbank)
 
 	haeuser = preload("res://kern/haeuser.gd").new()
 	haeuser.welt = self
@@ -241,7 +255,7 @@ func _physics_process(delta: float) -> void:
 		steuerung.gedrueckt.clear()
 	for name in steuerung.gedrueckt:
 		match name:
-			"arme": arme.umschalten()
+			"arme": geraet.umschalten()
 			"greifen": arme.greif_knopf()
 			"ziehen": arme.zieh_los()
 			"probe":
@@ -255,6 +269,7 @@ func _physics_process(delta: float) -> void:
 				haeuser.schlag()
 			"tuer": haeuser.tuer_knopf()
 			"tor": bunker.tor_knopf()
+			"werkbank": werkbank.auf()
 			"fahr": bunker.fahr_knopf()
 	steuerung.gedrueckt.clear()
 	bunker.schritt(delta)
@@ -284,6 +299,7 @@ func _physics_process(delta: float) -> void:
 		steuerung.zeige_extra(bunker.knoepfe() + haeuser.knoepfe())
 	steuerung.zeige_schlag(arme.schlag_text())
 	steuerung.zeige(arme.draussen(), arme.knopf_text(), arme.kann_ziehen())
+	steuerung.zeige_geraet(geraet.knopf(), geraet.draussen())
 	klang.schritt(delta, Vector2(spieler.velocity.x, spieler.velocity.z).length(), spieler.am_boden and not arme.traegt_mich())
 
 
@@ -303,7 +319,7 @@ func _kamera(delta: float) -> void:
 	if arme.modus == "klettern":
 		wand = atan2(-arme.normale.x, -arme.normale.z)
 		weit = 7.0
-	elif arme.modus != "frei" or arme.traegt_mich() or not spieler.am_boden and arme.draussen():
+	elif arme.modus != "frei" or arme.traegt_mich() or not spieler.am_boden and (arme.draussen() or geraet.traegt()):
 		weit = 7.0
 	if haeuser.drin:
 		weit = 3.1

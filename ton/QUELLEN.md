@@ -20,6 +20,7 @@ Alles ist frei nutzbar (CC0 oder gemeinfrei).
 | `block`, `tritt`, `stampf`, `konter`, `schmettern` (Kampf) | npm `game-sound-effects` (Kenney; CC0), gemischt mit `tools/ton/echt.py` |
 | `stock`, `saebel`, `klinge`, `metalltritt`, `federbein`, `wurfmesser` (Gang Weiß) | npm `game-sound-effects` (Kenney; CC0) und selbst gerechnet (`tools/ton/echt.py`) |
 | `spinne`, `stachel`, `metallarm`, `metall_block`, `metall_ab` (Anführer) | npm `game-sound-effects` (Kenney; CC0), gemischt mit `tools/ton/echt.py` |
+| `anzug_an`, `anzug_aus`, `einrasten`, `panzer`, `eisenfaust`, `eisentritt`, `eisensprung`, `eisenlandung`, `eisenschritt` (Metallanzug) | npm `game-sound-effects` (Kenney; CC0) und selbst gerechnet (`tools/ton/echt.py`) |
 | `kamin` (Villen) | selbst gerechnet (`tools/ton/echt.py`) |
 | `beat` (Koloss) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
 | `motor_sport` | aus `motor.wav` (Wikimedia „Rover-v8-rr79“, gemeinfrei) |

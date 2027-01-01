@@ -6,11 +6,15 @@ extends RefCounted
 
 const Fetzen := preload("res://kern/fetzen.gd")
 const Zubehoer := preload("res://figuren/zubehoer.gd")
+const Stoffe := preload("res://bau/material.gd")
 const Auto := preload("res://stadt/auto.gd")
 const WagenBild := preload("res://stadt/wagen_bild.gd")
 
+const UNTEN := 24 + 4 * 7
+
 var welt: Node3D
 var _schau: Node3D
+var _staender: Node3D
 var _licht: Array = []
 var _gier := 0.0
 var _ruhig := 0
@@ -68,6 +72,12 @@ func beginne(w: Node3D) -> void:
 			auto.baue(art, Color.GRAY)
 			auto.mat.shader = welt.durchblick._auto_shader
 			_schau.add_child(auto)
+	welt.geraet.probe(true)
+	welt.bunker._zeige_teile()                 # der Anzug auf dem Staender
+	_staender = welt.bunker._teile.anzug.duplicate()
+	_schau.add_child(_staender)
+	_staender.visible = true
+	_staender.position = Vector3.ZERO
 	_alle_sorten()
 	_gier = welt.kamera.gier
 
@@ -139,6 +149,15 @@ func _zeig(netz: Mesh, mat: Material) -> MeshInstance3D:
 	return mi
 
 
+func _unten_auch(k: Node) -> bool:
+	var m: Material = null
+	if k is MeshInstance3D and k.mesh:
+		m = k.material_override if k.material_override else k.get_active_material(0)
+	elif k is MultiMeshInstance3D:
+		m = k.material_override if k.material_override else k.multimesh.mesh.surface_get_material(0)
+	return m != null and _sorte(m) == _sorte(Stoffe.welt)
+
+
 ## Jedes verdeckte Bild. Zurueck: fertig? (eine Weile nichts Neues uebersetzt)
 func bild() -> bool:
 	_bild += 1
@@ -149,13 +168,22 @@ func bild() -> bool:
 		welt.kamera.gier = _gier + (_bild % 4) * PI * 0.5
 		if _bild % 4 == 0:
 			_lampen((_bild - 24) / 4)
-	elif _bild == 24 + 4 * 7:
+	elif _bild == UNTEN:
 		welt.kamera.gier = _gier
-		_lampen(0)
+	# dann wie im Bunker: ohne Sonne und Nebel, 0 bis 8 Lampen, die Stadt ist nicht da
+	if _bild >= UNTEN and _bild <= UNTEN + 18:
+		var ende_ := _bild == UNTEN + 18
+		if _bild == UNTEN or ende_:
+			welt.himmel.unter_tage(0.0 if ende_ else 1.0)
+			welt.stadt.visible = ende_
+			welt.rand.visible = ende_
+			for k in _schau.get_children():        # nur was es dort unten gibt, sonst dauert das Laden laenger
+				k.visible = ende_ or k == _staender or _unten_auch(k)
+		_lampen(0 if ende_ else (_bild - UNTEN) / 2)
 	var z := zahl()
 	_ruhig = _ruhig + 1 if z == _zahl else 0
 	_zahl = z
-	return _bild > 56 and _ruhig > 12 or _bild > 400
+	return _bild > UNTEN + 22 and _ruhig > 12 or _bild > 400
 
 
 ## Kopien von Wolken, Splittern und Flammen; Flecken, Brocken und Krater selbst.
@@ -181,6 +209,7 @@ func ende() -> void:
 	for l in _licht:
 		l.queue_free()
 	_schau.queue_free()
+	welt.geraet.probe(false)
 	welt.blut.leere()
 	welt.fetzen.leere()
 	welt.schaden.leere()

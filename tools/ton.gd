@@ -381,6 +381,10 @@ func _schlaeger(b: int) -> void:
 			_still()
 			spiel.klang.kurz(art, -6.0, 1.0)
 			_pruef("Anfuehrer: " + art, spiel.klang._kurz.get(art, []).size() >= 2, art)
+		for art in ["panzer", "eisenfaust", "eisentritt", "eisensprung", "eisenlandung", "eisenschritt", "anzug_an", "anzug_aus", "einrasten"]:
+			_still()
+			spiel.klang.kurz(art, -6.0, 1.0)
+			_pruef("Metallanzug: " + art, spiel.klang._kurz.get(art, []).size() >= 1, art)
 	if b == 110:
 		_still()
 		var f: Dictionary = bande._flaschen[0]

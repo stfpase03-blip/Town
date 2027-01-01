@@ -1,7 +1,8 @@
 extends Control
 ## Mein Leben: Anzeige oben in der Mitte (nur wenn mir etwas fehlt oder gekaempft wird), heilt von selbst.
-## Ist es leer, falle ich um, alles wird dunkel, und ich wache ein Stueck weiter wieder auf.
+## Ist es leer, falle ich um, alles wird dunkel, und ich wache vor meiner Garage wieder auf.
 
+const Plan := preload("res://stadt/plan.gd")
 const HEILT := 6.0              # so lange nach dem letzten Treffer faengt es an
 const ORANGE := Color(1.0, 0.86, 0.6)
 
@@ -33,6 +34,9 @@ func _ready() -> void:
 func treffer(s: float, vor: Vector3) -> void:
 	if ko > 0.0 or schutz > 0.0 or welt.probe.an:
 		return
+	if welt.geraet.traegt():
+		s *= welt.geraet.PANZER
+		welt.klang.kurz("panzer", -6.0, randf_range(0.94, 1.06))
 	wert = maxf(0.0, wert - s)
 	_ruhe = HEILT
 	_rot = minf(1.0, _rot + 0.35 + s * 3.0)
@@ -48,8 +52,7 @@ func _umfallen() -> void:
 	_versetzt = false
 	welt.arme.lass_los()
 	welt.arme.loslassen()
-	if welt.arme.draussen():
-		welt.arme.umschalten()
+	welt.geraet.einfahren()
 	welt.steuerung.leeren()
 	welt.spieler.falle()
 	welt.klang.kurz("umgehauen", -3.0)
@@ -84,32 +87,16 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-## Ein ruhiger Gehweg, weit genug weg von den Schlaegern
+## Immer zu Hause, vor meiner Garage (sein Wunsch)
 func _wache_auf() -> void:
 	wert = 1.0
 	welt.banden.beruhige()
 	welt.banden._friede = welt.banden._zeit + 12.0
-	var w: Resource = welt.menschen.wege
 	var sp: CharacterBody3D = welt.spieler
-	var best := Vector3.INF
-	var gut := -1e9
-	for versuch in 60:
-		var z := Vector2i(roundi(sp.position.x / 124.0) + randi_range(-1, 1), roundi(sp.position.z / 124.0) + randi_range(-1, 1))
-		var punkte: Array = w.punkte_in(z)
-		if punkte.is_empty():
-			continue
-		var i: int = punkte.pick_random()
-		var o: Vector3 = w.orte[i]
-		var d := Vector2(o.x - sp.position.x, o.z - sp.position.z).length()
-		var g: float = minf(w.raum[i], 1.5) * 10.0 - absf(d - 85.0)
-		for a in welt.banden.orte:
-			if a.gang != "" and a.zahl > 0 and a.ort.distance_to(o) < 32.0:
-				g -= 60.0
-		if g > gut and sp._hat_platz(o):
-			gut = g
-			best = o
-	if best.is_finite():
-		sp.position = best + Vector3.UP * 0.05
+	sp.position = Plan.BUNKER + welt.bunker.VOR_GARAGE
+	sp.blick = 0.0
+	sp.figur.rotation.y = 0.0
+	welt.kamera.gier = 0.0
 	sp.velocity = Vector3.ZERO
 	sp.beschmiere(-1.0)
 	sp.spitze = sp.position.y
@@ -130,7 +117,7 @@ func _draw() -> void:
 				[Vector2.ZERO, Vector2(0, g.y), Vector2(b, g.y), Vector2(b, 0)], [Vector2(g.x, 0), g, Vector2(g.x - b, g.y), Vector2(g.x - b, 0)]]:
 			draw_polygon(PackedVector2Array(q), PackedColorArray([f, f, n, n]))
 	if _zeigt > 0.01:
-		var breit := 240.0
+		var breit := 240.0 if not welt.geraet.traegt() else 380.0       # im Anzug habe ich mehr Leben
 		var o := Vector2((g.x - breit) * 0.5, 92.0)
 		draw_rect(Rect2(o - Vector2(3, 3), Vector2(breit + 6, 18)), Color(0.05, 0.04, 0.08, 0.6 * _zeigt))
 		draw_rect(Rect2(o, Vector2(breit * wert, 12)), Color(Color(0.85, 0.12, 0.1) if wert < 0.35 else Color(0.35, 0.78, 0.36).lerp(Color(0.95, 0.7, 0.2), clampf((0.85 - wert) * 2.0, 0.0, 1.0)), 0.95 * _zeigt))

@@ -1,7 +1,8 @@
 extends Node3D
 ## Mein Bunker: eine Garage im Armenviertel, zu der nur ich den Schluessel habe. Ist das Tor von innen zu,
 ## faehrt der ganze Garagenboden als Aufzug hinunter in eine grosse Halle. Ort und Masse: stadt/plan.gd (BUNKER).
-## Hier unten ist noch alles kahl: Aussehen und Einrichtung bestimmt er spaeter.
+## Unten steht die Werkbank (_werkstatt): dort wechselt er, was in seinem Geraet steckt (kern/geraet.gd).
+## Die restliche Einrichtung bestimmt er selbst.
 ## Alles hat eigene Netze (nicht in gebacken/). Lokal: 0 = Mitte des Garagenbodens, Tor bei -z.
 
 const Plan := preload("res://stadt/plan.gd")
@@ -20,6 +21,8 @@ const TOR_ROT := Color(0.36, 0.07, 0.09)
 const BETON := Color(0.56, 0.56, 0.54)
 const STAHL := Color(0.24, 0.25, 0.27)
 const SCHNELL := 2.7
+const VOR_GARAGE := Vector3(0.7, 0.1, -6.2)     # hier fange ich an und wache ich auf, Blick aufs Tor
+const BANK_Z := 8.0              # Rueckwand der Halle, genau vor mir, wenn ich unten ankomme
 const EBENE := 1
 
 var welt: Node3D
@@ -40,6 +43,8 @@ var _tor_form: CollisionShape3D
 var _lichter: Array = []        # [Licht, unten?]
 var _fahrton: AudioStreamPlayer
 var _luft: AudioStreamPlayer
+var _teile := {}                # was an der Werkbank ausgestellt ist: Name -> Knoten (weg, wenn ich es trage)
+var _gezeigt := ""
 var _tief := 0.0               # wie weit unter Tage das Licht gerade ist
 
 
@@ -49,6 +54,7 @@ func _ready() -> void:
 	_garage()
 	_schacht()
 	_halle()
+	_werkstatt()
 	_aufzug()
 	_tor_bauen()
 	_fahrton = _dauerton("aufzug")
@@ -241,8 +247,147 @@ func _halle() -> void:
 	# Lueftungsrohr an der Seite
 	n.rolle(Vector3(x0 + 0.75, hoch - 1.15, z0), 0.38, 0.38, z1 - z0, Color(0.5, 0.52, 0.53), Netz.BLECH, Netz.METALL, 12, Basis(Vector3.RIGHT, PI * 0.5), false)
 	_haenge_an(n, self)
-	for p in [Vector3(-5.2, 0, z0 + 9.0), Vector3(5.2, 0, z0 + 9.0), Vector3(-5.2, 0, z0 + 22.5), Vector3(5.2, 0, z0 + 22.5), Vector3(0, 0, -5.5), Vector3(-7.0, 0, 4.0), Vector3(7.0, 0, 4.0)]:
+	for p in [Vector3(-5.2, 0, z0 + 9.0), Vector3(5.2, 0, z0 + 9.0), Vector3(-5.2, 0, z0 + 22.5), Vector3(5.2, 0, z0 + 22.5), Vector3(0, 0, -5.5), Vector3(-4.6, 0, 4.7), Vector3(4.6, 0, 4.7)]:
 		_lampe(Vector3(p.x, u + hoch - 1.6, p.z), 17.0, 1.5, Color("#fff0d6"), true)
+
+
+## Werkbank an der Rueckwand, dem Aufzug gegenueber. Links haengen die Greifarme, rechts steht der Anzug.
+func _werkstatt() -> void:
+	var n := Netz.new()
+	n.basis = Transform3D(Basis(), Vector3(0, -T + 0.05, 0))
+	var w := BANK_Z
+	var blech := Color(0.34, 0.36, 0.39)
+	var holz := Color(0.42, 0.29, 0.18)
+	# Bank: dicke Holzplatte mit Stahlkante auf Stahlschraenken, in der Mitte frei
+	_k(n, -2.3, 2.3, 0.86, 0.95, w - 0.92, w - 0.06, holz, Netz.BRETTER)
+	_k(n, -2.33, 2.33, 0.84, 0.965, w - 0.965, w - 0.925, STAHL, Netz.BLECH, Netz.METALL)
+	for s in [-1.0, 1.0]:
+		_k(n, minf(s * 1.0, s * 2.2), maxf(s * 1.0, s * 2.2), 0.06, 0.85, w - 0.85, w - 0.1, blech, Netz.BLECH, Netz.LACK)
+		for i in 4:
+			var y := 0.14 + i * 0.18
+			_k(n, minf(s * 1.05, s * 2.15), maxf(s * 1.05, s * 2.15), y, y + 0.155, w - 0.885, w - 0.86, blech.lightened(0.08), Netz.BLECH, Netz.LACK)
+			_k(n, s * 1.6 - 0.16, s * 1.6 + 0.16, y + 0.1, y + 0.12, w - 0.92, w - 0.893, Color(0.7, 0.7, 0.72), Netz.GLATT, Netz.METALL)
+	_k(n, -0.96, 0.96, 0.2, 0.24, w - 0.8, w - 0.12, STAHL, Netz.BLECH)
+	_k(n, -0.8, -0.25, 0.24, 0.52, w - 0.7, w - 0.3, Color(0.3, 0.33, 0.3))
+	_k(n, 0.0, 0.62, 0.24, 0.46, w - 0.68, w - 0.3, Color(0.4, 0.08, 0.09), Netz.BLECH)
+	n.fest_kiste(Vector3(0, 0.48, w - 0.49), Vector3(4.66, 0.96, 0.95))
+	# Werkzeugwand mit roten Streifen, darueber eine Roehre
+	_k(n, -2.3, 2.3, 1.12, 2.35, w - 0.08, w - 0.03, Color(0.38, 0.39, 0.42), Netz.BLECH)
+	_k(n, -2.36, 2.36, 2.35, 2.42, w - 0.11, w - 0.02, TOR_ROT.lightened(0.05), Netz.GLATT, Netz.LACK)
+	_k(n, -1.5, 1.5, 2.66, 2.72, w - 0.62, w - 0.5, Color(0.5, 0.5, 0.5))
+	_k(n, -1.45, 1.45, 2.63, 2.66, w - 0.6, w - 0.52, Color(1.0, 0.95, 0.86), Netz.GLATT, Netz.LEUCHT)
+	for x in [-1.3, 1.3]:
+		_k(n, x - 0.02, x + 0.02, 2.72, 2.76, w - 0.58, w, STAHL)
+	# Hammer, Schluessel, Zangen, Saege
+	var z := w - 0.11
+	for i in 6:
+		var x := -2.05 + i * 0.16
+		var l := 0.5 - i * 0.05
+		n.rolle(Vector3(x, 2.15 - l, z), 0.011, 0.011, l, Color(0.62, 0.63, 0.66), Netz.GLATT, Netz.METALL, 6)
+		_k(n, x - 0.032, x + 0.032, 2.13 - l, 2.19 - l, z - 0.012, z + 0.012, Color(0.62, 0.63, 0.66), Netz.GLATT, Netz.METALL)
+		_k(n, x - 0.028, x + 0.028, 2.14, 2.2, z - 0.012, z + 0.012, Color(0.62, 0.63, 0.66), Netz.GLATT, Netz.METALL)
+	for i in 3:
+		var x := -0.85 + i * 0.3
+		n.rolle(Vector3(x, 1.62, z), 0.017, 0.02, 0.42, holz.lightened(0.15), Netz.GLATT, Netz.MATT, 7)
+		_k(n, x - 0.09, x + 0.07, 2.02, 2.1, z - 0.03, z + 0.03, Color(0.3, 0.31, 0.33), Netz.GLATT, Netz.METALL)
+	for i in 4:
+		var x := 0.25 + i * 0.2
+		n.rolle(Vector3(x, 1.72, z), 0.022, 0.018, 0.16, [Color(0.6, 0.08, 0.1), Color(0.15, 0.15, 0.16)][i % 2], Netz.GLATT, Netz.LACK, 7)
+		n.rolle(Vector3(x, 1.88, z), 0.008, 0.008, 0.22, Color(0.65, 0.66, 0.68), Netz.GLATT, Netz.METALL, 5)
+	n.rolle(Vector3(1.65, 1.95, z - 0.02), 0.2, 0.2, 0.02, Color(0.6, 0.61, 0.63), Netz.BLECH, Netz.METALL, 14, Basis(Vector3.RIGHT, PI * 0.5))
+	n.rolle(Vector3(1.65, 1.95, z - 0.045), 0.05, 0.05, 0.03, Color(0.2, 0.2, 0.21), Netz.GLATT, Netz.METALL, 10, Basis(Vector3.RIGHT, PI * 0.5))
+	# auf der Bank: Schraubstock, Ersatzgeraet im Halter, Platten, Dose mit Stiften
+	_k(n, -1.95, -1.6, 0.95, 1.03, w - 0.85, w - 0.6, Color(0.2, 0.28, 0.36), Netz.GLATT, Netz.LACK)
+	_k(n, -1.9, -1.65, 1.03, 1.16, w - 0.84, w - 0.78, Color(0.2, 0.28, 0.36), Netz.GLATT, Netz.LACK)
+	_k(n, -1.9, -1.65, 1.03, 1.16, w - 0.7, w - 0.64, Color(0.2, 0.28, 0.36), Netz.GLATT, Netz.LACK)
+	n.rolle(Vector3(-1.775, 1.07, w - 0.98), 0.014, 0.014, 0.2, Color(0.65, 0.66, 0.68), Netz.GLATT, Netz.METALL, 6, Basis(Vector3.RIGHT, PI * 0.5))
+	_k(n, -0.2, 0.2, 0.95, 0.99, w - 0.62, w - 0.34, STAHL, Netz.BLECH)
+	var schraeg := Basis(Vector3.RIGHT, -0.9)
+	n.rolle(Vector3(0, 1.1, w - 0.47), 0.12, 0.12, 0.05, Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 16, schraeg)
+	n.rolle(Vector3(0, 1.1, w - 0.47) + schraeg.y * 0.05, 0.085, 0.075, 0.02, Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 16, schraeg)
+	n.rolle(Vector3(0, 1.1, w - 0.47) + schraeg.y * 0.071, 0.035, 0.03, 0.012, Color(1.0, 0.12, 0.08), Netz.GLATT, Netz.NEON, 10, schraeg)
+	_k(n, -0.02, 0.02, 0.98, 1.1, w - 0.48, w - 0.44, STAHL)
+	for i in 3:
+		n.kiste(Vector3(1.0 + i * 0.05, 0.965 + i * 0.03, w - 0.5), Vector3(0.42, 0.024, 0.3), Color(0.6, 0.62, 0.66), Netz.BLECH, Netz.METALL, 0.0, 0.2 * i)
+	n.rolle(Vector3(1.75, 0.95, w - 0.35), 0.06, 0.06, 0.13, Color(0.16, 0.16, 0.17), Netz.GLATT, Netz.LACK, 10)
+	for i in 4:
+		n.rolle(Vector3(1.73 + i * 0.015, 1.0, w - 0.36 + 0.015 * (i % 2)), 0.006, 0.006, 0.2, [Color(0.8, 0.6, 0.1), Color(0.6, 0.61, 0.63)][i % 2], Netz.GLATT, Netz.MATT, 5, Basis(Vector3.BACK, 0.1 * (i - 1.5)))
+	# Podest fuer den Anzug (rechts von mir gesehen: -x) und Schiene fuer die Arme
+	n.rolle(Vector3(-3.7, 0.0, w - 1.0), 0.62, 0.58, 0.14, Color(0.26, 0.27, 0.29), Netz.BLECH, Netz.METALL, 20)
+	n.rolle(Vector3(-3.7, 0.0, w - 1.0), 0.645, 0.645, 0.05, TOR_ROT.lightened(0.05), Netz.GLATT, Netz.LACK, 20)
+	n.rolle(Vector3(-3.7, 0.1, w - 0.72), 0.035, 0.035, 1.75, STAHL, Netz.GLATT, Netz.METALL, 8)
+	n.fest_kiste(Vector3(-3.7, 0.95, w - 0.95), Vector3(0.95, 1.9, 0.95))
+	_k(n, -4.5, -2.9, 0.05, 2.6, w - 0.07, w - 0.02, Color(0.36, 0.37, 0.4), Netz.BLECH)
+	_k(n, 2.9, 4.5, 0.05, 2.6, w - 0.07, w - 0.02, Color(0.36, 0.37, 0.4), Netz.BLECH)
+	_k(n, 2.95, 4.45, 2.2, 2.3, w - 0.34, w - 0.04, STAHL, Netz.BLECH, Netz.METALL)
+	n.fest_duenn(Vector3(3.7, 1.2, w - 0.22), Vector3(1.5, 2.3, 0.44))
+	_haenge_an(n, self)
+	# die Greifarme: haengen leicht gebogen an der Schiene
+	n = Netz.new()
+	var quer := Basis(Vector3.RIGHT, PI)
+	for i in 4:
+		var x := 3.16 + i * 0.36
+		for j in 9:
+			var a := Vector3(x + 0.035 * sin(j * 0.5 + i), 2.2 - j * 0.155, w - 0.22 - 0.03 * sin(j * 0.45))
+			n.rolle(a, 0.047, 0.04, 0.155, Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 8, quer, false)
+			n.rolle(a, 0.062, 0.062, 0.035, Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 8, quer)
+		var h := Vector3(x + 0.035 * sin(4.5 + i), 0.8, w - 0.25)
+		n.rolle(h, 0.045, 0.088, 0.12, Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 8, quer)
+		n.rolle(h - Vector3(0, 0.12, 0), 0.092, 0.092, 0.03, Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 8, quer)
+		for f in 3:
+			var d := Basis(Vector3.UP, TAU * f / 3.0)
+			n.kiste(h + d * Vector3(0, -0.22, 0.075), Vector3(0.045, 0.16, 0.036), Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 0.0, 0.0, false, d * Basis(Vector3.RIGHT, -0.3))
+			n.kiste(h + d * Vector3(0, -0.34, 0.07), Vector3(0.034, 0.13, 0.03), Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 0.0, 0.0, false, d * Basis(Vector3.RIGHT, 0.45))
+	_teile.arme = Node3D.new()
+	_teile.arme.position.y = -T + 0.05
+	add_child(_teile.arme)
+	_haenge_an(n, _teile.arme)
+
+
+## Der Anzug auf seinem Staender: ein eigenes stilles Skelett in ruhiger Haltung. Erst wenn es meine Figur gibt.
+func _stelle_anzug() -> void:
+	var figur: Node3D = welt.spieler.figur
+	var mein: Skeleton3D = figur.find_children("*", "Skeleton3D", true, false)[0]
+	var a: Animation = figur.anim.get_animation("x/schlag_a_jab")
+	var sk := Skeleton3D.new()
+	for i in mein.get_bone_count():
+		sk.add_bone(mein.get_bone_name(i))
+	for i in mein.get_bone_count():
+		sk.set_bone_parent(i, mein.get_bone_parent(i))
+		sk.set_bone_rest(i, mein.get_bone_rest(i))
+	_teile.anzug = Node3D.new()
+	add_child(_teile.anzug)
+	_teile.anzug.position = Vector3(-3.7, -T + 0.05 + 0.14, BANK_Z - 1.0)
+	_teile.anzug.rotation.y = PI - 0.25
+	_teile.anzug.scale = Vector3.ONE * mein.global_basis.get_scale().y
+	_teile.anzug.add_child(sk)
+	sk.reset_bone_poses()              # (Haltungen gelten erst, wenn es im Baum haengt)
+	for s in ["l", "r"]:            # Arme haengen herunter, leicht abgespreizt
+		var w := sk.find_bone("upperarm_" + s)
+		var oben := sk.get_bone_global_rest(sk.get_bone_parent(w)).basis.orthonormalized()
+		var dreh := Basis(Vector3.BACK, 1.22 * (-1.0 if s == "l" else 1.0))
+		sk.set_bone_pose_rotation(w, (oben.inverse() * dreh * sk.get_bone_global_rest(w).basis.orthonormalized()).get_rotation_quaternion())
+		for k in ["upperarm_", "thigh_"]:
+			sk.set_bone_pose_position(sk.find_bone(k + s), mein.get_bone_pose_position(mein.find_bone(k + s)))
+	for t in a.get_track_count():      # Haende locker zur Faust
+		var name := str(a.track_get_path(t).get_concatenated_subnames())
+		if a.track_get_type(t) == Animation.TYPE_ROTATION_3D and ["index", "middle", "ring", "pinky", "thumb"].any(func(x): return name.begins_with(x)):
+			sk.set_bone_pose_rotation(sk.find_bone(name), mein.get_bone_rest(sk.find_bone(name)).basis.get_rotation_quaternion().slerp(a.rotation_track_interpolate(t, 0.0), 0.45))
+	var mi: MeshInstance3D = preload("res://figuren/anzug.gd").haenge_an(mein.get_node("SuperHero_Male"), mein, sk)
+	var mat: ShaderMaterial = preload("res://figuren/anzug.gd").material().duplicate()
+	mat.set_shader_parameter("offen", 1.0)
+	mat.set_shader_parameter("blut", 0.0)
+	mi.set_surface_override_material(0, mat)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Nur was gerade nicht in meinem Geraet steckt, liegt hier.
+func _zeige_teile() -> void:
+	if not _teile.has("anzug"):
+		_stelle_anzug()
+	_gezeigt = welt.geraet.teil
+	for t in _teile:
+		_teile[t].visible = t != _gezeigt
 
 
 ## Der Garagenboden mit allem, was darauf steht
@@ -372,6 +517,8 @@ func knoepfe() -> Array:
 		if p.z > -Z:
 			return [["tor", "Tor auf"], ["fahr", "Runter"]] if _drauf(p) else []
 		return [["tor", "Tor auf"]]
+	if absf(p.x) < 4.6 and p.z > BANK_Z - 3.2 and p.y < -T + 2.5:
+		return [["werkbank", "Werkbank"]]
 	if _drauf(p):
 		return [["fahr", "Hoch"]]
 	if hoehe > -T + 0.1 and p.y < DECKE and Vector2(p.x, p.z).length() < 8.0:
@@ -432,6 +579,8 @@ func _raeume_leute() -> void:
 func schritt(delta: float) -> void:
 	var p := _ich()
 	var nah := absf(p.x) < 60.0 and absf(p.z) < 60.0
+	if _gezeigt != welt.geraet.teil:
+		_zeige_teile()
 	if _schloss > 0.0:
 		_schloss -= delta
 		if _schloss <= 0.0:
@@ -475,6 +624,8 @@ func schritt(delta: float) -> void:
 		if k != _tief:
 			_tief = k
 			welt.himmel.unter_tage(k)
+			for n in [welt.menschen, welt.banden, welt.verkehr, welt.wracks, welt.pools, welt.riesenrad, welt.seefahrt, welt.feuer, welt.wasser]:      # von hier unten sieht man oben niemanden
+				n.visible = k < 0.99
 		_luft.volume_db = lerpf(_luft.volume_db, -20.0 if innen and p.y < -4.0 else -60.0, minf(1.0, delta * 2.0))
 		welt.klang.um.volume_db = lerpf(welt.klang.um.volume_db, -45.0 if innen and p.y < -2.0 else (-20.0 if innen else -10.0 - 13.0 * welt.haeuser.dumpf), minf(1.0, delta * 2.5))
 		if not innen and _luft.playing and _luft.volume_db < -50.0:

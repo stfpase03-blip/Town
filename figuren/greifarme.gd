@@ -76,6 +76,7 @@ var _schmetter_ort := Vector3.ZERO
 var _schmetter_n := Vector3.UP
 var _schlag_text := "Schlagen"
 var _faust := 0                 # Faustschlag, der gleich trifft
+var _hieb: Array = []          # im Metallanzug: Eintrag aus geraet.FOLGEN
 var _punkt := {}                # wohin ich mich ziehen wuerde
 var _zieh_v := 0.0            # hoechstes Tempo im Zug
 var _zieh_t := 0.0
@@ -218,6 +219,8 @@ func abgesprungen() -> void:
 func gelandet(v: float) -> void:
 	if v > 5.0:
 		welt.klang.kurz("landung", clampf(-14.0 + v * 0.7, -10.0, -2.0), (0.82 if draussen() else 1.05) * randf_range(0.95, 1.05))
+		if welt.geraet.traegt():
+			welt.klang.kurz("eisenlandung", clampf(-12.0 + v * 0.6, -9.0, -1.0), randf_range(0.95, 1.05))
 	if v > 7.0:
 		# auf ein Auto gesprungen: das Dach gibt nach
 		var p: Vector3 = welt.spieler.global_position
@@ -532,7 +535,13 @@ func schlag() -> void:
 		r.y = 0.0
 		fehlt = r.length() - (0.55 if tritt else 0.95)
 		r = r.normalized() if r.length() > 0.05 else vor
-	_faust = sp.faust(r, fehlt, "stampf" if tritt else "")
+	if welt.geraet.traegt() and not tritt:
+		var h: Array = welt.geraet.naechster()
+		if sp.anzug_schlag(r, fehlt + 0.95 - h[3] if wen else 0.25, h[0], h[2]):
+			_faust = 7
+			_hieb = h
+	else:
+		_faust = sp.faust(r, fehlt, "stampf" if tritt else "")
 	if _faust > 0:
 		welt.klang.kurz("wusch", -9.0, randf_range(1.05, 1.2))
 		_schlag_t = 0.0
@@ -542,12 +551,15 @@ func schlag() -> void:
 func _schlag_takt(vorher: float) -> void:
 	var sp: CharacterBody3D = welt.spieler
 	if _faust > 0:
-		if _schlag_t >= [0.15, 0.15, 0.15, 0.17, 0.18, 0.27, 0.2][_faust]:
+		if _schlag_t >= ([0.15, 0.15, 0.15, 0.17, 0.18, 0.27, 0.2][_faust] if _faust < 7 else _hieb[1] / _hieb[2]):
 			var nr := _faust
 			_faust = 0
 			var vor := Vector3(sin(sp.blick), 0, cos(sp.blick))
 			if nr == 6:
 				_konter_trifft(vor)
+				return
+			if nr == 7:
+				_anzug_trifft(vor)
 				return
 			if nr == 5:
 				var liegt: Node3D = welt.menschen.ziel(sp.global_position + Vector3.UP * 0.4, vor, 1.5, 1.5, -1)
@@ -604,6 +616,34 @@ func _schlag_takt(vorher: float) -> void:
 	else:
 		var vor: Vector3 = _schlag_ort - p
 		_treffe_auto(Vector3(vor.x, 0, vor.z).normalized(), SCHLAG_WEIT, 0.6, true)
+
+
+## Ein Schlag oder Tritt im Metallanzug: haerter als mit der Faust, der letzte einer Folge wirft um und reisst Nachbarn mit.
+func _anzug_trifft(vor: Vector3) -> void:
+	var sp: CharacterBody3D = welt.spieler
+	var wen: Node3D = welt.menschen.ziel(sp.global_position + Vector3.UP * 0.9, vor, 2.0, 1.0, 1)
+	if wen == null:
+		_treffe_auto(vor, 1.9, 0.38 if _hieb[6] else 0.24, _hieb[6])
+		return
+	welt.banden.womit = _hieb[7]
+	welt.banden.geblockt = false
+	_schlag_ort = wen.mitte()
+	wen.schlag(vor * _hieb[4] + Vector3.UP * (3.4 if _hieb[6] else 0.0), _hieb[6], _hieb[5])
+	var geblockt: bool = welt.banden.geblockt
+	if _hieb[4] >= 12.0 and not geblockt:      # nur die grossen Tritte
+		_reisse_mit(wen, vor)
+	welt.banden.womit = ""
+	if geblockt:
+		welt.klang.kurz("block", -3.0, randf_range(0.94, 1.08))
+		_wucht(0.03, 0.03, 0.0, 0.0)
+	else:
+		welt.klang.kurz("eisentritt" if _hieb[7] == "tritt" or _hieb[0] == "lowk" else "eisenfaust", -1.0 if _hieb[6] else -3.0, randf_range(0.94, 1.06))
+		if _hieb[6]:
+			welt.fetzen.splitter(wen.mitte() + Vector3.UP * (0.5 if _hieb[7] != "tritt" else 0.1), vor * 3.5, 4)
+		if wen.was not in ["tot", "weg"]:
+			wen.starr = 0.08
+		_wucht(0.09 if _hieb[6] else 0.06, 0.13 if _hieb[6] else 0.06, 6.0 if _hieb[6] else 2.0, 0.06)
+	welt.menschen.schreck(wen.global_position, 10.0)
 
 
 ## Der Arm fegt weiter: wer dicht daneben steht (nur Schlaeger), fliegt mit.

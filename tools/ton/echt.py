@@ -629,10 +629,29 @@ for i in range(2):
     schreibe("metalltritt_%d" % (i + 1), mix(0.55, (band(rau(tempo(mm_, 0.5), 4), 230, 1100), 0.9, 0.0), (punch, 0.9, 0.0), (band(tempo(ms, 0.8), 210, 800), 0.6, 0.01)), 0.88, 0.4)
     schreibe("federbein_%d" % (i + 1), mix(0.6, (band(tempo(lies(RP + "creak%d.mp3" % (i + 2)), 1.5), 380, 1800), 0.8, 0.0), (band(luft(0.2, 700, 1900, 0.5, zb), 400, 2200), 0.5, 0.36), (band(tempo(mm_, 0.9), 300, 1300), 0.6, 0.4)), 0.65, 0.35)
     schreibe("wurfmesser_%d" % (i + 1), mix(0.26, (band(tempo(lies("%sWood_light_00%d.mp3" % (I, i + 2)), 0.9), 400, 1900), 0.9, 0.0), (band(tempo(mm_, 1.1), 400, 1700), 0.45, 0.0)), 0.65, 0.5)
+    # Metallanzug (kern/geraet.gd): satt und dumpf, nie klingelnd
+    schreibe("panzer_%d" % (i + 1), mix(0.34, (band(rau(tempo(mm_, 0.52), 3), 230, 1000), 1.0, 0.0), (band(rau(ms, 5), 210, 700), 0.5, 0.0)), 0.7, 0.5)
+    schreibe("eisentritt_%d" % (i + 1), mix(0.6, (band(rau(tempo(mh, 0.42), 6), 205, 850), 0.9, 0.0), (punch, 1.0, 0.0), (band(tempo(hk, 0.55), 380, 1700), 0.5, 0.04), (brei, 0.4, 0.05)), 0.92, 0.4)
+    schreibe("eisensprung_%d" % (i + 1), mix(0.5, (band(rau(tempo(mm_, 0.6), 4), 230, 1000), 0.9, 0.0), (band(luft(0.42, 420, 1900, 0.3, zb), 300, 2200), 0.55, 0.03), (band(rau(ms, 5), 210, 700), 0.6, 0.0)), 0.75, 0.45)
+    schreibe("eisenlandung_%d" % (i + 1), mix(0.6, (band(rau(tempo(mh, 0.4), 6), 205, 800), 1.0, 0.0), (band(rau(tempo(ms, 0.7), 7), 205, 650), 0.8, 0.0), (band(tempo(mm_, 0.5), 240, 900), 0.45, 0.07), (stein, 0.4, 0.02)), 0.9, 0.4)
+    for k in ([0, 1] if i == 0 else [2]):
+        ml = lies("%sMetal_medium_00%d.mp3" % (I, k))
+        schreibe("eisenfaust_%d" % (k + 1), mix(0.45, (band(rau(tempo(lies("%sMetal_heavy_00%d.mp3" % (I, k)), 0.55), 5), 215, 950), 0.75, 0.0), (punch, 1.0, 0.0), (band(tempo(hk, 0.7), 420, 1800), 0.4, 0.03)), 0.9, 0.4)
+        schreibe("eisenschritt_%d" % (k + 1), mix(0.2, (band(tempo(ml, 0.5), 240, 950), 0.9, 0.0), (band(tempo(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, k)), 0.75), 230, 1300), 0.8, 0.0)), 0.6, 0.5)
     for k in ([0, 1] if i == 0 else [2]):
         schreibe("spinne_%d" % (k + 1), mix(0.16, (band(tempo(lies("%sMetal_light_00%d.mp3" % (I, k)), 0.6), 320, 1500), 1.0, 0.0), (band(tempo(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, k)), 0.9), 400, 2000), 0.6, 0.0)), 0.6, 0.5)
     schreibe("messer_%d" % (i + 1), mix(0.4, (band(luft(0.14, 1500, 700, 0.4, zb), 400, 1900), 0.5, 0.0), (band(tempo(lies(RP + "knifeSlice%s.mp3" % ("" if i == 0 else "2")), 0.62), 300, 1700), 0.7, 0.03), (punch, 0.35, 0.08)), 0.65, 0.35)
     schreibe("flasche_%d" % (i + 1), mix(0.8, (band(tempo(lies("%sGlass_heavy_00%d.mp3" % (I, i + 1)), 0.9), 350, 3000), 1.0, 0.0), (band(tempo(lies("%sGlass_medium_00%d.mp3" % (I, i)), 1.1), 500, 3200), 0.4, 0.07), (band(tempo(lies("%sGlass_light_00%d.mp3" % (I, i)), 1.0), 500, 3000), 0.3, 0.17)), 0.65, 0.35)
+# der Anzug faltet sich Platte fuer Platte aus dem Geraet, am Ende rastet der Kragen ein; zurueck andersherum
+for name_, um_ in (("anzug_an_1", False), ("anzug_aus_1", True)):
+    teile_ = []
+    for k in range(13):
+        t_ = 0.04 + 0.055 * k + 0.006 * (k % 3)
+        teile_.append((band(tempo(lies("%sMetal_light_00%d.mp3" % (I, k % 4)), (0.95 if um_ else 0.6) + (-0.03 if um_ else 0.028) * k), 320, 1700), 0.45 + 0.03 * k, t_))
+    teile_ += [(band(luft(0.8, 1100 if um_ else 420, 420 if um_ else 1100, 0.5, zb), 300, 1800), 0.4, 0.0),
+               (band(rau(tempo(lies(I + "Metal_medium_002.mp3"), 0.55), 4), 230, 1000), 1.0, 0.8), (band(tempo(lies(RP + "metalLatch.mp3"), 0.7), 300, 1600), 0.6, 0.82)]
+    schreibe(name_, mix(1.15, *teile_), 0.75, 0.25)
+schreibe("einrasten_1", mix(0.4, (band(tempo(lies(RP + "metalLatch.mp3"), 0.75), 280, 1700), 1.0, 0.0), (band(rau(tempo(lies(I + "Metal_medium_001.mp3"), 0.6), 3), 240, 1000), 0.7, 0.09)), 0.65, 0.4)
 schreibe("umgehauen_1", mix(1.1, (band(rau(tempo(lies(I + "Punch_heavy_003.mp3"), 0.6), 6), 205, 700), 1.0, 0.0), (band(rau(tempo(lies(I + "Plank_medium_001.mp3"), 0.5), 5), 205, 600), 0.6, 0.4), (band(luft(0.8, 700, 260, 0.2, zb), 210, 900), 0.25, 0.1)), 0.8, 0.35)
 # Herzschlag: zwei dumpfe Schlaege je Sekunde
 hz_ = np.zeros(int(R * 2))

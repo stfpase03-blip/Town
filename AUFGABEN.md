@@ -70,6 +70,8 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
   - [x] Orange mit Spinnenbeinen und Metallarm. Stand davor: `9b79f08`.
   - [x] Kritik („verdammt easy“, viel mehr Gegner, brutales Gemetzel, aber flüssig): 15 Gruppen statt 5, 25 Gegner je Kampf, bis 12 zugleich, greifen von selbst an, Anführer zäher (wartet auf seinen Test). Stand davor: `531b681`.
   - [x] Weiß mit Klingenarmen und Sprungbeinen (Villen, Kaskade, Nordstrand), eigene Kampfweise (wartet auf seinen Test). Stand davor: `5a94594`.
+  - [x] Sein Wunsch zum Bunker: immer vor der Garage anfangen; Werkbank, dort wählt er, was im Gerät am Rücken steckt (Greifarme oder silberner Metallanzug mit rotem Arm, Kopf frei, mehr Leben, höher und weiter springen, Schläge und Tritte aus Fighting-Underground). Wartet auf seinen Test. Stand davor: `b9f612e`.
+  - [ ] Weitere Teile für die Werkbank, wenn er welche nennt
   - [ ] Grün mit Kettenhand und dem Halben
   - [ ] Gebiete sichtbar machen (Zeichen an den Wänden), Gangs kämpfen gegeneinander
 - Vorschlag zum Anfangen: nur EIN Viertel mit drei Wellen, gemischten Gegnern und einem Boss.

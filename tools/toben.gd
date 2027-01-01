@@ -1,5 +1,6 @@
 extends SceneTree
 ## Haertetest: drueckt SAAT=zahl zufaellig alles (WOHNEN=1, FLUSS=1, ALTSTADT=1, HAFEN=1, KAI=1, SIEDLUNG=1, VILLEN=1, MEER=1, KOLOSS=1, INSEL=1, KASKADE=1: dort) und meldet, wenn die Figur in einem Haus steckt,
+## (ANZUG=1: dabei dauernd zwischen Greifarmen und Metallanzug wechseln)
 ## aus der Stadt faellt oder nicht mehr wegkommt. godot --headless --fixed-fps 60 -s tools/toben.gd
 
 var spiel: Node
@@ -98,6 +99,9 @@ func _process(_d: float) -> bool:
 	if rng.randf() < 0.012: st.gedrueckt["greifen"] = true
 	if rng.randf() < 0.015: st.gedrueckt["schlagen"] = true
 	if rng.randf() < 0.0008 or (not spiel.arme.an and rng.randf() < 0.01): st.gedrueckt["arme"] = true
+	# ANZUG=1: dauernd umziehen, sonst wie immer
+	if OS.get_environment("ANZUG") != "" and (bild == 30 or rng.randf() < 0.0012):
+		spiel.geraet.waehle("anzug" if spiel.geraet.teil == "arme" else "arme")
 	modi[spiel.arme.modus] = modi.get(spiel.arme.modus, 0) + 1
 	var p: Vector3 = s.position
 	weg += p.distance_to(vorher)

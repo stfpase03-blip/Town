@@ -78,7 +78,19 @@ func _process(_d: float) -> bool:
 			18: _tu("Ding", func():
 				var d: Array = spiel.stadt.dinge_nah(s.global_position, 30.0)
 				if not d.is_empty(): spiel.stadt.nimm(d[0], spiel).geworfen(Vector3.UP * 3.0))
-			19:
+			19: _tu("Anzug", func(): spiel.geraet.waehle("anzug"); spiel.geraet._gleich = 0.01)
+			# erst wenn Rauch und Feuer weg sind
+			68: _tu("Garage zu", func(): spiel.spieler.position = spiel.bunker.position + Vector3(0, 0.1, 0))
+			70: _tu("Bunker", func():
+				spiel.spieler.position = spiel.bunker.position + Vector3(0, -17.55, 4.5)
+				spiel.spieler.blick = 0.0
+				spiel.kamera.gier = 0.0
+				spiel.kamera._neu = true
+				spiel.spieler.force_update_transform()
+				spiel.bunker.schritt(0.016))       # gleich dunkel, wie nach der Fahrt
+			73: _tu("Arme im Bunker", func(): spiel.geraet.waehle("arme"); spiel.geraet._gleich = 0.01)
+			76: _tu("Werkbank", func(): spiel.werkbank.auf())
+			78:
 				print("Neue Uebersetzungen beim Spielen: ", summe, "  ", "gut" if summe == 0 else "SCHLECHT")
 				return true
 	los += 1
