@@ -83,6 +83,19 @@ static func _hole(art: String, farbe: Color) -> ArrayMesh:
 			var rost := Color(0.42, 0.4, 0.39)
 			n.rolle(Vector3(0, -0.12, 0), 0.018, 0.018, 0.72, rost, Netz.GLATT, Netz.METALL, 8)
 			n.rolle(Vector3(0, 0.56, 0), 0.027, 0.027, 0.07, Color(0.5, 0.28, 0.16), Netz.GLATT, Netz.METALL, 8)
+		"metallarm":
+			# abgerissen (figuren/metall.gd)
+			n.rolle(Vector3(0, -0.18, 0), 0.03, 0.045, 0.06, Color(0.35, 0.05, 0.04), Netz.GLATT, Netz.LACK, 6)
+			n.rolle(Vector3(0, -0.13, 0), 0.08, 0.115, 0.24, Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 8)
+			n.rolle(Vector3(0, 0.1, 0), 0.125, 0.125, 0.05, Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 8)
+			for s: float in [-0.05, 0.0, 0.05]:
+				n.kiste(Vector3(s * 1.2, 0.22, 0.07), Vector3(0.045, 0.17, 0.05), Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 0.0)
+			n.kiste(Vector3(0, 0.22, -0.07), Vector3(0.05, 0.17, 0.05), Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 0.0)
+		"spinnenbein":
+			n.rolle(Vector3(0, -0.6, 0), 0.05, 0.042, 0.55, Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 8)
+			n.kugel(Vector3(0, -0.04, 0), Vector3(0.066, 0.066, 0.066), Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 8, 5)
+			n.rolle(Vector3(0, -0.03, 0), 0.045, 0.034, 0.6, Color(0.3, 0.32, 0.36), Netz.BLECH, Netz.METALL, 8, Basis(Vector3.BACK, 0.5))
+			n.rolle(Vector3(-0.29, 0.5, 0), 0.034, 0.004, 0.36, Color(0.55, 0.57, 0.62), Netz.GLATT, Netz.METALL, 6, Basis(Vector3.BACK, 0.5))
 		"messer":
 			n.kiste(Vector3(0, -0.005, 0), Vector3(0.018, 0.12, 0.028), Color(0.09, 0.08, 0.08), Netz.GLATT, Netz.LACK, 0.0)
 			n.kiste(Vector3(0, 0.062, 0), Vector3(0.022, 0.012, 0.045), Color(0.6, 0.6, 0.62), Netz.GLATT, Netz.METALL, 0.0)

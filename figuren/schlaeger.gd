@@ -1,6 +1,7 @@
 extends "res://figuren/mensch.gd"
 ## Einer aus einer Schlaegerbande (kern/banden.gd). Steht ruhig mit seinen Leuten herum. Greife ich einen an,
 ## kommen alle: umkreisen mich, schlagen zu (Faust, Keule, Rohr, Messer) und werfen Flaschen, wenn sie nicht herankommen.
+## Anfuehrer (metall: figuren/metall.gd) kaempfen genauso mit, haben aber einen Metallarm oder Spinnenbeine.
 ## Zusaetzlicher Zustand "kampf": kaempfen oder (Bande wieder ruhig) zurueck an den Platz.
 
 const DICHT := 0.95
@@ -10,10 +11,14 @@ const HIEBE := {
 	"keule": [["hieb", 0.78, 0.58, 1.2, 1.7, 0.13, "keule"]],
 	"rohr": [["hieb", 0.85, 0.52, 1.05, 1.65, 0.11, "rohr"]],
 	"messer": [["stich", 1.0, 0.27, 0.6, 1.45, 0.09, "messer"]],
+	"metallarm": [["schlag2", 0.62, 0.31, 0.75, 1.6, 0.17, "metallarm"]],
+	"links": [["schlag1", 0.7, 0.24, 0.5, 1.3, 0.05, "faust_ich"]],          # der Metallarm ist ab
+	"spinne": [["bein", 1.0, 0.24, 0.62, 2.45, 0.11, "stachel"]],
 }
 const AUSHOLEN := 0.36          # Faust und Messer: so lange sieht man es vorher, dann erst kommt der Schlag
 const REIF := 0.4                # ab hier kann man kontern, und leichte Schlaege halten ihn nicht mehr auf
-const NOCHMAL := {"": 0.55, "messer": 0.4}      # so oft setzt er gleich nach (ohne Warnung: darum den ersten kontern)
+const NOCHMAL := {"": 0.55, "messer": 0.4, "metallarm": 0.25, "links": 0.5, "spinne": 0.45}      # so oft setzt er gleich nach (ohne Warnung: darum den ersten kontern)
+const AM_KOERPER := ["metallarm", "links", "spinne"]      # nichts in der Hand
 const WURF := [0.34, 0.75]      # los, Dauer
 
 var waffe := ""
@@ -50,6 +55,9 @@ func stelle_hin(ort: Vector3, blick: float, art: String) -> void:
 	gibt_auf = false
 	_gewehrt = 0
 	_weich = Vector3.ZERO
+	if metall:
+		waffe = "metallarm" if metall.art == "arm" else "spinne"
+		metall.neu()
 	_ruhig()
 
 
@@ -62,6 +70,10 @@ func _ruhig() -> void:
 	_haltung(heim_art)
 	if heim_art == "stehen":
 		nimm(waffe)
+
+
+func nimm(art: String) -> void:
+	super("" if art in AM_KOERPER else art)
 
 
 func wehrt_sich() -> bool:
@@ -87,6 +99,20 @@ func abgefangen() -> void:
 
 func gekontert(vor: Vector3, arme: bool) -> void:
 	_gewehrt = 0
+	if metall and waffe != "links":
+		# mit den Greifarmen reisst das Metall sofort ab, mit der Faust beim zweiten Mal (ein Spinnenbein immer)
+		leben -= 0.1
+		metall.heil -= 2 if arme else 1
+		if metall.art == "beine":
+			_bein_ab(vor)
+			if arme:
+				_bein_ab(vor)
+		elif metall.heil <= 0:
+			reiss_ab("unterarm_r", vor * 5.0)
+		else:
+			leute.ton("metall_block", mitte(), 0.0)
+		super.schlag(vor * (10.0 if arme else 6.0) + Vector3.UP * (4.0 if arme else 2.0), true, 0.45)
+		return
 	var w := waffe
 	waffe = ""
 	nimm("")
@@ -98,6 +124,83 @@ func gekontert(vor: Vector3, arme: bool) -> void:
 		brich("arm_r")
 	leben -= 0.22            # der Konter lohnt sich
 	super.schlag(vor * (11.0 if arme else 6.5) + Vector3.UP * (4.5 if arme else 2.5), true, 0.72)
+
+
+# ---------------------------------------------------------------- Metall
+
+func _spinne() -> bool:
+	return metall != null and metall.art == "beine"
+
+
+func _bein_ab(vor: Vector3) -> void:
+	var o: Vector3 = metall.verliere()
+	if not o.is_finite():
+		return
+	bande.fallen("spinnenbein", o, vor + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6)), 4.0)
+	leute.ton("metall_ab", o, 0.0)
+	welt.blut.treffer(o, vor, 0.3)
+	_beschaedigt = true
+	if metall.uebrig() <= 2:
+		leben = minf(leben, 0.21)       # kann nicht mehr stehen
+
+
+## Aus Metall bricht nichts, es reisst ab.
+func brich(was_: String) -> void:
+	if was in ["tot", "weg"]:
+		return
+	if _spinne() and was_.begins_with("bein"):
+		_bein_ab(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)))
+	elif metall and metall.art == "arm" and was_ == "arm_r":
+		leute.ton("metall_block", mitte(), -2.0)
+	else:
+		super(was_)
+
+
+func reiss_ab(teil: String, stoss: Vector3, brei := false) -> void:
+	if was == "weg" or ab.has(teil):
+		return
+	if _spinne() and teil.begins_with("unterbein"):
+		_bein_ab(stoss.normalized())
+		return
+	if metall and metall.art == "arm" and teil == "unterarm_r":
+		var vorher := leben
+		super(teil, stoss, true)
+		waffe = "links"
+		bande.fallen("metallarm", mitte() + Vector3.UP * 0.4, stoss.normalized(), 4.0)
+		leute.ton("metall_ab", mitte(), 0.0)
+		if was != "tot":
+			leben = vorher - 0.15        # das war nur Metall, er macht weiter
+		return
+	super(teil, stoss, brei)
+
+
+func _schwer() -> bool:
+	return super() or _spinne() and metall.uebrig() <= 2
+
+
+func mitte() -> Vector3:
+	return super() + Vector3.UP * (metall.hub * 0.6 if _spinne() and steht() else 0.0)
+
+
+## Die Spinnenbeine steigen ueber alles Niedrige, auch ueber Autos.
+func _frei(r: Vector3, lang: float) -> bool:
+	if not _spinne():
+		return super(r, lang)
+	var o := position + Vector3.UP * 1.75
+	return leute.strahl(o, o + r * lang, FEST).is_empty()
+
+
+func _schiebe(w: Vector3) -> bool:
+	if not _spinne() or was != "kampf":
+		return super(w)
+	w.y = 0.0
+	if w.length_squared() < 1e-8:
+		return true
+	var o := position + Vector3.UP * 1.75
+	if not leute.strahl(o, o + w + w.normalized() * 0.35, FEST).is_empty():
+		return false
+	position += w
+	return true
 
 
 func schritt(delta: float, nr: int) -> void:
@@ -179,6 +282,8 @@ func _wehrt_ab(stoss: Vector3) -> bool:
 		_block_t = 0.3
 		_schiebe(Vector3(stoss.x, 0, stoss.z).normalized() * 0.12)
 		figur.einmal("block", 1.0)
+		if metall and waffe != "links":
+			leute.ton("metall_block", mitte(), -2.0)
 		return true
 	if bande.womit == "arm" and _gewehrt < 2 and randf() < 0.5:
 		_gewehrt += 1
@@ -287,7 +392,7 @@ func _kampf(dt: float) -> void:
 			if seite != 0.0 and _stockt < 0.5:
 				# nicht ineinander stehen: seitlich um mich herum
 				var a := atan2(position.x - ich.x, position.z - ich.z) + seite * 0.7
-				_renn(ich + Vector3(sin(a), 0, cos(a)) * 1.15, 2.4, dt)
+				_renn(ich + Vector3(sin(a), 0, cos(a)) * (1.9 if _spinne() else 1.15), 2.4, dt)
 				return
 			_steh(ich, dt)
 			if _pause <= 0.0 and leute.strahl(mitte(), ich + Vector3.UP * 1.1, 1).is_empty():
@@ -338,7 +443,8 @@ func _schlage(dt: float, ich: Vector3, hoehe: float, l: float) -> void:
 		_ansage -= dt
 		_schau(ich, dt)
 		if _ansage <= 0.0:
-			figur.einmal(_hieb[0], _hieb[1])
+			if not _spinne():
+				figur.einmal(_hieb[0], _hieb[1])
 			if l > float(_hieb[4]) - 0.25 and l < float(_hieb[4]) + 0.9 and absf(hoehe) < 1.0:
 				_schiebe((ich - position).normalized() * minf(0.5, l - 0.95))       # geht mit in den Schlag
 		return
@@ -376,7 +482,11 @@ func _hol_aus(h: Array) -> void:
 	_hieb_da = false
 	_v = 0.0
 	_ansage = AUSHOLEN if _folge == 1 and NOCHMAL.has(waffe) else 0.0
-	if _ansage > 0.0:
+	if _spinne():
+		metall.stich(_ansage + float(h[2]))
+		figur._zusatz()
+		figur.spiele("x/deckung")
+	elif _ansage > 0.0:
 		figur.einmal("ausholen", 1.0)
 	else:
 		figur.einmal(h[0], h[1])
@@ -435,8 +545,9 @@ func _renn(ziel: Vector3, tempo: float, dt: float) -> void:
 	if bein:
 		tempo = minf(tempo, 1.3)
 	var neu := position + _richt * tempo * dt
-	var h: Dictionary = leute.strahl(neu + Vector3.UP * 0.95, neu - Vector3.UP * 1.7, 1 | 8 | 16)
-	var geht: bool = not h.is_empty() and h.position.y - position.y < 0.55 and not Plan.im_nassen(neu.x, 0.0, neu.z)
+	var stufe := 1.6 if _spinne() else 0.55
+	var h: Dictionary = leute.strahl(neu + Vector3.UP * (stufe + 0.4), neu - Vector3.UP * 1.7, 1 | 8 | 16)
+	var geht: bool = not h.is_empty() and h.position.y - position.y < stufe and (h.position.y > Plan.WASSER_Y + 0.15 or not Plan.im_nassen(neu.x, 0.0, neu.z))
 	if geht and _schiebe(_richt * tempo * dt):
 		position.y = move_toward(position.y, h.position.y, dt * 6.0) if h.position.y < position.y else lerpf(position.y, h.position.y, minf(1.0, dt * 14.0))
 		_stockt = 0.0
@@ -446,7 +557,10 @@ func _renn(ziel: Vector3, tempo: float, dt: float) -> void:
 		_richt = r
 	rotation.y = lerp_angle(rotation.y, atan2(_richt.x, _richt.z), minf(1.0, dt * 10.0))
 	_v = tempo
-	if bein:
+	if _spinne():
+		figur._zusatz()
+		figur.spiele("x/deckung" if bande.wuetend else "stehen")
+	elif bein:
 		figur.spiele("x/hinken_l" if brueche.has("bein_l") else "x/hinken", tempo / 0.75)
 	else:
 		figur.geh(tempo)

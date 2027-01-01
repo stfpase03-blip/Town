@@ -30,11 +30,13 @@ func beginne(w: Node3D) -> void:
 	welt = w
 	_schau = Node3D.new()
 	welt.kamera.add_child(_schau)
+	while welt.banden.baue_naechsten():       # alle Schlaeger jetzt bauen, nicht erst beim Spielen
+		pass
 	_schau.position = Vector3(0, 0, -3.0)
 	_schau.scale = Vector3.ONE * 0.05
 	# Koerperteile (ohne Skelett ein anderes Netz als am Lebenden), auch mit allen Haaren
 	var da := {}
-	for m in welt.menschen.liste + welt.banden.leute:
+	for m in welt.menschen.liste + welt.banden._pool + welt.banden._chefs.values():
 		var art: String = m.figur._art
 		if not da.has(art):
 			da[art] = true
@@ -49,7 +51,7 @@ func beginne(w: Node3D) -> void:
 				for i in h.mesh.get_surface_count():
 					c.set_surface_override_material(i, h.get_active_material(i))
 	_zeig(Fetzen.stumpf(), null)
-	for art in ["flasche", "dose", "kippe", "keule", "rohr", "messer"]:
+	for art in ["flasche", "dose", "kippe", "keule", "rohr", "messer", "metallarm", "spinnenbein"]:
 		_zeig(Zubehoer._hole(art, Color.WHITE), null)
 	_zeig(Auto.rad(), null)
 	# lose Autos mit allen Teilen (das Zeigen in wracks.gd kommt, solange 3D noch aus ist)

@@ -296,6 +296,16 @@ func angefahren(stoss: Vector3) -> void:
 	_ran = (stoss * 0.35).limit_length(3.5)
 
 
+## Der Metallarm (figuren/schlaeger.gd) wirft mich ein paar Meter zurueck.
+func weggehauen(vor: Vector3) -> void:
+	if getragen > 0.0 or liegt:
+		return
+	if am_boden:
+		velocity.y = 2.6
+		am_boden = false
+	_ran = vor * 2.2
+
+
 ## Faustschlag (Arme eingefahren). Zurueck: welcher (0 = geht gerade nicht)
 ## art: "" = links, rechts, Haken, Tritt der Reihe nach; "stampf" = auf einen Liegenden, "konter" = Arm abfangen
 func faust(richtung: Vector3, naeher := 0.0, art := "") -> int:

@@ -15,6 +15,7 @@ const FEST := 1 | 8 | 16 | 64
 var welt: Node3D
 var leute: Node3D                # figuren/menschen.gd
 var bande: Node3D                # nur Schlaeger: kern/banden.gd
+var metall: Node3D               # nur Anfuehrer: figuren/metall.gd
 var wege: Resource
 var figur: Node3D
 var was := "geht"                # geht, platz, staunt, duckt, taumelt, fliegt, liegt, steht_auf, flieht, gehalten, schwimmt, gestrandet, kriecht, tot, weg (zerplatzt)

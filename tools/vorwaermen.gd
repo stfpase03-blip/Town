@@ -70,7 +70,9 @@ func _process(_d: float) -> bool:
 			14: _tu("brennt", func(): auto.bild.wert = 0.99)
 			15: _tu("Knall", func(): spiel.explosion.knall(spiel.explosion._brand[0]))
 			17: _tu("Schlaeger", func():
-				for m in spiel.banden.leute.slice(0, 2):
+				for m in spiel.banden.leute.slice(0, 2) + spiel.banden._chefs.values():
+					if m.metall:
+						m.stelle_hin(ort, 0.0, "stehen")
 					m.position = ort
 					m.visible = true)
 			18: _tu("Ding", func():

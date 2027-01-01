@@ -18,6 +18,7 @@ Alles ist frei nutzbar (CC0 oder gemeinfrei).
 | `faust_ich`, `keule`, `rohr`, `messer`, `flasche`, `umgehauen` (Schläger) | npm-Paket `game-sound-effects` 0.2.6 (Kenney; CC0), gemischt mit `tools/ton/echt.py` |
 | `herz` | selbst gerechnet (`tools/ton/echt.py`) |
 | `block`, `tritt`, `stampf`, `konter`, `schmettern` (Kampf) | npm `game-sound-effects` (Kenney; CC0), gemischt mit `tools/ton/echt.py` |
+| `spinne`, `stachel`, `metallarm`, `metall_block`, `metall_ab` (Anführer) | npm `game-sound-effects` (Kenney; CC0), gemischt mit `tools/ton/echt.py` |
 | `kamin` (Villen) | selbst gerechnet (`tools/ton/echt.py`) |
 | `beat` (Koloss) | selbst gerechnet (`tools/ton/echt.py`, kein fremdes Lied) |
 | `motor_sport` | aus `motor.wav` (Wikimedia „Rover-v8-rr79“, gemeinfrei) |

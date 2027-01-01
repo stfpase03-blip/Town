@@ -6,6 +6,7 @@ extends Node3D
 const Plan := preload("res://stadt/plan.gd")
 const Schlaeger := preload("res://figuren/schlaeger.gd")
 const Figur := preload("res://figuren/figur.gd")
+const Metall := preload("res://figuren/metall.gd")
 const Zubehoer := preload("res://figuren/zubehoer.gd")
 
 const DA := 90.0                # ab hier stellen sie sich auf
@@ -17,7 +18,12 @@ const ZUGLEICH := 3             # so viele schlagen zugleich
 const WO := {"siedlung": [1.0, 6], "koloss": [1.0, 6], "schrott": [1.0, 6], "hafen": [1.0, 6], "kai": [0.7, 5], "innenstadt": [0.9, 5], "wohnrand": [0.5, 5],
 	"altstadt": [0.5, 5], "fluss": [0.8, 5], "schlucht": [0.5, 5], "strand": [0.5, 4], "kueste": [0.35, 4], "villen": [0.25, 4], "kaskade": [0.0, 4]}
 # Jede Bande hat ihre Farbe
-const FARBEN := ["#0e4a48", "#14265a", "#16401f", "#7a5a14", "#3a1c55", "#8f8b80", "#7a3612"]
+const FARBEN := ["#0e4a48", "#14265a", "#16401f", "#7a5a14", "#3a1c55", "#8f8b80"]
+# Gangs: Viertel -> Name. Orange hat zwei Anfuehrer: "arm" = Metallarm, "beine" = Spinnenbeine. Sie stehen einfach
+# bei ihren Leuten, mal der eine, mal der andere, mal keiner.
+const GANG := {"hafen": "orange", "kai": "orange", "schrott": "orange"}
+const HEMDEN := {"orange": ["#d8590c", "#c24c08", "#e0701a"]}
+const ANFUEHRER := ["beine", "arm"]
 const DUNKEL := ["#1c1d20", "#2b2a2c", "#33302b"]
 const WAFFEN := ["", "keule", "messer", "", "rohr", "", "keule"]
 
@@ -29,6 +35,7 @@ var wuetend := false
 var ich := Vector3.ZERO         # meine Fuesse
 var fremd := 0.0                # > 0: das war ein Auto, nicht ich
 var _pool: Array = []
+var _chefs := {}                # "arm", "beine" -> Schlaeger
 var _zeit := 0.0
 var _takt := 0.0
 var _blind := 0.0               # so lange sieht mich keiner
@@ -51,7 +58,7 @@ func _ready() -> void:
 		m.visible = false
 		add_child(m)
 		_flaschen.append({"k": m, "v": Vector3.ZERO, "t": 0.0})
-	for i in 4:
+	for i in 7:
 		var m := MeshInstance3D.new()
 		m.visible = false
 		m.visibility_range_end = 45.0
@@ -106,7 +113,8 @@ func _suche_orte() -> void:
 				continue
 			if orte.any(func(a): return Vector2(a.ort.x - o.x, a.ort.z - o.z).length() < ABSTAND):
 				continue
-			orte.append({"ort": o, "blick": w.platz_blick[i], "platz": i, "zahl": art[1], "voll": art[1], "farbe": FARBEN[orte.size() % FARBEN.size()], "neu": 0.0})
+			orte.append({"ort": o, "blick": w.platz_blick[i], "platz": i, "zahl": art[1], "voll": art[1], "farbe": FARBEN[orte.size() % FARBEN.size()], "neu": 0.0,
+				"gang": GANG.get(Plan.viertel(z), ""), "chef": "", "chef_bis": -1.0})
 			break
 
 
@@ -118,9 +126,9 @@ func _process(delta: float) -> void:
 	fremd -= delta
 	_wurf_t -= delta
 	ich = welt.spieler.global_position + Vector3.UP * welt.spieler.hoch
-	# die Figuren einzeln bauen, nicht alle auf einmal
-	if _pool.size() < 6 and _zeit > 1.0 + _pool.size() * 0.4:
-		_baue_einen()
+	# die Figuren einzeln bauen (mit Ladebild sind sie schon fertig: kern/vorwaermen.gd)
+	if _chefs.size() < ANFUEHRER.size() and _zeit > 1.0 + (_pool.size() + _chefs.size()) * 0.25:
+		baue_naechsten()
 	_fliege(delta)
 	_waffen_fallen(delta)
 	_takt -= delta
@@ -129,8 +137,17 @@ func _process(delta: float) -> void:
 	_takt = 0.2
 	if aktiv >= 0:
 		_pruefe(0.2)
-	elif _pool.size() == 6:
+	elif _chefs.size() == ANFUEHRER.size():
 		_waehle()
+
+
+## Zurueck: kommt noch eine?
+func baue_naechsten() -> bool:
+	if _pool.size() < 6:
+		_baue_einen()
+	elif _chefs.size() < ANFUEHRER.size():
+		_baue_chef(ANFUEHRER[_chefs.size()])
+	return _chefs.size() < ANFUEHRER.size()
 
 
 func _baue_einen() -> void:
@@ -141,16 +158,46 @@ func _baue_einen() -> void:
 	s.breite = 1.05 if s.frau else randf_range(1.12, 1.22)
 	s.groesse = randf_range(1.0, 1.06)
 	s.schuhe = "#1a1a1c"
+	_pool.append(_neuer(s, 0.55))
+
+
+func _baue_chef(art: String) -> void:
+	var s := Figur.zufall(7 if art == "arm" else 11)
+	s.frau = false
+	s.haar = "Haar_Kurz" if art == "arm" else ""
+	s.haarfarbe = "#1c1614"
+	s.bart = true
+	s.breite = 1.3 if art == "arm" else 1.2
+	s.groesse = 1.1 if art == "arm" else 1.06
+	s.schuhe = "#1a1a1c"
+	var m := _neuer(s, 0.3)
+	m.metall = Metall.new()
+	m.add_child(m.metall)
+	m.metall.baue(m, art)
+	_chefs[art] = m
+
+
+func _neuer(s: Dictionary, zaeh: float) -> Node3D:
 	var m := Schlaeger.new()
 	m.welt = welt
 	m.leute = welt.menschen
 	m.wege = welt.menschen.wege
 	m.bande = self
-	m.zaeh = 0.55
+	m.zaeh = zaeh
 	m.baue(s)
 	m.visible = false
 	welt.menschen.add_child(m)
-	_pool.append(m)
+	return m
+
+
+## Wer fuehrt diese Gruppe heute an? Bleibt eine Weile gleich, auch wenn ich kurz weggehe.
+func _wer_fuehrt(o: Dictionary) -> String:
+	if o.gang == "" or o.zahl < 3:
+		return ""
+	if _zeit > o.chef_bis:
+		o.chef = ["beine", "beine", "arm", "arm", ""].pick_random()
+		o.chef_bis = _zeit + NEU
+	return o.chef
 
 
 func _waehle() -> void:
@@ -190,6 +237,7 @@ func _stelle_auf(nr: int) -> void:
 	var boden: bool = not welt.menschen.strahl(mitte + Vector3.UP * 0.9, mitte - Vector3.UP * 1.2, 1 | 16).is_empty()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = nr * 77 + 5
+	var chef := _wer_fuehrt(o)
 	for i in zahl:
 		var p: Vector3 = o.ort
 		var blick: float = o.blick
@@ -198,7 +246,7 @@ func _stelle_auf(nr: int) -> void:
 			var gut := false
 			for versuch in 5:
 				var a: float = o.blick + [0.0, 0.1, -0.95, 1.1, -2.0, 2.1][i] + rng.randf_range(-0.15, 0.15) + versuch * 0.4
-				var weit := rng.randf_range(1.05, 1.3) - versuch * 0.05
+				var weit := rng.randf_range(1.05, 1.3) - versuch * 0.05 + (0.45 if i == 1 and chef == "beine" else 0.0)
 				p = mitte + Vector3(sin(a), 0, cos(a)) * weit
 				if welt.menschen.strahl(mitte + Vector3.UP * 0.6, p + (p - mitte) * 0.3 + Vector3.UP * 0.6, Schlaeger.FEST).is_empty() \
 						and not leute.any(func(m): return m.position.distance_squared_to(p) < 0.6):
@@ -213,9 +261,12 @@ func _stelle_auf(nr: int) -> void:
 			p.y = h.position.y
 		elif boden:
 			continue
-		var m: Node3D = _pool[i]
+		var m: Node3D = _chefs[chef] if i == 1 and chef != "" else _pool[i]
 		m.waffe = WAFFEN[(nr + i) % WAFFEN.size()]
-		m.figur.kleide(o.farbe if i % 2 == 0 else DUNKEL[(i + nr) % 3], ["#17181b", "#26324a", "#3a3a36"][(i + nr) % 3], 1.0 if i % 3 else 0.0)
+		var hemd: String = o.farbe if i % 2 == 0 else DUNKEL[(i + nr) % 3]
+		if o.gang != "":
+			hemd = HEMDEN[o.gang][0 if m.metall else (i + nr) % 3]
+		m.figur.kleide(hemd, ["#17181b", "#26324a", "#3a3a36"][(i + nr) % 3], 1.0 if i % 3 else 0.0)
 		leute.append(m)
 		welt.menschen.liste.append(m)
 		m.stelle_hin(p, blick, art)
@@ -230,6 +281,9 @@ func _raeume() -> void:
 	for m in leute:
 		if m.was in ["tot", "weg", "kriecht"]:
 			tot += 1
+			if m.metall:
+				o.chef = ""              # der kommt erst spaeter wieder
+				o.chef_bis = _zeit + NEU
 		if m.gehalten:
 			welt.arme.lass_los()
 		m.verlasse_platz()
@@ -343,14 +397,14 @@ func gefallen() -> void:
 
 
 ## Seine Waffe fliegt weg und bleibt liegen.
-func fallen(art: String, ort: Vector3, vor: Vector3) -> void:
+func fallen(art: String, ort: Vector3, vor: Vector3, wucht := 1.5) -> void:
 	var w: Dictionary = _waffen.pop_front()
 	_waffen.append(w)
 	w.k.mesh = Zubehoer._hole(art, Color.WHITE)
 	w.k.position = ort
 	w.k.rotation = Vector3(0, randf() * TAU, 0)
 	w.k.visible = true
-	w.v = vor * 1.5 + Vector3(randf_range(-1, 1), 3.0, randf_range(-1, 1))
+	w.v = vor * wucht + Vector3(randf_range(-1, 1), 3.0, randf_range(-1, 1))
 	w.t = 0.0
 
 
@@ -371,7 +425,7 @@ func _waffen_fallen(dt: float) -> void:
 			w.k.position = h.position + h.normal * 0.045
 			w.k.rotation = Vector3(0, w.k.rotation.y, PI * 0.5)
 			w.t = 9.0
-			welt.menschen.ton("greif", h.position, -14.0)
+			welt.menschen.ton("greif", h.position, -14.0 if w.k.mesh.get_aabb().size.y < 0.8 else -6.0)
 		else:
 			w.v = Vector3(0, w.v.y, 0) + h.normal
 		if w.t > 3.0 and w.t < 9.0:
@@ -383,7 +437,9 @@ func triff(s: float, vor: Vector3, ton: String, _ort: Vector3) -> void:
 		return
 	welt.klang.kurz(ton, -4.0, randf_range(0.94, 1.06))
 	welt.leben.treffer(s, vor)
-	if ton == "messer":
+	if ton == "metallarm" and not welt.leben.liegt():
+		welt.spieler.weggehauen(vor)
+	if ton in ["messer", "stachel"]:
 		welt.blut.treffer(ich + Vector3.UP * 1.1, vor, 0.25)
 
 

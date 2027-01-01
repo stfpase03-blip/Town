@@ -114,6 +114,15 @@ func koerper(m: Node3D, stoss: Vector3, kraft: float) -> void:
 	var weg := {}
 	for n in m.ab:
 		weg[ZU[n][0]] = true
+	if m.metall and m.metall.art == "beine":
+		for n in ["thigh_l", "thigh_r", "calf_l", "calf_r"]:
+			weg[n] = true
+		for i in 3:
+			if m.metall.uebrig() > i:
+				m.bande.fallen("spinnenbein", mitte, Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)), 4.0)
+	elif m.metall and not m.ab.has("unterarm_r"):
+		weg["lowerarm_r"] = true
+		m.bande.fallen("metallarm", mitte, stoss.normalized(), 3.0)
 	var mat: ShaderMaterial = m.figur.koerper.duplicate()
 	mat.set_shader_parameter("blut", 1.0)
 	for name: String in _netze[m.figur._art]:

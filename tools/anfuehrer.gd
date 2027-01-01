@@ -1,0 +1,187 @@
+extends "res://tools/kampf.gd"
+## Pruefung der Anfuehrer mit Metall (figuren/metall.gd). CHEF=beine/arm, NR=Ort (sonst der erste der Gang Orange)
+## TEIL=zuege (Treffer, Konter, abreissen, tot, wieder heil) schwer (WIE=wild/kontern/arme, mit der ganzen Gruppe) lauf (kommt er ueberall zu mir?) bild (WAS=steht/stich/ab/tot/gehalten, OUT)
+
+var chef_ := ""
+
+
+func _initialize() -> void:
+	super()
+	chef_ = OS.get_environment("CHEF") if OS.get_environment("CHEF") != "" else "beine"
+	schritte[0] = [_vorher, 260]
+	match OS.get_environment("TEIL"):
+		"schwer": pass
+		"lauf": schritte = [schritte[0], [_lauf, 1500]]
+		"bild": schritte = [schritte[0], [_bild_, 300]]
+		_: schritte = [schritte[0], [_einzeln, 900]]
+
+
+func _vorher(b: int) -> void:
+	b_ = spiel.banden
+	if b == 0:
+		if OS.get_environment("NR") == "":
+			for i in b_.orte.size():
+				if b_.orte[i].gang == "orange":
+					nr_ = i
+					break
+		print("Gang Orange an: ", range(b_.orte.size()).filter(func(i): return b_.orte[i].gang == "orange"))
+		spiel.stadt.sofort(b_.orte[nr_].ort)
+	if b < 230:
+		_still()
+		spiel.spieler.position = b_.orte[nr_].ort + Vector3(0, 60, 0)
+		b_.orte[nr_].chef = chef_
+		b_.orte[nr_].chef_bis = 1e9
+	if b == 226:
+		b_._raeume()
+	if b == 230:
+		_hin(_vor_ort(nr_, 3.6), b_.orte[nr_].blick + PI)
+	if b == 259:
+		_pruef("Gruppe mit Anfuehrer", b_.aktiv == nr_ and b_.leute.any(func(m): return m.metall != null), [b_.aktiv, b_.leute.size()])
+
+
+func _nur_chef(weit: float) -> void:
+	b_._raeume()
+	b_.orte[nr_].chef = chef_
+	b_.orte[nr_].chef_bis = 1e9
+	_allein(weit)
+	for m in b_.leute:
+		if m.metall:
+			m_.visible = false
+			m_.was = "weg"
+			m_.position += Vector3(0, 90, 0)
+			m_ = m
+	m_.stelle_hin(spiel.spieler.position + Vector3(sin(spiel.spieler.blick), 0, cos(spiel.spieler.blick)) * weit, spiel.spieler.blick + PI, "stehen")
+	m_.visible = true
+	m_._los()
+	b_.wuetend = true
+
+
+func _einzeln(b: int) -> void:
+	spiel.leben.ko = 0.0
+	if b == 0:
+		_arme(false)
+		_nur_chef(1.7)
+		merk = {"treffer": 1.0, "weit": 0.0, "o": spiel.spieler.position}
+	if b < 240:
+		merk.treffer = minf(merk.treffer, spiel.leben.wert)
+		merk.weit = maxf(merk.weit, spiel.spieler.position.distance_to(merk.o))
+		spiel.leben.wert = maxf(spiel.leben.wert, 0.5)
+	if b == 240:
+		_pruef("trifft mich", merk.treffer < 0.95, merk)
+		if chef_ == "arm":
+			_pruef("wirft mich zurueck", merk.weit > 0.8, merk.weit)
+	if b in [250, 400] :
+		spiel.leben.wert = 1.0
+		_nur_chef(1.7)
+		_arme(b == 400)
+		m_._pause = 9.0
+	if b in [290, 440]:
+		_hinstellen()
+		m_._folge = 0
+		m_._hol_aus(m_.HIEBE[m_.waffe][0])
+		merk.text = ""
+	if b > 290 and b < 325 or b > 440 and b < 475:
+		if spiel.steuerung._schlag == "Kontern" and merk.text == "":
+			merk.text = "Kontern"
+			_knopf("schlagen")
+	if b in [345, 495]:
+		_pruef("Knopf heisst Kontern", merk.text == "Kontern", merk.text)
+		var ab_: int = m_.metall.fehlt.size() if chef_ == "beine" else 2 - m_.metall.heil
+		_pruef("Konter trifft das Metall", ab_ == (1 if b == 345 else 2) and m_.leben > 0.3, [ab_, m_.leben, m_.was, m_.ab])
+	if b == 520:
+		if chef_ == "arm":
+			_pruef("Arm ab, kaempft mit links", m_.ab.has("unterarm_r") and m_.waffe == "links" and m_.leben > 0.3, [m_.ab, m_.waffe, m_.leben])
+		_pruef("Metall liegt da", b_._waffen.any(func(w): return w.k.visible), 0)
+	if b == 530:
+		_nur_chef(3.0)
+		if chef_ == "beine":
+			for i in 4:
+				m_._bein_ab(Vector3.RIGHT)
+			m_._lege(m_.position)
+	if b == 760 and chef_ == "beine":
+		_pruef("ohne Beine kriecht er", m_.was == "kriecht", [m_.was, m_.leben])
+	if b == 765:
+		m_.platzen(Vector3(0, 3, 0), 0.8)
+	if b == 790:
+		_pruef("zerplatzt", m_.was == "weg", m_.was)
+		_nur_chef(3.0)
+	if b == 830:
+		_pruef("wieder heil", m_.leben == 1.0 and m_.metall.fehlt.is_empty() and m_.ab.is_empty() and m_.waffe in ["spinne", "metallarm"], [m_.leben, m_.metall.fehlt, m_.ab])
+		if chef_ == "beine":
+			var schief := 0
+			for i in 6:
+				if (m_.metall._fuss[i] as Vector3).distance_to(m_.position) > 2.6 or not (m_.metall._fuss[i] as Vector3).is_finite():
+					schief += 1
+			_pruef("Fuesse stehen", schief <= 1, [schief, m_.metall._fuss, m_.position])
+
+
+func _hinstellen() -> void:
+	m_.position = spiel.spieler.position + Vector3(sin(spiel.spieler.blick), 0, cos(spiel.spieler.blick)) * 1.6
+	m_.was = "kampf"
+
+
+## Ich stehe an verschiedenen Stellen, er muss ankommen
+func _lauf(b: int) -> void:
+	if b == 0:
+		_arme(false)
+		merk = {"da": 0, "n": 0, "min": 99.0}
+	var k := b % 300
+	if k == 0:
+		b_._raeume()
+		_nur_chef(3.0)
+		merk.min = 99.0
+		merk.n += 1
+		var a := b / 300 * 1.1 - 2.2
+		var o: Dictionary = b_.orte[nr_]
+		var ziel: Vector3 = _vor_ort(nr_, 2.0) + Vector3(sin(o.blick + a), 0, cos(o.blick + a)) * 9.0
+		var h: Dictionary = spiel.menschen.strahl(ziel + Vector3.UP * 3.0, ziel - Vector3.UP * 4.0, 1 | 16)
+		if not h.is_empty():
+			_hin(h.position + Vector3.UP * 0.1, 0.0)
+	spiel.leben.wert = 1.0
+	merk.min = minf(merk.min, m_.position.distance_to(spiel.spieler.position))
+	if k == 299:
+		merk.da += int(merk.min < 2.6)
+		print("    Weg ", merk.n, ": bis auf %.1f m" % merk.min, "  er ", m_.position, " ich ", spiel.spieler.position, " ", m_.was, " stockt %.1f" % m_._stockt)
+	if b == 1499:
+		_pruef("kommt zu mir", merk.da >= 4, merk)
+
+
+func _bild_(b: int) -> void:
+	var was_ := OS.get_environment("WAS")
+	var SICHT := OS.get_environment("SICHT") != ""
+	var fotos_: Array = {"steht": [60, 100], "seite": [60, 100], "gruppe": [20, 90, 150, 210], "stich": [62, 74, 86, 92, 100, 116], "ab": [70, 84, 110, 160], "tot": [75, 100, 200], "gehalten": [70, 90], "lauf": [62, 70, 78, 86, 94]}[was_]
+	RenderingServer.render_loop_enabled = b < 3 or fotos_.any(func(f): return b >= f - 4 and b <= f)
+	spiel.leben.wert = 1.0
+	if was_ == "gruppe" and b == 40:
+		_wecke()
+	if was_ != "gruppe":
+		if b == 2:
+			_arme(was_ in ["ab", "gehalten"])
+		if b == 30:
+			_nur_chef(1.8 if was_ != "lauf" else 6.0)
+			m_._pause = 9.0 if was_ != "lauf" else 0.0
+	if was_ == "stich" and b == 58 or was_ == "ab" and b == 44:
+		m_._folge = 0
+		m_._hol_aus(m_.HIEBE[m_.waffe][0])
+	if was_ == "ab" and b == 62:
+		_knopf("schlagen")
+	if was_ == "tot" and b == 60:
+		m_.sterben(Vector3(0.5, 1, 1))
+	if was_ == "gehalten" and b == 40:
+		_knopf("greifen")
+	var q: Vector3 = spiel.spieler.position
+	var vor := Vector3(sin(spiel.spieler.blick), 0, cos(spiel.spieler.blick))
+	if was_ == "gruppe" and SICHT:
+		pass
+	elif was_ == "gruppe":
+		_frei_(q + Vector3.UP * 1.7 - vor * 0.6, q + vor * 3.0 + Vector3.UP * 1.1)
+	elif OS.get_environment("SICHT") == "":
+		var z: Vector3 = m_.position if b > 31 else q
+		if was_ == "seite":
+			_frei_(z + Vector3(1.9, 1.5, -1.5).rotated(Vector3.UP, spiel.spieler.blick), z + Vector3.UP * 1.1)
+			if b in fotos_:
+				foto = "%s_%s_%03d" % [chef_, was_, b]
+			return
+		_frei_(z + Vector3(2.6, 1.7, 2.4 if was_ == "steht" else 0.6).rotated(Vector3.UP, spiel.spieler.blick + (PI if was_ == "steht" else 0.0)), z + Vector3.UP * 1.0 - vor * (0.0 if was_ in ["steht", "tot", "lauf"] else 0.7))
+	if b in fotos_:
+		foto = "%s_%s_%03d" % [chef_, was_, b]

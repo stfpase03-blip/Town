@@ -62,12 +62,15 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
   - [ ] 3. Drei Gangs mit Gebieten und Bossen (erst Konzept besprechen, noch NICHT bauen)
 - **Neu von ihm: 3 Gangs könnten reichen statt 15, dafür vielleicht 2 Bosse je Gang. Das Spiel soll ein krank, gestört brutales Kampfspiel werden.**
 - **Seine Kritik am ersten Boss-Konzept (Hafenkran, Harpune, Chirurg, Metzger …): zu kompliziert. Er will Metall am Körper, nah an seinen Greifarmen (Spinnenbeine wie Darth Maul, Metallarm), und KEINE Bosskämpfe: man trifft sie einfach an und kämpft normal mit ihnen wie mit den Gruppen.**
-- Anführer, zweites Konzept (wartet auf sein Ja), Metall im Stil seiner Greifarme, jeder nur EINE Sache, kein Boss-Balken, keine Arena, stehen in ihrer Gruppe:
+- Anführer, zweites Konzept (er hat „weiter“ gesagt), Metall im Stil seiner Greifarme, jeder nur EINE Sache, kein Boss-Balken, keine Arena, stehen in ihrer Gruppe:
   - Orange (Hafen, Schrottstrand): Spinnenbeine (sechs Metallbeine statt Beine), Metallarm (ein großer Arm).
   - Weiß (Reichenviertel, Kaskade): Klingenarme (lange Klingen statt Unterarme), Sprungbeine (Metallbeine, springt einen an).
   - Grün (Altstadt, Innenstadt): Kettenhand (Metallhand schießt an einer Kette heraus), der Halbe (eine Körperhälfte Metall, Fäuste prallen dort ab).
   - Meine Gang Rot: Armenviertel und Koloss, Bunker = Zuhause. Besiegte Anführer kommen später wieder.
-  - Erster Schritt: Orange mit beiden Anführern.
+  - [x] Orange mit Spinnenbeinen und Metallarm (wartet auf seinen Test). Stand davor: `9b79f08`.
+  - [ ] Weiß mit Klingenarmen und Sprungbeinen
+  - [ ] Grün mit Kettenhand und dem Halben
+  - [ ] Gebiete sichtbar machen (Zeichen an den Wänden), Gangs kämpfen gegeneinander
 - Vorschlag zum Anfangen: nur EIN Viertel mit drei Wellen, gemischten Gegnern und einem Boss.
 
 ## ERST SPÄTER, nur wenn er es sagt

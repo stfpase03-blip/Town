@@ -376,6 +376,11 @@ func _schlaeger(b: int) -> void:
 	if b in [44, 64, 84, 104]:
 		var art: String = ["faust_ich", "keule", "rohr", "messer"][(b - 44) / 20]
 		_pruef("Schlaeger trifft: " + art, _hat(art), gehoert)
+	if b == 104:
+		for art in ["stachel", "metallarm", "metall_block", "metall_ab", "spinne"]:
+			_still()
+			spiel.klang.kurz(art, -6.0, 1.0)
+			_pruef("Anfuehrer: " + art, spiel.klang._kurz.get(art, []).size() >= 2, art)
 	if b == 110:
 		_still()
 		var f: Dictionary = bande._flaschen[0]

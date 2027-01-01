@@ -613,6 +613,16 @@ for i in range(2):
     schreibe("konter_%d" % (i + 1), mix(0.55, (band(tuch, 400, 2200), 0.35, 0.0), (band(tempo(hk, 0.5), 320, 2000), 1.0, 0.09), (band(tempo(hk, 0.8), 450, 2400), 0.6, 0.13), (band(tempo(hk, 1.1), 500, 2400), 0.35, 0.165), (punch, 0.6, 0.1)), 0.85, 0.4)
     stein = band(tempo(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, i)), 0.5), 260, 1700)
     schreibe("schmettern_%d" % (i + 1), mix(0.8, (band(rau(tempo(ms, 0.55), 7), 205, 700), 1.0, 0.0), (punch, 0.8, 0.0), (stein, 0.55, 0.01), (stein, 0.3, 0.16), (band(tempo(hk, 0.6), 400, 1900), 0.5, 0.03)), 0.9, 0.45)
+    # Anfuehrer mit Metall (figuren/metall.gd): dumpf, nie klingelnd
+    mh = lies("%sMetal_heavy_00%d.mp3" % (I, i + 1))
+    mm_ = lies("%sMetal_medium_00%d.mp3" % (I, i + 2))
+    schnitt = band(tempo(lies(RP + "knifeSlice%s.mp3" % ("" if i == 0 else "2")), 0.55), 300, 1700)
+    schreibe("stachel_%d" % (i + 1), mix(0.4, (band(tempo(mm_, 0.75), 300, 1500), 0.6, 0.0), (schnitt, 0.8, 0.02), (brei, 0.6, 0.05)), 0.75, 0.4)
+    schreibe("metallarm_%d" % (i + 1), mix(0.6, (band(rau(tempo(mh, 0.5), 5), 210, 1000), 1.0, 0.0), (punch, 0.9, 0.0), (band(rau(ms, 6), 210, 700), 0.6, 0.02)), 0.9, 0.4)
+    schreibe("metall_block_%d" % (i + 1), mix(0.28, (band(tempo(mm_, 0.65), 280, 1300), 1.0, 0.0), (band(rau(tempo(ms, 1.2), 4), 300, 900), 0.5, 0.0)), 0.7, 0.55)
+    schreibe("metall_ab_%d" % (i + 1), mix(0.8, (band(tempo(lies(RP + "creak%d.mp3" % (i + 1)), 1.1), 350, 1900), 0.55, 0.0), (band(tempo(mh, 0.6), 240, 1400), 1.0, 0.16), (band(tempo(lies("%sTin_medium_00%d.mp3" % (I, i)), 0.6), 300, 1500), 0.5, 0.3)), 0.85, 0.35)
+    for k in ([0, 1] if i == 0 else [2]):
+        schreibe("spinne_%d" % (k + 1), mix(0.16, (band(tempo(lies("%sMetal_light_00%d.mp3" % (I, k)), 0.6), 320, 1500), 1.0, 0.0), (band(tempo(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, k)), 0.9), 400, 2000), 0.6, 0.0)), 0.6, 0.5)
     schreibe("messer_%d" % (i + 1), mix(0.4, (band(luft(0.14, 1500, 700, 0.4, zb), 400, 1900), 0.5, 0.0), (band(tempo(lies(RP + "knifeSlice%s.mp3" % ("" if i == 0 else "2")), 0.62), 300, 1700), 0.7, 0.03), (punch, 0.35, 0.08)), 0.65, 0.35)
     schreibe("flasche_%d" % (i + 1), mix(0.8, (band(tempo(lies("%sGlass_heavy_00%d.mp3" % (I, i + 1)), 0.9), 350, 3000), 1.0, 0.0), (band(tempo(lies("%sGlass_medium_00%d.mp3" % (I, i)), 1.1), 500, 3200), 0.4, 0.07), (band(tempo(lies("%sGlass_light_00%d.mp3" % (I, i)), 1.0), 500, 3000), 0.3, 0.17)), 0.65, 0.35)
 schreibe("umgehauen_1", mix(1.1, (band(rau(tempo(lies(I + "Punch_heavy_003.mp3"), 0.6), 6), 205, 700), 1.0, 0.0), (band(rau(tempo(lies(I + "Plank_medium_001.mp3"), 0.5), 5), 205, 600), 0.6, 0.4), (band(luft(0.8, 700, 260, 0.2, zb), 210, 900), 0.25, 0.1)), 0.8, 0.35)
