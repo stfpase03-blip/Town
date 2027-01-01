@@ -21,8 +21,18 @@ var v := PackedVector3Array()
 var wach := true
 var halter := Vector3.INF           # hier haengt er am Arm
 var nass := false
-var _lang: Array = []
-var _grenz: Array = []
+var schnell := 0.0                  # Tempo des schnellsten Punkts
+var _stab_a := PackedInt32Array()
+var _stab_b := PackedInt32Array()
+var _lang := PackedFloat32Array()
+var _gr_a := PackedInt32Array()
+var _gr_b := PackedInt32Array()
+var _gr_min := PackedFloat32Array()
+var _gr_max := PackedFloat32Array()
+var _auf_o := PackedVector3Array()  # worauf jeder Punkt zuletzt lag (Normale ZERO = auf nichts)
+var _auf_n := PackedVector3Array()
+var _bild := randi() % 12
+var _frage := PhysicsRayQueryParameters3D.new()
 var _still := 0.0
 var _seit := 0.0
 var _nr := {}                       # Name -> Knochen
@@ -49,12 +59,20 @@ func beginne(w: Node3D, s: Skeleton3D, tempo: Vector3, dreh := Vector3.ZERO) -> 
 	for i in p.size():
 		v.append((tempo + dreh.cross(p[i] - p[1])).limit_length(45.0))
 	for a in STAB:
+		_stab_a.append(a[0])
+		_stab_b.append(a[1])
 		_lang.append(stand[a[0]].distance_to(stand[a[1]]))
 	for a in GRENZE:
 		var l := stand[a[0]].distance_to(stand[a[1]])
 		if a[0] in [4, 7] and a[1] in [6, 9]:
 			l = stand[a[0]].distance_to(stand[a[0] + 1]) + stand[a[0] + 1].distance_to(stand[a[1]])
-		_grenz.append(Vector2(l * a[2], l * a[3]))
+		_gr_a.append(a[0])
+		_gr_b.append(a[1])
+		_gr_min.append(l * a[2])
+		_gr_max.append(l * a[3])
+	_auf_o.resize(p.size())
+	_auf_n.resize(p.size())
+	schnell = tempo.length()
 	_rahmen_b = _rahmen(sk.get_bone_global_rest(_nr.pelvis).origin, sk.get_bone_global_rest(_nr.spine_03).origin, sk.get_bone_global_rest(_nr.thigh_l).origin, sk.get_bone_global_rest(_nr.thigh_r).origin)
 	_rahmen_o = _rahmen(sk.get_bone_global_rest(_nr.spine_03).origin, sk.get_bone_global_rest(_nr.neck_01).origin, sk.get_bone_global_rest(_nr.upperarm_l).origin, sk.get_bone_global_rest(_nr.upperarm_r).origin)
 
@@ -83,6 +101,7 @@ func stoss(s: Vector3, wo := 1) -> void:
 	_seit = 0.0
 	for i in v.size():
 		v[i] = (v[i] + s * (1.0 if i == wo else 0.75) * randf_range(0.8, 1.1)).limit_length(45.0)
+	schnell = maxf(schnell, s.length())
 
 
 ## Alles versetzen (z. B. wenn der Arm ihn packt).
@@ -92,78 +111,137 @@ func setze(weg: Vector3) -> void:
 
 
 ## Ein Stueck Zeit. Zurueck: der haerteste neue Aufprall {ort, n, tempo, k} oder leer.
+## Laeuft fuer viele Tote zugleich: alles in lokalen Feldern, ohne Unteraufrufe; wer kaum noch rutscht, prueft
+## die Welt nur jedes dritte Mal und merkt sich dazwischen die Flaeche, auf der er liegt.
 func schritt(dt: float) -> Dictionary:
-	dt = minf(dt, 0.034)
 	_seit += dt
-	var alt := p.duplicate()
-	for i in p.size():
-		v[i].y = maxf(v[i].y - SCHWERE * dt, -42.0)
-		if p[i].y < Plan.WASSER_Y + 0.05 and (nass or welt.wasser.im_wasser(Vector3(p[i].x, Plan.WASSER_Y - 0.1, p[i].z))):
+	dt = minf(dt, 0.034)
+	_bild += 1
+	var alt := p
+	var q := p.duplicate()
+	var u := v
+	var zahl := q.size()
+	for i in zahl:
+		var w := u[i]
+		w.y = maxf(w.y - SCHWERE * dt, -42.0)
+		var o := q[i]
+		if o.y < Plan.WASSER_Y + 0.05 and (nass or welt.wasser.im_wasser(Vector3(o.x, Plan.WASSER_Y - 0.1, o.z))):
 			nass = true
-			v[i].y += (SCHWERE + clampf((Plan.WASSER_Y - 0.1 - p[i].y) * 30.0, 0.0, 14.0)) * dt
-			v[i] *= 1.0 - minf(1.0, 3.0 * dt)
-		p[i] += v[i] * dt
-	if halter.is_finite():
-		p[1] = halter
+			w.y += (SCHWERE + clampf((Plan.WASSER_Y - 0.1 - o.y) * 30.0, 0.0, 14.0)) * dt
+			w *= 1.0 - minf(1.0, 3.0 * dt)
+		u[i] = w
+		q[i] = o + w * dt
 	var haelt := halter.is_finite()
-	for runde in 6:
-		for k in STAB.size():
-			_halte(STAB[k][0], STAB[k][1], _lang[k], haelt)
-		for k in GRENZE.size():
-			var a: int = GRENZE[k][0]
-			var b: int = GRENZE[k][1]
-			var l := p[a].distance_to(p[b])
-			var g: Vector2 = _grenz[k]
-			if l < g.x or l > g.y:
-				_halte(a, b, clampf(l, g.x, g.y), haelt)
+	if haelt:
+		q[1] = halter
+	for runde in (6 if haelt or schnell > 5.0 else 4):
+		for k in _stab_a.size():
+			var a := _stab_a[k]
+			var b := _stab_b[k]
+			var w := q[b] - q[a]
+			var ist := w.length()
+			if ist < 0.0001:
+				continue
+			w *= (ist - _lang[k]) / ist
+			if haelt and a == 1:
+				q[b] -= w
+			elif haelt and b == 1:
+				q[a] += w
+			else:
+				w *= 0.5
+				q[a] += w
+				q[b] -= w
+		for k in _gr_a.size():
+			var a := _gr_a[k]
+			var b := _gr_b[k]
+			var w := q[b] - q[a]
+			var ist := w.length_squared()
+			var soll := _gr_min[k]
+			if ist >= soll * soll:
+				soll = _gr_max[k]
+				if ist <= soll * soll:
+					continue
+			if ist < 0.00000001:
+				continue
+			ist = sqrt(ist)
+			w *= (ist - soll) / ist
+			if haelt and a == 1:
+				q[b] -= w
+			elif haelt and b == 1:
+				q[a] += w
+			else:
+				w *= 0.5
+				q[a] += w
+				q[b] -= w
 		if runde % 2 == 0:
+			p = q
 			_gelenke()
+			q = p
 	# Boden und Waende
 	var hart := {}
-	for i in p.size():
+	var raum := sk.get_world_3d().direct_space_state
+	for i in zahl:
 		if haelt and i == 1:
 			continue
-		var h := _stoesst(alt[i], p[i], DICK[i])
-		if h.is_empty():
-			var tief: float = Plan.boden(p[i].x, p[i].z, p[i].y + 0.5) + DICK[i]
-			if p[i].y < tief and not nass:
-				h = {"position": Vector3(p[i].x, tief - DICK[i], p[i].z), "normal": Vector3.UP, "collider": null}
-		if h.is_empty():
+		var o := q[i]
+		var dick: float = DICK[i]
+		var n := _auf_n[i]
+		var auf := _auf_o[i]
+		var liegt := n != Vector3.ZERO
+		var k: Object = null
+		if (_bild + i) % 3 == 0 or haelt or u[i].length_squared() > 2.2:
+			liegt = false
+			var w := o - alt[i]
+			var l := w.length()
+			var h := {}
+			if l > 0.02:
+				_frage.from = alt[i]
+				_frage.to = o + w / l * dick
+				_frage.collision_mask = 1 | 8 | 16 | 64
+				h = raum.intersect_ray(_frage)
+			if h.is_empty():
+				_frage.from = o + Vector3.UP * 0.1
+				_frage.to = o - Vector3.UP * dick
+				_frage.collision_mask = 1 | 8 | 16
+				h = raum.intersect_ray(_frage)
+			if not h.is_empty():
+				liegt = true
+				n = h.normal
+				auf = h.position
+				k = h.collider
+			elif (_bild + i) % 4 == 0 and not nass:
+				# Notnetz: nie unter die Karte
+				var tief: float = Plan.boden(o.x, o.z, o.y + 0.5)
+				if o.y < tief + dick:
+					liegt = true
+					n = Vector3.UP
+					auf = Vector3(o.x, tief, o.z)
+			_auf_n[i] = n if liegt else Vector3.ZERO
+			_auf_o[i] = auf
+		if not liegt:
 			continue
-		var n: Vector3 = h.normal
-		var schnell := -v[i].dot(n)
-		if schnell > 4.0 and (hart.is_empty() or schnell > hart.tempo):
-			hart = {"ort": h.position, "n": n, "tempo": schnell, "k": h.collider}
-		var q := p[i] - n * minf(0.0, (p[i] - h.position).dot(n) - DICK[i])
+		var tempo := -u[i].dot(n)
+		if tempo > 4.0 and (hart.is_empty() or tempo > hart.tempo):
+			hart = {"ort": auf, "n": n, "tempo": tempo, "k": k}
+		o -= n * minf(0.0, (o - auf).dot(n) - dick)
 		# rutscht noch ein Stueck
-		var weg := (q - alt[i]).slide(n)
-		q -= weg * minf(1.0, (0.35 if schnell > 3.0 else 0.2) * dt * 60.0)
-		p[i] = q
+		q[i] = o - (o - alt[i]).slide(n) * minf(1.0, (0.35 if tempo > 3.0 else 0.2) * dt * 60.0)
 	var schnellste := 0.0
-	for i in p.size():
-		var neu := ((p[i] - alt[i]) / dt).limit_length(45.0)
-		v[i] = neu * (1.0 - minf(0.5, (2.2 if haelt else 0.5) * dt))
-		schnellste = maxf(schnellste, neu.length_squared())
-	_still = _still + dt if schnellste < 0.09 or _seit > 5.0 and schnellste < 1.0 else 0.0
-	if not haelt and (_still > 0.35 or _seit > 14.0):
+	var bremse := 1.0 - minf(0.5, (2.2 if haelt else 0.5) * dt)
+	for i in zahl:
+		var w := ((q[i] - alt[i]) / dt).limit_length(45.0)
+		u[i] = w * bremse
+		schnellste = maxf(schnellste, w.length_squared())
+	p = q
+	v = u
+	schnell = sqrt(schnellste)
+	# je laenger er schon liegt, desto weniger Zappeln reicht zum Einschlafen
+	var ruhig := 0.3 if _seit < 1.5 else 0.8 if _seit < 3.0 else 2.0
+	_still = _still + dt if schnell < ruhig else 0.0
+	if not haelt and (_still > 0.3 or _seit > 7.0 and schnell < 5.0 or _seit > 14.0):
 		wach = false
 	zeige()
 	return hart
-
-
-func _halte(a: int, b: int, l: float, haelt: bool) -> void:
-	var w := p[b] - p[a]
-	var ist := w.length()
-	if ist < 0.0001:
-		return
-	w *= (ist - l) / ist
-	if haelt and a == 1:
-		p[b] -= w
-	elif haelt and b == 1:
-		p[a] += w
-	else:
-		p[a] += w * 0.5
-		p[b] -= w * 0.5
 
 
 ## Knie und Ellbogen knicken nur in ihre Richtung.
@@ -179,16 +257,6 @@ func _gelenke() -> void:
 		var k := (p[i + 1] - (p[i] + p[i + 2]) * 0.5).dot(vor)
 		if k > 0.0:
 			p[i + 1] -= vor * k * 0.2
-
-
-func _stoesst(a: Vector3, b: Vector3, dick: float) -> Dictionary:
-	var w := b - a
-	var l := w.length()
-	if l > 0.02:
-		var h: Dictionary = welt.menschen.strahl(a, b + w / l * dick, 1 | 8 | 16 | 64)
-		if not h.is_empty():
-			return h
-	return welt.menschen.strahl(b + Vector3.UP * 0.1, b - Vector3.UP * dick, 1 | 8 | 16)
 
 
 ## Knochen nach den Punkten ausrichten.

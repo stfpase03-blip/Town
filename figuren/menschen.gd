@@ -25,6 +25,7 @@ var liste: Array = []
 var besetzt := {}               # Platz -> true
 var soll := 0
 var regeln := true              # darf kern/regler.gd die Zahl aendern?
+var wache := 0                  # Tote, die noch fallen oder rutschen
 var _nr := 0
 var _neu_t := 0.0
 var _leichen_t := 0.0
@@ -84,6 +85,11 @@ func _process(delta: float) -> void:
 	if _leichen_t <= 0.0:
 		_leichen_t = 1.0
 		_leichen(ich)
+	var jetzt_wach := 0
+	for m in liste:
+		if m.was == "tot" and m.schlaff.wach:
+			jetzt_wach += 1
+	wache = jetzt_wach
 	for i in liste.size():
 		var m: Node3D = liste[i]
 		m.weit = m.position.distance_to(kam)
@@ -255,9 +261,11 @@ func schreck(ort: Vector3, nah := 13.0) -> void:
 
 
 ## Etwas fliegt durch p: wer dort steht, wird umgerissen.
+## Tote stossen keine Toten an: im Haufen schubsten sie sich sonst endlos gegenseitig herum.
 func treffe(wer: Node3D, p: Vector3, weite: float, v: Vector3) -> void:
+	var tot: bool = wer.get("was") == "tot"
 	for m in liste:
-		if m == wer or m.gehalten or m.was in ["fliegt", "schwimmt", "weg"] or m.was == "tot" and m._hieb_t > 0.0:
+		if m == wer or m.gehalten or m.was in ["fliegt", "schwimmt", "weg"] or m.was == "tot" and (m._hieb_t > 0.0 or tot):
 			continue
 		if m.mitte().distance_squared_to(p) < weite * weite and strahl(p, m.mitte(), 1).is_empty():
 			if v.length() > 13.0 and wer.is_in_group("auto") and randf() < 0.65:

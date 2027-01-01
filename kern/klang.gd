@@ -49,6 +49,7 @@ var _weg := 0.0
 var _kurz := {}                  # Name -> Aufnahmen
 var _spieler: Array = []
 var _naechster := 0
+var _zuletzt := {}               # Name -> wann zuletzt gespielt (Physikschritt)
 static var _reihe := {}           # "m"/"f" -> noch nicht vergebene Sprecher
 var _stimmen := {}               # "m1_schrei" -> Aufnahmen
 var _rufer: Array = []            # eigene Abspieler: Stimmen verdraengen keine Schlaege
@@ -124,6 +125,11 @@ func rufe(stimme: Dictionary, art: String, ort: Vector3, laut: float) -> float:
 func kurz(name: String, laut := -10.0, hoehe := 1.0) -> void:
 	if laut < -40.0:
 		return
+	# dasselbe Geraeusch zehnmal im selben Augenblick hoert man nicht, es kostet aber viel
+	var jetzt := Engine.get_physics_frames()
+	if jetzt - int(_zuletzt.get(name, -1000)) < 3:
+		return
+	_zuletzt[name] = jetzt
 	var a: AudioStreamPlayer = _spieler[_naechster]
 	_naechster = (_naechster + 1) % _spieler.size()
 	a.stream = _kurz[name].pick_random()

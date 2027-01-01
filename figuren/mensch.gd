@@ -68,6 +68,7 @@ var leben := 1.0                 # 0 = tot
 var zaeh := 1.0                  # kleiner = haelt mehr Schlaege aus
 var brueche := {}                # gebrochen: arm_l, arm_r, bein_l, bein_r
 var ab := {}                     # abgerissen: kopf, unterarm_l/_r, unterbein_l/_r
+static var _riss_bild := -1
 var schlaff: RefCounted          # figuren/schlaff.gd, nur bei Toten
 var _bruch: SkeletonModifier3D
 var _sk: Skeleton3D
@@ -388,6 +389,9 @@ func schritt(delta: float, nr: int) -> void:
 	# weit weg: seltener rechnen
 	_dt += delta
 	var takt := 1 if weit < 25.0 or was in ["fliegt", "tot"] else (2 if weit < 45.0 else 4)
+	# ein Haufen Toter: wer nur noch rutscht, rechnet jedes zweite Bild
+	if was == "tot" and leute.wache > 4 and not gehalten and schlaff.schnell < 4.0:
+		takt = 2
 	if nr % takt != 0:
 		return
 	var dt := _dt
@@ -1169,7 +1173,8 @@ func _leiche_trifft(stoss: Vector3, wunde: float) -> void:
 	welt.blut.treffer(mitte(), stoss, wunde)
 	if _leiche > 2.7:
 		platzen(stoss * 0.6, 0.6)
-	elif wunde >= 0.75 and randf() < 0.4:
+	elif wunde >= 0.75 and randf() < 0.4 and _riss_bild != Engine.get_process_frames():
+		_riss_bild = Engine.get_process_frames()      # je Bild nur einer, sonst hakt es
 		reiss_ab(["kopf", "unterarm_l", "unterarm_r", "unterbein_l", "unterbein_r"].pick_random(), stoss)
 
 

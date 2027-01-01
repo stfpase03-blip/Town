@@ -791,7 +791,8 @@ static func _riegel(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) -
 	Kram.treppe(n, 0.0, -24, S0, -14, S1)
 	Kram.treppe(n, 38.0, 8, S1, 18, S2)
 	_belag(n, -2.9, 2.9, -49.5, -24.2, S0, Color(0.55, 0.54, 0.5), Netz.BETON)
-	_belag(n, -43.5, 43.5, -31.8, -25.2, S0)
+	for s in [-1.0, 1.0]:          # links und rechts vom Betonweg, nie darunter (flackert)
+		_belag(n, minf(s * 2.9, s * 43.5), maxf(s * 2.9, s * 43.5), -31.8, -25.2, S0)
 	Kram.rohre(n, Vector3(-43, S1, 6.0), 0.0, 78.0, 43.0)
 	Kram.waesche(n, Vector3(-34, S1, -6), 0.0, 10.0, rng)
 	Kram.waesche(n, Vector3(-20, S1, -6), 0.0, 8.0, rng)
@@ -827,6 +828,7 @@ static func _terrassen(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator
 		var ruck := 3.1
 		var z1 := -14.5
 		var erd := _erd(S0)
+		var hinten_vor := z1
 		for e in hoch:
 			var zf := -46.0 + e * ruck
 			var y := erd + e * STOCK if e > 0 else S0
@@ -863,7 +865,15 @@ static func _terrassen(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator
 			var unten := S0 - 1.5 if e == 0 else erd + e * STOCK - 0.3
 			for wd in [1, 3]:
 				var W := _wand(n, T, x0, zf, x1, hinten, wd)
-				n.platte(Vector3(0, unten, 0), Vector3(W, unten, 0), Vector3(W, oben, 0), Vector3(0, oben, 0), farbe.darkened(0.12 + 0.05 * (e % 2)), Netz.BETON)
+				var ton := farbe.darkened(0.12 + 0.05 * (e % 2))
+				var naht := erd + e * STOCK if e > 0 else unten
+				n.platte(Vector3(0, naht, 0), Vector3(W, naht, 0), Vector3(W, oben, 0), Vector3(0, oben, 0), ton, Netz.BETON)
+				# wo das Haus nach hinten breiter wird, geht die Wand bis unter die Decke
+				if hinten > hinten_vor and e > 0:
+					var a := 0.0 if wd == 1 else W - (hinten - hinten_vor)
+					var c := a + hinten - hinten_vor
+					n.platte(Vector3(a, unten, 0), Vector3(c, unten, 0), Vector3(c, naht, 0), Vector3(a, naht, 0), ton, Netz.BETON)
+			hinten_vor = hinten
 			if hinten > 0.0:
 				var W := _wand(n, T, x0, zf, x1, hinten, 0)
 				var ab := maxf(erd + e * STOCK, _erd(S1))
