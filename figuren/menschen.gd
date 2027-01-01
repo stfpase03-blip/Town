@@ -357,7 +357,7 @@ func um_mich(delta: float) -> void:
 		if l < 0.6:
 			var weg := w / l if l > 0.02 else Vector3(sin(sp.blick), 0, cos(sp.blick))
 			if tempo > 5.2 and vor.dot(weg) > 0.4 and m.was != "taumelt":
-				m.schlag(vor * tempo * 0.8 + Vector3.UP)
+				m.schlag(vor * minf(tempo * 0.8, 10.0) + Vector3.UP * (1.0 if tempo < 9.0 else 2.5))
 				ton("koerper", m.mitte(), -13.0)
 			elif not m.draengen(weg * minf(0.6 - l, 3.0 * delta)):
 				sp.move_and_collide(-weg * minf(0.6 - l, 3.0 * delta))

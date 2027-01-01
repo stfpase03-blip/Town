@@ -7,12 +7,13 @@ const Anzug := preload("res://figuren/anzug.gd")
 const DATEI := "user://geraet.txt"
 const TEILE := {
 	"arme": {"name": "Greifarme", "knopf": "Arme", "text": ["Klettern und ziehen", "Packen und werfen", "Schlagen von weit weg"]},
-	"anzug": {"name": "Metallanzug", "knopf": "Anzug", "text": ["Viel mehr Leben", "Springt höher und weiter", "Eigene Schläge und Tritte"]},
+	"anzug": {"name": "Metallanzug", "knopf": "Anzug", "text": ["Viel mehr Leben", "Rennt schnell, springt weit", "Eigene Schläge und Tritte"]},
 }
 const PANZER := 0.65             # so viel von jedem Treffer kommt durch den Anzug
 const WUNDE := 1.3               # so viel schlimmer als in FOLGEN
 const HEILT := 0.02              # so viel Leben extra fuer jeden Besiegten
 const DAUER := 0.85              # so lange waechst er ueber mich
+const RENNT := 18.0              # volles Tempo im Anzug (zu Fuss 6,6; auf den Armen 17)
 const SPRUNG := 13.2             # Absprung mit Anzug (ohne: 6,2)
 # Schlagfolgen: [Aufnahme, trifft nach (s), wie schnell, Abstand, Wucht, Wunde, wirft um?, Art]  (Art: faust kann man blocken)
 const FOLGEN := [

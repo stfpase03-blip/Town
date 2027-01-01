@@ -187,8 +187,9 @@ func schritt(delta: float, tempo: float, am_boden: bool) -> void:
 		_weg = SCHRITT * 0.6    # der erste Schritt kommt bald
 		return
 	_weg += tempo * delta
-	if _weg >= SCHRITT:
-		_weg -= SCHRITT
+	var weit := SCHRITT * maxf(1.0, tempo / 8.0)      # im Anzug rennend werden die Schritte weiter
+	if _weg >= weit:
+		_weg -= weit
 		_fuss.stream = _schritte[randi() % _schritte.size()]
 		_fuss.pitch_scale = randf_range(0.92, 1.08)
 		_fuss.play()

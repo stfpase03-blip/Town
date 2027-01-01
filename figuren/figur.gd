@@ -163,7 +163,7 @@ func laufe(v: float) -> void:
 		jetzt = ""
 		_baum.set("parameters/wahl/transition_request", "lauf")
 	var stufen: Array = _loko.v
-	v = minf(v, stufen[-1] * 1.15)
+	v = minf(v, stufen[-1] * 1.15 + maxf(0.0, v - 8.0) * 0.3)      # sehr schnell (Anzug): schnellere, aber auch weitere Schritte
 	_baum.set("parameters/raum/blend_position", minf(v, stufen[-1]))
 	# Durchlaeufe je Sekunde: Tempo durch Schrittweg, damit die Fuesse nicht rutschen
 	var takt: float = 1.0 / _loko.lang[0]

@@ -10,6 +10,7 @@ var blick := 0.0
 var spitze := 0.0                 # hoechster Punkt seit dem Absprung (fuer den Schaden am Boden)
 var am_boden := true
 var tempo_jetzt := 0.0
+var anlauf := 0.0           # Metallanzug: 0 = normales Rennen, 1 = volles Tempo (geraet.RENNT)
 var _wende := 0.0           # Zeit seit Beginn einer scharfen Kehre, 0 = keine
 var _wende_v := 0.0
 var _los_v := 0.0           # Tempo beim Loslassen
@@ -113,6 +114,10 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		tempo = lerpf(0.7, 1.6, m / 0.4) if m < 0.4 else (lerpf(1.6, 3.6, (m - 0.4) / 0.38) if m < 0.78 else lerpf(3.6, 6.6, clampf((m - 0.78) / 0.2, 0.0, 1.0)))
 	if getragen > 0.0 and m > 0.0:
 		tempo = getragen
+	var anzug: bool = arme != null and arme.welt.geraet.traegt()
+	_nimm_anlauf(delta, anzug, m, richtung)
+	if anlauf > 0.0 and m > 0.78:
+		tempo = lerpf(tempo, arme.welt.geraet.RENNT, anlauf)
 	if _schlag_t > 0.0 and getragen <= 0.0:
 		tempo *= 0.25
 	if position.y + hoch < Plan.WASSER_Y - 0.4 and Plan.im_nassen(position.x, 0.0, position.z):
@@ -144,7 +149,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		if m > 0.0 and tempo > 0.0:
 			# aus dem Stand erst hindrehen, dann losgehen
 			var soll := tempo if absf(kehr) < 1.4 or v_alt > 1.0 else 0.0
-			var zu := (30.0 if getragen > 0.0 else 11.0) if soll > v_alt else (26.0 if v_alt > 7.0 else 16.0)
+			var zu := (30.0 if getragen > 0.0 or anlauf > 0.0 else 11.0) if soll > v_alt else (26.0 if v_alt > 7.0 else 16.0)
 			neu = move_toward(v_alt, soll, delta * (zu if am_boden else (9.0 if soll > v_alt else 2.0)))
 			_los_v = 0.0
 		else:
@@ -159,13 +164,12 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	_neige = lerpf(_neige, clampf(-rate * neu * 0.012, -0.14, 0.14) if _wende <= 0.0 else 0.0, minf(1.0, delta * 10.0))
 	_zuck = _zuck.lerp(Vector2.ZERO, minf(1.0, delta * 9.0))
 	figur.rotation.z = _neige + _zuck.y
-	figur.rotation.x = lerpf(figur.rotation.x, 0.2 * minf(1.0, neu / 14.0) if getragen > 0.0 and hoch > 0.3 else -0.1 if _los_v > 1.5 or (_wende > 0.0 and _wende < 0.12) else 0.0, minf(1.0, delta * 14.0))
+	figur.rotation.x = lerpf(figur.rotation.x, 0.2 * minf(1.0, neu / 14.0) if getragen > 0.0 and hoch > 0.3 else 0.26 * anlauf if anlauf > 0.0 and am_boden else -0.1 if _los_v > 1.5 or (_wende > 0.0 and _wende < 0.12) else 0.0, minf(1.0, delta * 14.0))
 	figur.rotation.x += _zuck.x * delta * 12.0
 	var waag := Vector3(sin(blick), 0, cos(blick)) * neu
 	velocity.x = waag.x
 	velocity.z = waag.z
 	var kraft: bool = arme != null and arme.draussen()
-	var anzug: bool = arme != null and arme.welt.geraet.traegt()
 	# mit den Armen: Knopf halten = hoeher und weiter
 	velocity.y -= (12.0 if (kraft or anzug) and springen and velocity.y > 0.0 else 20.0) * delta
 	if springen and am_boden:
@@ -180,8 +184,8 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		elif anzug:
 			if m > 0.3:
 				# der Anzug drueckt mich weit nach vorn
-				velocity.x = sin(blick) * 13.5
-				velocity.z = cos(blick) * 13.5
+				velocity.x = sin(blick) * maxf(13.5, neu)
+				velocity.z = cos(blick) * maxf(13.5, neu)
 			arme.welt.klang.kurz("eisensprung", -4.0, randf_range(0.95, 1.05))
 		elif arme != null:
 			arme.welt.klang.kurz("sprung", -7.0, randf_range(0.95, 1.1))
@@ -190,7 +194,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	velocity.y = maxf(velocity.y, -30.0)
 	if kraft and velocity.y < -6.0:
 		velocity.y = maxf(velocity.y, -6.0 - arme.boden_abstand() * 5.5)
-	if getragen > 0.0 and neu > 4.0 and am_boden:
+	if (getragen > 0.0 or anlauf > 0.3) and neu > 4.0 and am_boden:
 		var weiche := _ausweichen(neu)
 		# nur die Richtung aendern: sonst wird man an langen Zaeunen immer schneller
 		var neu_v := Vector2(velocity.x + weiche.x, velocity.z + weiche.z).limit_length(neu)
@@ -279,6 +283,28 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		figur.zustand("x/getragen", 0.6 + v * 0.07)
 	else:
 		figur.laufe(v)
+
+
+## Metallanzug: bei vollem Stick in gut einer Sekunde auf volles Tempo. Dicht vor Gegnern, beim Schlagen, im Haus
+## und im Bunker bleibt es beim normalen Rennen, sonst schiesst man im Kampf vorbei.
+func _nimm_anlauf(delta: float, anzug: bool, m: float, richtung: Vector3) -> void:
+	var darf: bool = anzug and m > 0.85 and _schlag_t <= 0.0 and _wende <= 0.0 and not liegt and not arme.welt.haeuser.drin and not arme.welt.bunker.innen
+	if anlauf > 0.6 and tempo_jetzt < 4.0:       # gegen eine Wand gerannt
+		darf = false
+	if darf and arme.welt.banden.wuetend:
+		for g in arme.welt.banden.leute:
+			var w: Vector3 = g.position - position
+			if g.visible and g.steht() and w.length() < 9.0 and w.dot(richtung) > 0.0:
+				darf = false
+				break
+	var vorher := anlauf
+	if darf:
+		if am_boden:      # in der Luft bleibt er, wie er ist
+			anlauf = minf(1.0, anlauf + delta / 1.1)
+	else:
+		anlauf = maxf(0.0, anlauf - delta / 0.25)
+	if vorher < 0.35 and anlauf >= 0.35:
+		arme.welt.klang.kurz("eisensprung", -9.0, randf_range(0.8, 0.88))
 
 
 ## Ein Schlag trifft mich: ich zucke und rutsche ein Stueck, mehr nicht.
@@ -456,7 +482,7 @@ func _ausweichen(v: float) -> Vector3:
 	var trifft := []
 	for s in [-0.5, 0.0, 0.5]:
 		var von: Vector3 = global_position + Vector3.UP * 0.9 + quer * float(s)
-		trifft.append(not raum.intersect_ray(PhysicsRayQueryParameters3D.create(von, von + vorn * maxf(2.0, v * 0.38), 8)).is_empty())
+		trifft.append(not raum.intersect_ray(PhysicsRayQueryParameters3D.create(von, von + vorn * maxf(2.0, v * 0.38), 8 if getragen > 0.0 else 8 | 16)).is_empty())
 	if not (trifft[0] or trifft[1] or trifft[2]):
 		return Vector3.ZERO
 	if trifft[0] != trifft[2]:
