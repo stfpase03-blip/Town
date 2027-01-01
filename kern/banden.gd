@@ -330,10 +330,6 @@ func konter_ziel(weit: float) -> Node3D:
 	return best
 
 
-func holt_wer_aus() -> bool:
-	return wuetend and leute.any(func(m): return m.holt_aus() > 0.0)
-
-
 ## Wie viele noch kaempfen koennen
 func uebrig() -> int:
 	return leute.filter(func(m): return m.leben > 0.22 and not m.was in ["tot", "weg", "kriecht"] and not m.gibt_auf).size()

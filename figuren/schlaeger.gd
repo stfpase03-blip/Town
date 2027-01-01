@@ -68,7 +68,7 @@ func wehrt_sich() -> bool:
 	return was in ["kampf", "taumelt", "duckt", "steht_auf"] and leben > 0.0 and not gibt_auf
 
 
-## 0 = nein, sonst 0..1: gleich trifft er (Warnzeichen, jetzt kann ich kontern)
+## 0 = nein, sonst 0..1: gleich trifft er (ab REIF kann ich kontern)
 func holt_aus() -> float:
 	if _hieb.is_empty() or _hieb_da or _folge > 1 or was != "kampf" or _hieb[0] == "wurf":
 		return 0.0

@@ -58,7 +58,7 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
   - Jede Gang kämpft gegen jede. Besiegte tauchen irgendwo wieder auf und wachsen neu. Es gibt nie einen endgültigen Gewinner.
 - Plan (von ihm mit „weiter“ bestätigt): 1. Häuser zumachen, 2. Kämpfe besser und brutaler, 3. drei Gangs mit Gebieten und Oberhaupt, 4. alle 15 Gangs, die sich gegenseitig bekämpfen.
   - [x] 1. Häuser, Villen und Läden sind zu, nur der Bunker bleibt offen (wartet auf seinen Test). Kampf hier gemessen: 2,6 → 2,1 ms je Bild. Stand davor: `48ab8d6`.
-  - [x] 2. Kämpfe besser und brutaler: Kontern mit Warnzeichen, Tritt, Zutreten, Rammen, Blocken, Blut an ihm, Zeitlupe beim Letzten (wartet auf seinen Test). Stand davor: `fafb0df`.
+  - [x] 2. Kämpfe besser und brutaler: Kontern (Zeichen über dem Kopf auf seinen Wunsch wieder weg, nur der Knopf zeigt es), Tritt, Zutreten, Rammen, Blocken, Blut an ihm, Zeitlupe beim Letzten (wartet auf seinen Test). Stand davor: `fafb0df`.
   - [ ] 3. Drei Gangs mit Gebieten und Oberhaupt
 - Vorschlag zum Anfangen: nur EIN Viertel mit drei Wellen, gemischten Gegnern und einem Boss.
 

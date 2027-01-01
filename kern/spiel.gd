@@ -25,7 +25,7 @@ var probe: Node3D
 var menschen: Node3D
 var verkehr: Node3D
 var banden: Node3D             # Schlaeger (kern/banden.gd)
-var kampf: Control              # Warnzeichen, Zeitlupe (kern/kampf.gd)
+var kampf: Node                 # Zeitlupe (kern/kampf.gd)
 var leben: Control              # mein Leben (kern/leben.gd)
 var wracks: Node3D
 var regler: Node
