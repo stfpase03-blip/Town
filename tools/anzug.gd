@@ -128,6 +128,7 @@ func _folgen(b: int) -> void:
 	if b % 50 == 6:
 		_knopf("schlagen")
 		merk.schlaege += 1
+	spiel._folge = 0          # hier zaehlt jeder Schlag einzeln
 	if b % 50 == 12:
 		merk.arten[spiel.spieler.figur.jetzt] = true
 	if b % 50 == 48 and b > 0:

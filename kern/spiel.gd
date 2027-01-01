@@ -43,6 +43,8 @@ var _letztes := -1
 var _rest := 0.0
 var _haus_rest := 0.0
 var _gerade := false
+const FOLGE := 2               # so viele Schlaege kommen nach einem Tipp von allein
+var _folge := 0
 var _halte := 0.0              # so lange ist "Schlagen" schon gedrueckt
 var rand: Node3D               # Wiese, Huegel und Haeuser ausserhalb der Stadt (im Bunker unsichtbar)
 
@@ -263,9 +265,11 @@ func _physics_process(delta: float) -> void:
 	var sprung: bool = steuerung.gehalten.has("sprung") or Input.is_physical_key_pressed(KEY_SPACE)
 	if leben.liegt():
 		richtung = Vector3.ZERO
+		_folge = 0
 		r = Vector2.ZERO
 		sprung = false
 		steuerung.gedrueckt.clear()
+	arme.zieht = richtung
 	for name in steuerung.gedrueckt:
 		match name:
 			"arme": geraet.umschalten()
@@ -280,16 +284,24 @@ func _physics_process(delta: float) -> void:
 				verkehr.ruhe(probe.an)
 			"schlagen":
 				arme.schlag()
+				_folge = FOLGE
 				haeuser.schlag()
 			"tuer": haeuser.tuer_knopf()
 			"tor": bunker.tor_knopf()
 			"werkbank": werkbank.auf()
 			"fahr": bunker.fahr_knopf()
-	# Schlagen gedrueckt halten = weiterschlagen. Wichtig: schnelles Tippen laesst das iPhone haengen (je Tipp bis 0,1 s,
-	# ausserhalb vom Spiel), Halten nicht
+	# Gedrueckt halten = weiterschlagen, und ein Tipp macht bei Gegnern und Autos gleich drei Schlaege: jedes Aufsetzen
+	# und Loslassen eines Fingers kann das iPhone bis 0,1 s aufhalten (ausserhalb vom Spiel), darum wenig tippen muessen
 	_halte = _halte + delta if steuerung.gehalten.has("schlagen") and not leben.liegt() else 0.0
 	if _halte > 0.2 and arme.kann_schlagen():
 		arme.schlag(true)
+		_folge = 0
+	elif _folge > 0 and arme.kann_schlagen():
+		_folge -= 1
+		if arme.noch_dran():
+			arme.schlag(true)
+		else:
+			_folge = 0
 	steuerung.gedrueckt.clear()
 	bunker.schritt(delta)
 	# Was nicht zu meiner eigenen Bewegung gehoert, laeuft nur einmal je Bild, auch wenn zwei Physikschritte noetig

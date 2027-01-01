@@ -1,6 +1,7 @@
 extends CharacterBody3D
 ## Die eigene Figur: laufen, rennen, springen, von den Greifarmen getragen werden (figuren/greifarme.gd).
 
+const STECKT := 0.034      # hoechstens zwei Bilder: laenger sieht es wie ein Haenger aus (seine Kritik)
 const Ich := preload("res://figuren/ich.gd")
 const Plan := preload("res://stadt/plan.gd")
 
@@ -347,6 +348,9 @@ func anzug_schlag(richtung: Vector3, naeher: float, name: String, tempo: float) 
 
 ## Der Schlag sitzt: kurz stecken bleiben. Nur meine Figur, nie das ganze Bild.
 func stecke(s: float) -> void:
+	s = minf(s, STECKT)
+	if s <= 0.0:
+		return
 	if figur.jetzt.begins_with("x/schlag") and _halt <= 0.0:
 		_halt_v = figur.anim.speed_scale
 		_halt = s

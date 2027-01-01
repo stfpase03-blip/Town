@@ -72,6 +72,8 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
   - [x] Weiß mit Klingenarmen und Sprungbeinen (Villen, Kaskade, Nordstrand), eigene Kampfweise (wartet auf seinen Test). Stand davor: `5a94594`.
   - [x] Sein Wunsch zum Bunker: immer vor der Garage anfangen; Werkbank, dort wählt er, was im Gerät am Rücken steckt (Greifarme oder silberner Metallanzug mit rotem Arm, Kopf frei, mehr Leben, höher und weiter springen, Schläge und Tritte aus Fighting-Underground). Stand davor: `b9f612e`. Danach seine Wünsche: Anzug nach dem Kampf ganz voller Blut, stark genug für 20 zugleich, Töne dumpfer. Stand davor: `bfdcbf8`. Danach Hänger beim Kämpfen (kommen vom schnellen Tippen): Schlagen gedrückt halten, Regler, Anzeige nennt den Grund. Wartet auf seinen Test. Stand davor: `b861402`.
   - [x] Grafik Schritt 1 (sein Wunsch: gleicher Stil, aber extrem scharf und glatt wie eine animierte Serie): Knopf „Bild“ (Normal/Scharf/Glatt). Wartet auf seinen Test: welche Stufe bleibt flüssig? Stand davor: `011312a`.
+  - [x] Kritik (zwei Videos): hängt beim Kämpfen noch, und er dreht sich beim Schlagen zur Kamera. Gemacht: ein Tipp = drei Schläge, Stocken beim Treffer fast weg, geschlagen wird in Stick-Richtung. Auf seinem iPhone lief „Glatt“ mit 1179 Zeilen bei 52–60 Bildern/s. Wartet auf seinen Test. Stand davor: `aa4dbdf`.
+  - [ ] Klein: selten landet ein Schläger am Koloss (Ort wie `kampf.gd` WIE=arme SAAT=1) 8 m tiefer und bleibt übrig.
   - [ ] Grafik Schritt 2: Farben, Licht, weniger körnige Muster. Schritt 3: Figuren und Autos runder. Danach Gang Grün.
   - [ ] Weitere Teile für die Werkbank, wenn er welche nennt
   - [ ] Grün mit Kettenhand und dem Halben

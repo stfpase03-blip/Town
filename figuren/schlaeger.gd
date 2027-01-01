@@ -123,7 +123,7 @@ func abgefangen() -> void:
 	was = "taumelt"
 	_t = -0.25
 	v = Vector3.ZERO
-	starr = 0.1
+	starr = 0.034
 
 
 func gekontert(vor: Vector3, arme: bool) -> void:
