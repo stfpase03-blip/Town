@@ -5,7 +5,7 @@ func _initialize() -> void:
 	if OS.get_environment("WAS") == "bunker":
 		schritte = [[_stand, 110]]
 		return
-	if OS.get_environment("WAS") in ["faust", "keule", "ramme", "einschlag", "rollen", "kaputt"]:
+	if OS.get_environment("WAS") in ["packen", "keule", "ramme", "einschlag", "rollen", "kaputt"]:
 		schritte = [[_da, 200], [_zieh_an, 130], [_kampf, 260]]
 		return
 	schritte = [[_neu, 150]]
@@ -48,9 +48,9 @@ func _kampf(b: int) -> void:
 	if b > 20 and was != "kaputt":
 		_ruhig()
 	var t := b - 60
-	var wann: Array = {"faust": [6, 10, 14, 50, 56, 90, 98, 104], "keule": [0, 7, 12, 16, 20, 26, 100, 112], "rollen": [50, 62, 75, 90, 105, 120, 150, 165],
+	var wann: Array = {"packen": [6, 10, 14, 50, 56, 90, 98, 104], "keule": [0, 7, 12, 16, 20, 26, 100, 112], "rollen": [50, 62, 75, 90, 105, 120, 150, 165],
 		"ramme": [20, 30, 36, 42, 46, 50], "einschlag": [30, 62, 74, 80, 83, 92], "kaputt": [10, 30, 50, 66, 74, 80, 90, 110]}[was]
-	if was == "faust" and t in [0, 40, 80] or was == "keule" and t in [0, 96]:
+	if was == "packen" and t in [0, 40, 80, 100] or was == "keule" and t in [0, 96]:
 		_knopf("schlagen")
 	if was in ["ramme", "einschlag", "rollen"]:
 		spiel.steuerung.stick = Vector2(0, -1.0) if t > 0 and t < (30 if was == "einschlag" else 130) else Vector2.ZERO
@@ -62,7 +62,7 @@ func _kampf(b: int) -> void:
 		spiel.leben.schutz = 0.0
 		spiel.leben.treffer(0.12, Vector3.FORWARD)
 	if OS.get_environment("SPIEL") == "":      # sonst so, wie er es im Spiel sieht
-		_schau_zu(merk.k, 0.9 if was in ["faust", "keule"] else 2.2 if was == "rollen" and t > 100 else -1.1)
+		_schau_zu(merk.k, 0.9 if was in ["packen", "keule"] else 2.2 if was == "rollen" and t > 100 else -1.1)
 	RenderingServer.render_loop_enabled = b < 3 or wann.any(func(x): return t >= x - 3 and t <= x + 1)
 	if t in wann:
 		warte = 3
@@ -100,7 +100,7 @@ func _aus() -> void:
 	for c in spiel.find_children("*", "CanvasLayer", true, false): c.visible = false
 func _schau_zu(k: Camera3D, w: float, _weit := 5.2) -> void:
 	_aus()
-	k.fov = 44.0
+	k.fov = 44.0 if OS.get_environment("NAH") == "" else 13.0
 	var p: Vector3 = spiel.spieler.position + Vector3.UP * 1.75
 	var a: float = spiel.spieler.blick + w
-	k.look_at_from_position(p + Vector3(sin(a), 0.10, cos(a)) * 7.6, p)
+	k.look_at_from_position(p + Vector3(sin(a), 0.10, cos(a)) * 7.6, p if OS.get_environment("NAH") == "" else p + Vector3(sin(spiel.spieler.blick), 0, cos(spiel.spieler.blick)) * 1.0 + Vector3.UP * 0.9)

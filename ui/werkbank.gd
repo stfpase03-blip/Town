@@ -26,7 +26,6 @@ func auf() -> void:
 	visible = true
 	_los = 0.25                    # der Finger vom Knopf soll nicht gleich waehlen
 	welt.klang.kurz("einrasten", -9.0, 1.25)
-	welt.geraet.repariere()
 	queue_redraw()
 
 

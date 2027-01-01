@@ -350,10 +350,7 @@ func um_mich(delta: float) -> void:
 		w.y = 0.0
 		var l := w.length()
 		if m.unten():
-			if riese:
-				if l < 0.8 and absf(hoehe) < 0.6 and sp.am_boden and tempo > 1.0:
-					wucht.tritt(m)
-			elif l < 0.7 and absf(hoehe) < 0.5:
+			if l < 0.7 and absf(hoehe) < 0.5:
 				sp.auf_mensch = true        # ueber ihn drueber steigen
 			continue
 		if not m.steht():

@@ -29,8 +29,8 @@ extends Node
 ## Metallanzug (kern/geraet.gd): anzug_an/_aus = faltet sich aus dem Geraet, einrasten = Werkbank, panzer = Treffer auf dem Anzug,
 ## eisensprung, eisenlandung, eisenschritt. So kaempft er: griff = packt zu, schleuder = wirft ihn, ramme = rennt ihn um,
 ## einschlag = landet zwischen ihnen.
-## Riesenanzug (figuren/riesenkampf.gd): riese_an/_aus, riesenschritt, riesenhieb = die Faust (oder das Auto) zieht durch die Luft,
-## riesenfaust = trifft, auto_hoch = hebt ein Auto, platte_ab = eine Platte faellt ab, riese_kaputt = er faellt auseinander, rollen = Raeder (im Kreis).
+## Riesenanzug (figuren/riesenkampf.gd): riese_an/_aus, riesenschritt, riesenhieb = das Auto in seinen Haenden zieht durch die Luft,
+## riesenfaust = trifft, auto_hoch = hebt ein Auto, platte_ab und riese_kaputt = unbenutzt (er verliert keine Platten), rollen = Raeder (im Kreis).
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const FERTIG := "res://gebacken/toene.bin"      # alle kurzen Toene ausgepackt (tools/toene.gd)

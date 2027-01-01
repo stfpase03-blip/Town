@@ -105,9 +105,7 @@ func _process(_d: float) -> bool:
 			36: _tu("Riese schwingt", func(): spiel.geraet.wucht._schwinge())
 			38: _tu("Riese wirft", func(): spiel.geraet.wucht._wirf_auto())
 			40: _tu("Riese rollt", func(): spiel.geraet.wucht._rollt = 1.0)
-			42: _tu("Riese schlaegt", func(): spiel.geraet.wucht._hieb = 2; spiel.geraet.wucht._triff())
-			44: _tu("Platten ab", func(): spiel.geraet.getroffen(0.9))
-			46: _tu("Riese kaputt", func(): spiel.geraet.getroffen(3.0))
+			42: _tu("Riese schlaegt ein", func(): spiel.geraet.wucht.einschlag(1.0))
 			50: _tu("wieder Anzug", func(): spiel.geraet.waehle("anzug"); spiel.geraet._gleich = 0.01)
 			# erst wenn Rauch und Feuer weg sind
 			68: _tu("Garage zu", func(): spiel.spieler.position = spiel.bunker.position + Vector3(0, 0.1, 0))

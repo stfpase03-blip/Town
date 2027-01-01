@@ -1,36 +1,28 @@
 extends "res://figuren/wucht.gd"
 ## So kaempft und faehrt der Riesenanzug (figuren/riese.gd, kern/geraet.gd). Ein Knopf, wie immer ohne Warten:
-## Schlagen: rechts, links, beide Faeuste in den Boden; jeder Hieb fegt alle vor ihm weg.
+## Packen, Werfen, Rammen, Einschlag: genau wie der Metallanzug (figuren/wucht.gd, sein Wunsch). Dazu kommt:
 ## Auto in der Naehe: er hebt es ueber den Kopf, schwingt es als Keule, und ist keiner mehr nah, wirft er es.
 ## Voller Stick: er rollt auf Raedern aus den Stiefeln, raeumt Menschen und Autos ab.
 
 const Wagen := preload("res://stadt/wagen.gd")
-const REICHT_WEIT := 4.0         # so weit fegt eine Faust
 const KEULE := 6.2               # so weit reicht das Auto
-const HIEB := [0.15, 0.15, 0.24]           # dann trifft er
-const DAUERT := [0.34, 0.34, 0.46]         # dann kommt der naechste
 const SCHWUNG := [0.10, 0.34, 0.46]        # ausholen bis, geschwungen bis, fertig
 const BOGEN := 1.8               # so weit nach links und rechts
 const KAPUTT := 0.9              # so zerbeult: das Auto taugt nur noch zum Werfen
 
-const HOLT_R := [Vector3(-0.90, -0.10, -0.42), Vector3(-0.75, -0.20, 0.60)]
-const FEGT_R := [Vector3(0.15, -0.62, 0.78), Vector3(0.80, -0.42, 0.45)]
 const AUTO_R := [Vector3(-0.34, 0.93, 0.10), Vector3(-0.05, 1.0, 0.08)]
 const ROLLT_R := [Vector3(-0.60, -0.72, -0.32), Vector3(-0.25, -0.70, 0.66)]
 
-var _hieb := -1                  # 0 rechts, 1 links, 2 beide, -1 keiner
-var _hieb_t := 9.0
-var _naechster := 0
 var _vor := Vector3.FORWARD
 var _schwung_t := 9.0            # seit Beginn des Schwungs mit dem Auto
 var _schwung_r := 1.0            # 1 = von rechts nach links
 var _schon := {}                 # wen dieser Schwung schon getroffen hat
 var _lage := Transform3D()       # so wird das Auto gezeichnet
 var _heb_t := 0.0
+var _auto_t := 9.0              # seit dem Wurf eines Autos
 var _will := 0.0                 # so lange gilt ein zu frueher Druck noch
-var _text := "Schlagen"
+var _text := "Greifen"
 var _text_t := 0.0
-var _tritt_t := 0.0
 var _rollt := 0.0
 var _roll_zeit := 0.0
 var _gerade := {}                # eben angefahrene Autos -> Zeit
@@ -41,6 +33,7 @@ var _ton: AudioStreamPlayer
 func beginne(w: Node3D, sk: Skeleton3D) -> void:
 	super(w, sk)
 	name = "Riesenkampf"
+	reicht = 4.2
 	for k in ["pelvis", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]:
 		_knochen[k] = sk.find_bone(k)
 	var netz := CylinderMesh.new()
@@ -58,7 +51,7 @@ func beginne(w: Node3D, sk: Skeleton3D) -> void:
 		h.bone_name = "foot_" + s
 		sk.add_child(h)
 		var ruhe := sk.get_bone_global_rest(_knochen["foot_" + s]).affine_inverse()
-		for z: float in [-0.150, 0.075]:
+		for z: float in [-0.105, 0.085]:
 			var mi := MeshInstance3D.new()
 			mi.mesh = netz
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -77,7 +70,6 @@ func beginne(w: Node3D, sk: Skeleton3D) -> void:
 func an_aus(ja: bool) -> void:
 	super(ja)
 	if not ja:
-		_hieb = -1
 		_schwung_t = 9.0
 		_rollt = 0.0
 		_will = 0.0
@@ -90,10 +82,6 @@ func wagen() -> Wagen:
 	return welt.arme.traegt as Wagen if welt.arme.traegt is Wagen else null
 
 
-func haelt() -> bool:
-	return false                 # Menschen packt er nicht
-
-
 func text() -> String:
 	return _text
 
@@ -101,7 +89,9 @@ func text() -> String:
 func _was() -> String:
 	if wagen():
 		return "Schwingen" if wagen().bild.wert < KAPUTT and _einer_nah(KEULE + 0.5) else "Werfen"
-	return "Auto packen" if not _auto_nah().is_empty() else "Schlagen"
+	if haelt():
+		return "Werfen"
+	return "Auto packen" if not _auto_nah().is_empty() else "Greifen"
 
 
 func knopf() -> void:
@@ -112,14 +102,17 @@ func knopf() -> void:
 
 
 func _versuche() -> void:
-	if _hieb >= 0 and _hieb_t < DAUERT[_hieb] or _schwung_t < SCHWUNG[2]:
+	if _schwung_t < SCHWUNG[2]:
 		return
 	_will = 0.0
 	match _was():
 		"Schwingen": _schwinge()
-		"Werfen": _wirf_auto()
 		"Auto packen": _hebe(_auto_nah())
-		_: _schlage()
+		_:
+			if wagen():
+				_wirf_auto()
+			else:
+				super.knopf()        # packen und werfen wie der Metallanzug
 	_text_t = 0.0
 
 
@@ -133,70 +126,6 @@ func _einer_nah(weit: float) -> bool:
 func _dreh_hin(r: Vector3) -> void:
 	if spieler.tempo_jetzt < 2.5:
 		spieler.blick = atan2(r.x, r.z)
-
-
-# ---------------------------------------------------------------- Faeuste
-
-func _schlage() -> void:
-	_hieb = _naechster
-	_naechster = (_naechster + 1) % 3
-	_hieb_t = 0.0
-	_vor = welt.arme.schlag_vor()
-	var wen: Node3D = welt.arme._gegner(spieler.global_position + Vector3.UP * 1.1, REICHT_WEIT + 1.0, 1.3, 1)
-	if wen:
-		var w: Vector3 = wen.global_position - spieler.global_position
-		w.y = 0.0
-		if w.length() > 0.2:
-			_vor = w.normalized()
-			if spieler.am_boden and spieler.tempo_jetzt < 2.5:
-				spieler._ran = _vor * clampf(w.length() - 2.0, 0.0, 1.4)
-	_dreh_hin(_vor)
-	welt.klang.kurz("riesenhieb", -5.0, randf_range(0.94, 1.06))
-
-
-func _triff() -> void:
-	var p := spieler.global_position
-	if _hieb == 2:
-		_schlag_t = 3.0          # volle Wucht
-		if not einschlag(13.5):
-			welt.schaden.boden(p + _vor * 1.7, 0.28)
-			welt.klang.kurz("einschlag", -3.0, 0.92)
-			welt.kamera.stoss(0.14)
-			welt.arme._treffe_auto(_vor, REICHT_WEIT, 0.9, true)
-		return
-	var da: Array = []
-	for m in welt.menschen.liste:
-		if not m.visible or m.gehalten or m.was in ["weg", "schwimmt", "fliegt", "tot"] or m.unten():
-			continue
-		var w: Vector3 = m.global_position - p
-		if absf(w.y) > 2.0:
-			continue
-		w.y = 0.0
-		var l := w.length()
-		if l < (REICHT_WEIT if m.bande else 2.6) and (l < 0.8 or _vor.angle_to(w) < (1.25 if m.bande else 0.7)) and welt.arme.erreichbar(m.mitte(), 0.8):
-			da.append([l, m, w])
-	if da.is_empty():
-		welt.arme._treffe_auto(_vor, REICHT_WEIT, 0.8, true)
-		return
-	da.sort_custom(func(a, b): return a[0] < b[0])
-	var quer := Vector3(_vor.z, 0, -_vor.x) * (1.0 if _hieb == 0 else -1.0)
-	for e in da.slice(0, 7):
-		_stosse(e[1], quer * 8.0 + _vor * 6.5 + Vector3.UP * randf_range(3.5, 6.0), randf_range(0.6, 0.95))
-	spieler.beschmiere(0.05 * mini(3, da.size()))
-	welt.geraet.beflecke("ramme")
-	welt.klang.kurz("riesenfaust", -1.0, randf_range(0.94, 1.06))
-	welt.kamera.stoss(0.12)
-	welt.menschen.schreck(p, 14.0)
-
-
-## Im Gehen tritt er auf die, die am Boden liegen.
-func tritt(m: Node3D) -> void:
-	if _tritt_t > 0.0 or m.was in ["tot", "weg"]:
-		return
-	_tritt_t = 0.3
-	m.zertreten(Vector3(sin(spieler.blick), 0, cos(spieler.blick)) * 2.0)
-	welt.klang.kurz("stampf", -4.0, 0.85)
-	spieler.beschmiere(0.03)
 
 
 # ---------------------------------------------------------------- Autos
@@ -253,7 +182,7 @@ func _wirf_auto() -> void:
 		hoch = clampf(z.length() * 0.35 - 3.5, -4.0, 3.0)
 	_dreh_hin(vor)
 	_vor = vor
-	_wurf_t = 0.0
+	_auto_t = 0.0
 	welt.arme._freimachen(w, vor)
 	welt.arme.traegt = null
 	w.geworfen(vor * 23.0 + Vector3.UP * hoch)
@@ -300,7 +229,7 @@ func _fege() -> void:
 			_stosse(m, quer * 12.0 + hin * 4.0 + Vector3.UP * randf_range(3.5, 6.5), randf_range(0.75, 1.1))
 		spieler.beschmiere(0.03)
 		w.verbeule(w.global_position + hin * 1.2, quer * -1.0, 0.07, quer * 5.0)
-		welt.klang.kurz("ramme", -1.0, randf_range(0.85, 0.95))
+		welt.klang.kurz("riesenfaust", -1.0, randf_range(0.94, 1.06))
 		welt.kamera.stoss(0.09)
 	if not _schon.has("auto"):
 		for x in welt.wracks.suche(p + hin * 3.4 + Vector3.UP * 0.9, 1.0):
@@ -328,12 +257,12 @@ func _trage(dt: float) -> void:
 		return
 	var o: Vector3 = spieler.get_global_transform_interpolated().origin
 	var k := Transform3D(Basis(Vector3.UP, figur.rotation.y), o)
-	var ziel := k * Vector3(0, 3.98, 0.15)
+	var ziel := k * Vector3(0, 3.90, 0.15)
 	var lage := k.basis
 	var rasch := lerpf(5.0, 20.0, clampf(_heb_t / 0.35, 0.0, 1.0))
 	if _schwung_t < SCHWUNG[1]:
 		lage = k.basis * Basis(Vector3.UP, _winkel(_schwung_t))
-		ziel = o + lage * Vector3(0, 1.25, 1.35 + w.lang)
+		ziel = o + lage * Vector3(0, 1.62, 1.25 + w.lang)
 		rasch = 34.0 if _schwung_t < SCHWUNG[0] else 60.0
 		var brust := o + Vector3.UP * 1.3
 		var h: Dictionary = welt.menschen.strahl(brust, ziel + lage.z * w.lang, 1)
@@ -372,7 +301,6 @@ func _raeume_weg(dt: float) -> void:
 			if w.global_position.distance_to(a.ort) < 1.5:
 				_gerade[w] = 0.5
 		welt.kamera.stoss(0.16)
-		welt.geraet.getroffen(0.01)
 	if welt.stadt and spieler.am_boden:
 		for d in welt.stadt.dinge_nah(p + vor * 1.3 - Vector3.UP * 0.4, 1.0).slice(0, 2):
 			var quer := Vector3(vor.z, 0, -vor.x) * (1.0 if randf() < 0.5 else -1.0)
@@ -384,16 +312,8 @@ func takt(dt: float) -> void:
 	super(dt)
 	if not active:
 		return
-	_tritt_t -= dt
 	_will -= dt
-	var vorher := _hieb_t
-	_hieb_t += dt
 	_schwung_t += dt
-	if _hieb >= 0:
-		if vorher < HIEB[_hieb] and _hieb_t >= HIEB[_hieb]:
-			_triff()
-		elif _hieb_t > DAUERT[_hieb] + 0.15:
-			_hieb = -1
 	_fege()
 	if _will > 0.0:
 		_versuche()
@@ -409,6 +329,7 @@ func _process(dt: float) -> void:
 	if not active or dt <= 0.0:
 		return
 	_heb_t += dt
+	_auto_t += dt
 	_trage(dt)
 	var soll := 1.0 if spieler.anlauf > 0.45 and spieler.am_boden and spieler.tempo_jetzt > 8.0 else 0.0
 	_rollt = move_toward(_rollt, soll, dt * (4.0 if soll > 0.0 else 3.0))
@@ -455,41 +376,19 @@ func _waehle(dt: float) -> void:
 		l = _spiegel(AUTO_R)
 		ruecken = Vector2(-0.06, 0.0)
 		rasch = 14.0
-	elif _wurf_t < 0.30:
+	elif _auto_t < 0.30:
 		r = UNTEN_R
 		l = UNTEN_L
 		ruecken = Vector2(0.45, 0.0)
 		rasch = 30.0
-	elif _hieb == 2:
-		var unten := _hieb_t > HIEB[2] - 0.05
-		r = UNTEN_R if unten else OBEN_R
-		l = UNTEN_L if unten else OBEN_L
-		ruecken = Vector2(0.85 if unten else -0.30, 0.0)
-		rasch = 42.0 if unten else 26.0
-	elif _hieb >= 0:
-		var u := smoothstep(0.05, HIEB[_hieb] + 0.07, _hieb_t)
-		var arm := [(HOLT_R[0] as Vector3).normalized().slerp((FEGT_R[0] as Vector3).normalized(), u), (HOLT_R[1] as Vector3).normalized().slerp((FEGT_R[1] as Vector3).normalized(), u)]
-		ruecken = Vector2(lerpf(0.25, 0.70, u), lerpf(-0.75, 0.95, u))
-		if _hieb == 0:
-			r = arm
-		else:
-			l = _spiegel(arm)
-			ruecken.y = -ruecken.y
-		rasch = 45.0
-	elif _stuerzt and not spieler.am_boden:
-		r = OBEN_R
-		l = OBEN_L
-		ruecken = Vector2(-0.25, 0.0)
-	elif _rollt > 0.3:
-		if welt.banden.wuetend and welt.banden.nah(14.0):
-			r = RAMMT_R
-			l = RAMMT_L
-			ruecken = Vector2(0.28, 0.30)
-		else:
-			r = ROLLT_R
-			l = _spiegel(ROLLT_R)
-			ruecken = Vector2(0.12, 0.0)
+	elif _rollt > 0.3 and not haelt() and minf(_schlag_t, minf(_wurf_t, _griff_t)) > 0.3 and not (welt.banden.wuetend and welt.banden.nah(14.0)):
+		r = ROLLT_R
+		l = _spiegel(ROLLT_R)
+		ruecken = Vector2(0.12, 0.0)
 		rasch = 9.0
+	else:
+		super(dt)
+		return
 	_setze_haltung(r, l, ruecken, rasch, dt)
 
 

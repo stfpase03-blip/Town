@@ -54,6 +54,7 @@ var _r := [Vector3.DOWN, Vector3.DOWN]
 var _l := [Vector3.DOWN, Vector3.DOWN]
 var _stark := Vector3.ZERO       # wie sehr: rechter Arm, linker Arm, Ruecken
 var _ruecken := Vector2.ZERO     # vorbeugen, drehen
+var reicht := REICHT
 var _gerammt := 0                # in diesem Bild schon so viele
 var _bild := -1
 var _krach_t := 0.0
@@ -104,7 +105,7 @@ func knopf() -> void:
 
 func _packe() -> void:
 	var p: Vector3 = spieler.global_position + Vector3.UP * 0.9
-	var wen: Node3D = welt.arme._gegner(p, REICHT, 1.3, 1)
+	var wen: Node3D = welt.arme._gegner(p, reicht, 1.3, 1)
 	if wen == null:
 		wen = welt.arme._gegner(p - Vector3.UP * 0.4, 2.4, 1.3, -1)
 	_griff_t = 0.0
@@ -149,7 +150,7 @@ func _wirf() -> void:
 	welt.arme._diesseits(m)
 	# so hoch, dass er dort ankommt, wo sie stehen
 	var t := weit / WURF
-	var hoch := clampf(-0.5 / t + 10.0 * t, -3.0, 6.0)
+	var hoch := clampf(-maxf(0.5, m.global_position.y - spieler.global_position.y) / t + 10.0 * t, -6.0, 6.0)
 	m.wurf_weit = 1.3
 	m.geworfen(vor * WURF + Vector3.UP * hoch + Vector3(spieler.velocity.x, 0, spieler.velocity.z) * 0.3)
 	welt.klang.kurz("schleuder", -3.0, randf_range(0.94, 1.05))

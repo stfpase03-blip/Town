@@ -381,7 +381,7 @@ func _stelle_anzug(name_ := "anzug", ort := Vector3(-3.7, -T + 0.05 + 0.14, BANK
 			sk.set_bone_pose_rotation(sk.find_bone(name), mein.get_bone_rest(sk.find_bone(name)).basis.get_rotation_quaternion().slerp(a.rotation_track_interpolate(t, 0.0), 0.45))
 	var bau: GDScript = preload("res://figuren/riese.gd") if riese else preload("res://figuren/anzug.gd")
 	if riese:
-		bau.wachse(halter, sk, 1.0)
+		bau.wachse(halter, 1.0)
 	var mi: MeshInstance3D = bau.haenge_an(mein.get_node("SuperHero_Male"), mein, sk)
 	var mat: ShaderMaterial = bau.material().duplicate()
 	mat.set_shader_parameter("ab", 0)
