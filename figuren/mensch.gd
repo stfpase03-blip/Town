@@ -995,11 +995,23 @@ func _fliege(dt: float) -> void:
 		_lege(q - Vector3.UP * 0.3)
 
 
+## Nicht mit Kopf, Armen oder Beinen in einer Wand liegen
+func _platz_zum_liegen(ort: Vector3) -> Vector3:
+	var lang := Vector3(sin(rotation.y), 0, cos(rotation.y))
+	var quer := Vector3(lang.z, 0, -lang.x)
+	for s: Vector3 in [lang * 1.15, lang * -1.1, quer * 0.75, quer * -0.75]:
+		var w: Dictionary = leute.strahl(ort + Vector3.UP * 0.35, ort + Vector3.UP * 0.35 + s, 1)
+		if not w.is_empty():
+			ort -= s.normalized() * (s.length() - Vector2(w.position.x - ort.x, w.position.z - ort.z).length())
+	return ort
+
+
 ## Hinfallen: die letzte Drehung geht in die liegende Haltung ueber.
 func _lege(ort: Vector3) -> void:
 	var h: Dictionary = leute.strahl(ort + Vector3.UP * 0.5, ort - Vector3.UP * 1.5, 1 | 8 | 16)
 	if not h.is_empty():
 		ort = h.position
+	ort = _platz_zum_liegen(ort)
 	was = "liegt"
 	_t = 0.0
 	_bauch = wrapf(_achse.rotation.x, -PI, PI) > 0.0 or _schwer()
@@ -1336,6 +1348,7 @@ func _kriech_los() -> void:
 	was = "kriecht"
 	_t = 0.0
 	_achse.rotation = Vector3.ZERO
+	position = _platz_zum_liegen(position)
 	figur._zusatz()
 	figur.jetzt = "x/kriechen"
 	figur.anim.play("x/kriechen", 0.5)
@@ -1354,18 +1367,27 @@ func _kriech(dt: float) -> void:
 		_laut_in = randf_range(2.2, 5.0)
 		ruf("au", -11.0)
 	var fort: Vector3 = position - welt.spieler.global_position
-	rotation.y = lerp_angle(rotation.y, atan2(fort.x, fort.z), minf(1.0, dt * 0.5))
 	var r := Vector3(sin(rotation.y), 0, cos(rotation.y))
+	var kopf := position + Vector3.UP * 0.35
+	var wand: Dictionary = leute.strahl(kopf, kopf + r * 1.25, FEST)
+	if wand.is_empty():
+		rotation.y = lerp_angle(rotation.y, atan2(fort.x, fort.z), minf(1.0, dt * 0.5))
+	else:
+		# von der Wand weg und an ihr entlang, sonst steckt er mit den Armen darin
+		var n: Vector3 = wand.normal
+		rotation.y += dt * 0.6 * (1.0 if n.x * r.z - n.z * r.x > 0.0 else -1.0)
+		var zu_nah: float = 1.15 - Vector2(wand.position.x - position.x, wand.position.z - position.z).length()
+		if zu_nah > 0.0:
+			position -= r * zu_nah * minf(1.0, dt * 6.0)
+		return
 	# zieht ruckweise, im Takt der Arme
 	var weg: float = 0.38 * dt * maxf(0.0, sin(figur.anim.current_animation_position / 1.8 * TAU * 2.0)) * figur.anim.speed_scale
 	if weg <= 0.0:
 		return
-	var kopf := position + Vector3.UP * 0.35
-	if leute.strahl(kopf, kopf + r * 1.25, FEST).is_empty():
-		var h: Dictionary = leute.strahl(position + r * (weg + 0.5) + Vector3.UP * 0.4, position + r * (weg + 0.5) - Vector3.UP * 0.35, 1)
-		if not h.is_empty():
-			position += r * weg
-			position.y = lerpf(position.y, h.position.y, minf(1.0, dt * 4.0))
+	var h: Dictionary = leute.strahl(position + r * (weg + 0.5) + Vector3.UP * 0.4, position + r * (weg + 0.5) - Vector3.UP * 0.35, 1)
+	if not h.is_empty():
+		position += r * weg
+		position.y = lerpf(position.y, h.position.y, minf(1.0, dt * 4.0))
 	_tropf -= weg
 	if _tropf < 0.0 and weit < 45.0:
 		_tropf = 0.35

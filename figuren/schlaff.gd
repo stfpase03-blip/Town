@@ -217,6 +217,11 @@ func schritt(dt: float) -> Dictionary:
 				n = h.normal
 				auf = h.position
 				k = h.collider
+			elif i > 0 and not haelt and o.y < q[0].y - 0.2 and _steckt(raum, q[0], o):
+				# ein Fuss oder eine Hand ist durch den Boden geraten, das Becken liegt darueber: wieder herauf
+				liegt = true
+				n = _frage_n
+				auf = _frage_o
 			elif (_bild + i) % 4 == 0 and not nass:
 				# Notnetz: nie unter die Karte. Nur, wenn wirklich nichts mehr unter ihm ist: Plan.boden ist an
 				# manchen Haengen hoeher als der sichtbare Boden, dann schwebte und zappelte er.
@@ -260,6 +265,23 @@ func schritt(dt: float) -> Dictionary:
 	return hart
 
 
+var _frage_n: Vector3
+var _frage_o: Vector3
+
+
+## Liegt zwischen der Hoehe des Beckens und diesem Punkt eine Flaeche?
+func _steckt(raum: PhysicsDirectSpaceState3D, becken: Vector3, o: Vector3) -> bool:
+	_frage.from = Vector3(o.x, becken.y + 0.1, o.z)
+	_frage.to = o
+	_frage.collision_mask = 1
+	var h := raum.intersect_ray(_frage)
+	if h.is_empty() or h.normal.y < 0.5:
+		return false
+	_frage_n = h.normal
+	_frage_o = h.position
+	return true
+
+
 ## Knie und Ellbogen knicken nur in ihre Richtung.
 func _gelenke() -> void:
 	var vor := _rahmen(p[0], p[1], p[10], p[13]).z
@@ -286,13 +308,20 @@ func zeige() -> void:
 	var g := {}
 	var wurzel := sk.get_bone_parent(_nr.pelvis)
 	var w := _stellung(wurzel)
-	sk.set_bone_pose_position(_nr.pelvis, w.affine_inverse() * q[0])
 	_setze("pelvis", becken, w.basis.orthonormalized(), g)
 	var qb := becken.get_rotation_quaternion()
 	var qo := brust.get_rotation_quaternion()
 	_setze("spine_01", Basis(qb.slerp(qo, 0.33)), g.pelvis, g)
 	_setze("spine_02", Basis(qb.slerp(qo, 0.66)), g.spine_01, g)
 	_setze("spine_03", brust, g.spine_02, g)
+	# die Wirbelsaeule biegt sich etwas anders als die Punkte: den halben Fehler uebernimmt das Becken, sonst
+	# sinken Brust und Arme in den Boden
+	var mitte := q[0]
+	var davor := "pelvis"
+	for n in ["spine_01", "spine_02", "spine_03"]:
+		mitte += (g[davor] as Basis) * sk.get_bone_pose_position(_nr[n])
+		davor = n
+	sk.set_bone_pose_position(_nr.pelvis, w.affine_inverse() * (q[0] + ((q[1] - mitte) * 0.6).limit_length(0.15)))
 	var kopf := _nach(brust, Vector3(0, 0.95, 0.1).normalized(), q[3] - q[2])
 	_setze("neck_01", Basis(qo.slerp(kopf.get_rotation_quaternion(), 0.5)), g.spine_03, g)
 	_setze("Head", kopf, g.neck_01, g)

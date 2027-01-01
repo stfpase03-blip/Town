@@ -29,12 +29,12 @@ void fragment() {
 		ALBEDO = stahl * (0.16 + 0.66 * bild);
 		METALLIC = 0.5;
 		ROUGHNESS = mix(0.20, 0.34, haerte);
-		EMISSION = stahl * bild * 0.16;
+		EMISSION = stahl * (0.10 + bild * 0.22);
 		if (blut > 0.01) {
 			// von der Schneide her, an der Spitze mehr, mit Laufspuren zum Griff
 			float a = textureLod(rauschen, vec2(UV.y * 1.3 + 0.17, UV.x * 0.09 + 0.6), 0.0).r;
 			float b = textureLod(rauschen, vec2(UV.y * 6.0, UV.x * 0.35), 1.0).r;
-			float nass = a * 0.62 + b * 0.38 + 0.16 * UV.x + 0.22 * (UV.y - 0.6) - (0.88 - 0.62 * blut);
+			float nass = a * 0.62 + b * 0.38 + 0.16 * UV.x + 0.22 * (UV.y - 0.6) - (0.90 - 0.44 * blut);
 			float film = smoothstep(0.0, 0.035, nass);
 			float dick = smoothstep(0.03, 0.22, nass);
 			vec3 rot = mix(vec3(0.30, 0.004, 0.006), vec3(0.11, 0.001, 0.003), dick);

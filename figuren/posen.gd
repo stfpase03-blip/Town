@@ -338,14 +338,11 @@ class _Bauer:
 		zu_sk = z
 		pfad = p
 
-	## Schlaege rechnen genau: vor jedem Knochen gelten die neuen Stellungen der Knochen davor.
-	## (Die aelteren Haltungen sind ohne das nach Augenmass eingestellt, dort bleibt es aus.)
-	var genau := false
+	var _koerper := Basis()       # im Liegen gelten die Richtungen am Koerper
 
 	func _stellung(b: int) -> Transform3D:
-		if not genau:
-			return sk.get_bone_global_pose(b)
-		# selbst rechnen: ausserhalb der Welt liefert das Skelett veraltete Werte
+		# immer selbst rechnen, nie get_bone_global_pose: je nachdem, ob das Skelett schon lebt, liefert es alte oder
+		# neue Werte (Liegende steckten dadurch mit den Beinen im Boden)
 		var t := Transform3D()
 		while b >= 0:
 			t = sk.get_bone_pose(b) * t
@@ -425,6 +422,7 @@ class _Bauer:
 				var k := sk.find_bone(n)
 				if k >= 0:
 					sk.set_bone_pose_rotation(k, faust.rotation_track_interpolate(t, 0.0))
+		_koerper = Basis()
 		var fall: float = p.get("fall", 0.0)      # > 0 auf den Ruecken, < 0 auf den Bauch
 		var tief: float = p.get("tief", 0.0)      # in die Hocke
 		if tief > 0.0:
@@ -451,19 +449,21 @@ class _Bauer:
 		if p.has("dreh_kopf"):
 			_dreh("Head", Vector3.UP, p.dreh_kopf)       # Blick bleibt beim Gegner
 		_dreh("Head", Vector3.RIGHT, p.get("kopf", 0.0))
+		if not p.has("welt"):
+			_koerper = Basis(Vector3.RIGHT, -fall * 1.52)
 		for s in ["l", "r"]:
 			if p.has("s" + s):
 				_dreh("clavicle_" + s, Vector3.UP, p["s" + s])
 			var arm: Array = p.get("a" + s, [])
 			if arm.size() == 2:
-				_ziele("upperarm_" + s, "lowerarm_" + s, arm[0])
-				_ziele("lowerarm_" + s, "hand_" + s, arm[1])
+				_ziele("upperarm_" + s, "lowerarm_" + s, _koerper * (arm[0] as Vector3))
+				_ziele("lowerarm_" + s, "hand_" + s, _koerper * (arm[1] as Vector3))
 			if p.has("f" + s):
 				_faust(s, p["f" + s])
 			var bein: Array = p.get("b" + s, [])
 			if bein.size() == 2:
-				_ziele("thigh_" + s, "calf_" + s, bein[0])
-				_ziele("calf_" + s, "foot_" + s, bein[1])
+				_ziele("thigh_" + s, "calf_" + s, _koerper * (bein[0] as Vector3))
+				_ziele("calf_" + s, "foot_" + s, _koerper * (bein[1] as Vector3))
 		if p.has("fuss"):
 			_fuesse(p.fuss, p.get("knie", 0.35))
 		var aus := {}
@@ -541,7 +541,6 @@ static func _getragen(b: _Bauer, lib: AnimationLibrary) -> void:
 ## Herumlungern im Armenviertel (stadt/siedlung.gd): hocken, an der Wand kauern, sich am Feuer waermen,
 ## weggetreten vornueber haengen, trinken, rauchen, daliegen. Alle laufen im Kreis.
 static func _lungern(b: _Bauer, lib: AnimationLibrary) -> void:
-	b.genau = true
 	var mach := func(name: String, grund_: Dictionary, tasten: Array) -> void:
 		var reihe := []
 		for t in tasten:
@@ -598,7 +597,6 @@ static func _lungern(b: _Bauer, lib: AnimationLibrary) -> void:
 		if i < 8:
 			schritte.append([(i + 0.5) * takt, {"kopf": -0.05}.merged(hoch if i % 8 < 4 else hoch2)])
 	mach.call("tanzen", tanz, schritte)
-	b.genau = false
 	mach.call("sonnen", {"fall": 1.0, "kopf": 0.12, "al": [Vector3(0.75, 0.6, 0.12), Vector3(-0.8, 0.35, 0.05)], "ar": [Vector3(-0.35, -0.95, 0.05), Vector3(0.25, -0.75, 0.3)],
 		"bl": [Vector3(0.06, -1, 0.0), Vector3(0.0, -1, 0.0)], "br": [Vector3(-0.1, -0.75, 0.6), Vector3(-0.02, -0.75, -0.65)]}, [[0.0, {}], [2.5, {"kopf": 0.18}], [5.0, {}]])
 	mach.call("liegen", {"fall": 1.0, "kopf": 0.2, "al": [Vector3(0.7, -0.6, 0.1), Vector3(-0.75, -0.2, 0.45)], "ar": [Vector3(-0.75, 0.65, 0.0), Vector3(0.35, 0.95, 0.05)],
@@ -615,7 +613,6 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 		d.merge(extra, true)
 		return d
 	# --- Faustschlaege: Linksausleger, Faeuste vor dem Kinn. fl/fr = wohin die Handflaeche zeigt
-	b.genau = true
 	var hut := {"neig": 0.12, "dreh": -0.28, "dreh_kopf": 0.24, "kopf": 0.06,
 		"al": [Vector3(0.10, -0.80, 0.60), Vector3(-0.22, 0.72, 0.66)], "ar": [Vector3(-0.20, -0.82, 0.54), Vector3(0.20, 0.76, 0.66)],
 		"fl": Vector3(-1, 0, -0.35), "fr": Vector3(1, 0, -0.35),
@@ -692,7 +689,6 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 	var los: Dictionary = box.call({"dreh": 0.55, "dreh_kopf": -0.48, "neig": 0.42, "ar": [Vector3(0.0, 0.15, 1), Vector3(0.1, -0.15, 1)], "fr": Vector3(0, -1, 0), "br": [Vector3(-0.10, -1, -0.20), Vector3(-0.02, -0.85, -0.60)]})
 	lib.add_animation("wurf", b.animation([[0.0, hut], [0.22, box.call({"dreh": -0.6, "dreh_kopf": 0.54, "neig": -0.18, "ar": [Vector3(-0.7, 0.45, -0.35), Vector3(-0.1, 0.8, -0.6)], "fr": Vector3(0.3, 0, 1)})],
 		[0.31, box.call({"dreh": 0.0, "neig": 0.05, "ar": [Vector3(-0.4, 0.6, 0.45), Vector3(0.0, 0.8, 0.4)], "fr": Vector3(0.3, 0, 1)})], [0.37, los], [0.47, los], [0.75, hut]]))
-	b.genau = false
 	lib.add_animation("getroffen", b.animation([[0.0, deck], [0.08, mit.call({"neig": -0.38, "kopf": -0.45, "dreh": 0.3, "al": [Vector3(0.7, -0.6, 0.0), Vector3(0.3, -0.2, 0.8)], "ar": [Vector3(-0.7, -0.6, 0.0), Vector3(-0.3, -0.2, 0.8)]})], [0.45, deck]]))
 	lib.add_animation("getroffen_2", b.animation([[0.0, deck], [0.08, mit.call({"neig": -0.05, "kopf": -0.1, "dreh": -0.95, "al": [Vector3(0.5, -0.8, -0.2), Vector3(0.2, -0.5, 0.8)], "ar": [Vector3(-0.8, -0.4, 0.3), Vector3(-0.4, -0.1, 0.8)], "bl": [Vector3(0.2, -1, 0.3), Vector3(0, -1, -0.1)]})], [0.2, mit.call({"neig": 0.1, "dreh": -0.7, "kopf": 0.3})], [0.48, deck]]))
 	lib.add_animation("getroffen_3", b.animation([[0.0, deck], [0.09, mit.call({"neig": 0.85, "kopf": 0.1, "tief": 0.12, "al": [Vector3(0.1, -0.9, 0.35), Vector3(-0.75, -0.2, 0.5)], "ar": [Vector3(-0.1, -0.9, 0.35), Vector3(0.75, -0.2, 0.5)], "bl": [Vector3(0.1, -0.85, 0.5), Vector3(0, -0.9, -0.45)], "br": [Vector3(-0.1, -0.9, 0.25), Vector3(0, -0.85, -0.55)]})], [0.3, mit.call({"neig": 0.65, "kopf": 0.0, "tief": 0.08})], [0.5, deck]]))
@@ -703,7 +699,7 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 
 	# --- nach einem Zusammenstoss
 	var steh := {}
-	var liegt_vor := {"fall": -1.0, "kopf": -0.35, "al": [Vector3(0.7, 0.0, 0.6), Vector3(0.0, 0.0, 1)], "ar": [Vector3(-0.8, 0.0, 0.3), Vector3(-0.2, 0.0, 1)], "bl": [Vector3(0.15, -1, -0.05), Vector3(0.05, -1, -0.05)], "br": [Vector3(-0.25, -1, -0.05), Vector3(0.0, -1, -0.1)]}
+	var liegt_vor := {"fall": -1.0, "kopf": -0.35, "al": [Vector3(0.8, 0.5, 0.06), Vector3(0.15, 1, 0.08)], "ar": [Vector3(-0.85, -0.3, 0.05), Vector3(-0.45, -0.85, 0.06)], "bl": [Vector3(0.15, -1, -0.05), Vector3(0.05, -1, -0.05)], "br": [Vector3(-0.25, -1, -0.05), Vector3(0.0, -1, -0.1)]}
 	lib.add_animation("umfallen_vor", b.animation([[0.0, steh], [0.16, {"fall": -0.2, "neig": 0.4, "al": [Vector3(0.3, -0.5, 0.8), Vector3(0, 0, 1)], "ar": [Vector3(-0.3, -0.5, 0.8), Vector3(0, 0, 1)]}], [0.46, liegt_vor], [0.6, liegt_vor]]))
 	# Stolpern und auf der Haube abstuetzen
 	var stuetz := {"neig": 0.62, "kopf": -0.35, "tief": 0.05, "al": [Vector3(0.15, -0.55, 0.85), Vector3(0.0, -0.45, 0.9)], "ar": [Vector3(-0.15, -0.55, 0.85), Vector3(0.0, -0.45, 0.9)],
@@ -717,10 +713,9 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 	var hocke := {"tief": 0.28, "neig": 0.55, "kopf": -0.25, "al": [Vector3(0.2, -0.9, 0.3), Vector3(0.0, -0.8, 0.5)], "ar": [Vector3(-0.2, -0.9, 0.3), Vector3(0.0, -0.8, 0.5)],
 		"bl": [Vector3(0.1, -0.7, 0.7), Vector3(0.0, -0.85, -0.55)], "br": [Vector3(-0.1, -0.85, 0.5), Vector3(0.0, -0.8, -0.6)]}
 	lib.add_animation("aufstehen_ruecken", b.animation([[0.0, liegt], [0.55, sitzt], [1.05, kniet], [1.55, hocke], [2.1, steh]]))
-	var stuetzt_boden := {"fall": -0.72, "kopf": -0.5, "al": [Vector3(0.25, -1, 0.1), Vector3(0.0, -1, 0.2)], "ar": [Vector3(-0.25, -1, 0.1), Vector3(0.0, -1, 0.2)],
-		"bl": [Vector3(0.1, -1, 0.5), Vector3(0, -0.2, -1)], "br": [Vector3(-0.1, -1, 0.35), Vector3(0, -0.3, -1)]}
+	var stuetzt_boden := {"welt": true, "fall": -0.72, "kopf": -0.5, "al": [Vector3(0.25, -1, 0.1), Vector3(0.0, -1, 0.2)], "ar": [Vector3(-0.25, -1, 0.1), Vector3(0.0, -1, 0.2)],
+		"bl": [Vector3(0.1, -0.72, 0.75), Vector3(0, 0.0, -1)], "br": [Vector3(-0.1, -0.78, 0.6), Vector3(0, 0.02, -1)]}
 	lib.add_animation("aufstehen_bauch", b.animation([[0.0, liegt_vor], [0.55, stuetzt_boden], [1.05, kniet], [1.55, hocke], [2.1, steh]]))
-	b.genau = true
 	var hink_a := {"neig": 0.22, "kopf": 0.06, "dreh": 0.1, "tief": 0.05, "al": [Vector3(0.3, -0.92, 0.1), Vector3(0.1, -0.9, 0.35)], "ar": [Vector3(-0.22, -0.93, 0.18), Vector3(0.12, -0.9, 0.32)],
 		"bl": [Vector3(0.05, -1, 0.36), Vector3(0, -1, -0.06)], "br": [Vector3(-0.08, -1, -0.16), Vector3(-0.02, -1, -0.5)]}
 	var hink_b := {"neig": 0.32, "kopf": -0.04, "dreh": -0.08, "tief": 0.02, "al": [Vector3(0.45, -0.85, -0.12), Vector3(0.2, -0.95, 0.2)], "ar": [Vector3(-0.22, -0.92, 0.26), Vector3(0.12, -0.9, 0.4)],
@@ -741,9 +736,8 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 	var hinken_l := b.animation([[0.0, anders.call(hink_a)], [0.45, anders.call(hink_b)], [0.95, anders.call(hink_a)]])
 	hinken_l.loop_mode = Animation.LOOP_LINEAR
 	lib.add_animation("hinken_l", hinken_l)
-	b.genau = false
 	# Schwerverletzte ziehen sich mit den Armen ueber den Boden
-	var kr_a := {"fall": -1.0, "neig": -0.3, "kopf": -0.45, "al": [Vector3(0.45, 0.85, 0.35), Vector3(-0.1, 0.95, 0.35)], "ar": [Vector3(-0.85, -0.1, 0.35), Vector3(-0.1, 0.9, 0.5)],
+	var kr_a := {"fall": -1.0, "neig": -0.3, "kopf": -0.45, "al": [Vector3(0.45, 0.85, 0.16), Vector3(-0.1, 0.95, 0.16)], "ar": [Vector3(-0.85, -0.1, 0.12), Vector3(-0.1, 0.9, 0.18)],
 		"bl": [Vector3(0.12, -1, 0.0), Vector3(0.05, -1, 0.0)], "br": [Vector3(-0.35, -0.9, 0.05), Vector3(0.0, -1, 0.0)]}
 	var kr_b := anders.call(kr_a) as Dictionary
 	kr_b.merge({"bl": [Vector3(0.18, -1, 0.0), Vector3(0.02, -1, 0.0)], "br": [Vector3(-0.15, -1, 0.0), Vector3(0.0, -1, 0.0)], "dreh": 0.12}, true)

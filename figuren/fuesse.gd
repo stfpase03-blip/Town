@@ -7,7 +7,8 @@ const NAH := 25.0
 const AUF := 0.058        # Sohle tiefer als das: aufgesetzt
 const AB := 0.09          # hoeher: abgehoben
 const REICH := 0.38       # weiter darf der Halt nicht vom Bewegungsbild abweichen
-const AUS := ["x/reiten", "sitzen", "fahren", "springen", "x/getragen", "x/haengt", "x/fliegt", "x/umfallen", "x/aufstehen"]
+const AUS := ["x/reiten", "sitzen", "fahren", "springen", "x/getragen", "x/haengt", "x/fliegt", "x/umfallen", "x/umfallen_vor", "x/kriechen",
+	"x/aufstehen", "x/aufstehen_ruecken", "x/aufstehen_bauch"]
 
 var figur: Node3D
 var _fest := {}           # Bein -> Weltpunkt, solange aufgesetzt

@@ -111,7 +111,7 @@ float blutig(vec3 p) {
 	float fein = textureLod(rauschen, h * vec2(7.0, 4.5), max(stufe + 2.5, 0.0)).r;
 	float mehr = 0.22 * smoothstep(0.42, 0.70, a) + 0.08 * smoothstep(-0.02, 0.08, p.z)
 			+ 0.06 * smoothstep(1.0, 1.25, p.y) + 0.07 * smoothstep(0.35, 0.05, p.y);
-	float flaeche = gross * 0.78 + fein * 0.22 - (0.84 - 0.36 * blut - mehr);
+	float flaeche = gross * 0.88 + fein * 0.12 - (0.85 - 0.27 * blut - mehr);
 	// Laufspuren: schmale Bahnen, jede anders lang
 	float bahn = h.x * 34.0 + (gross - 0.5) * 1.2;
 	float nr = floor(bahn);
@@ -122,7 +122,7 @@ float blutig(vec3 p) {
 	float breit = 0.20 - 0.09 * weg / max(ende, 0.01) + 0.10 * smoothstep(0.05, 0.0, abs(weg - ende + 0.04));
 	float spur = step(zufall(vec2(nr, 9.0)), blut * 0.75) * smoothstep(ende, ende - 0.02, weg) * smoothstep(breit, breit * 0.6, abs(fract(bahn) - 0.5));
 	float nah = 1.0 - smoothstep(0.010, 0.030, length(fwidth(p)));      // weit weg keine Troepfchen: sonst flimmert es
-	float tropfen = max(spritzer(h * 22.0, blut * 0.8), spritzer(h * 47.0 + 0.37, blut * 0.7)) * nah;
+	float tropfen = max(spritzer(h * 20.0, blut * 0.6), spritzer(h * 43.0 + 0.37, blut * 0.35)) * nah;
 	float quer = 0.0;
 	if (p.z > -0.05) {
 		for (int i = 0; i < 4; i++) {
@@ -196,13 +196,13 @@ void fragment() {
 		// duenn verschmiert: dunkelrot; dick: fast schwarzrot, nass und glatt
 		float film = smoothstep(0.0, 0.05, nass);
 		float dick = smoothstep(0.05, 0.30, nass);
-		vec3 rot = mix(vec3(0.20, 0.004, 0.005), vec3(0.075, 0.001, 0.002), dick);
+		vec3 rot = mix(vec3(0.13, 0.002, 0.003), vec3(0.048, 0.001, 0.001), dick);
 		ALBEDO = mix(ALBEDO, rot * (0.70 + 0.45 * bild), film * 0.97);
 		EMISSION = mix(EMISSION, rot * bild * 0.06, film);
-		// dazwischen verwischt: ein roter Schleier auf dem Metall
-		float hauch = smoothstep(-0.16, 0.02, nass) * (1.0 - film) * blut * 0.62;
-		ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.62, 0.05, 0.05), hauch);
-		EMISSION = mix(EMISSION, EMISSION * vec3(0.62, 0.05, 0.05), hauch);
+		// dicht daneben verwischt, sonst bleibt das Metall blank (ein Schleier ueberall sah rosa aus)
+		float hauch = smoothstep(-0.055, 0.02, nass) * (1.0 - film) * blut * 0.5;
+		ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.42, 0.06, 0.05), hauch);
+		EMISSION = mix(EMISSION, EMISSION * vec3(0.25, 0.02, 0.02), hauch);
 		METALLIC *= 1.0 - film;
 		SPECULAR = mix(SPECULAR, 0.28, film);
 		ROUGHNESS = mix(ROUGHNESS, mix(0.42, 0.24, dick), film);
