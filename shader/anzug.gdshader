@@ -11,6 +11,7 @@ uniform float blut = 0.0;
 uniform vec4 bogen[4];          // Spritzer vom Katana: Hoehe, Steigung, Breite, Staerke (kern/geraet.gd beflecke())
 
 varying vec3 ort;
+varying float art;              // nur Platten: 0 dunkel, 0.25 Helm (figuren/riese.gd), 0.5 wie sonst, 1 rot
 varying float teil;             // 1 = feste Platte (Schulter, Knie, Stiefel ...), 0 = liegt am Koerper
 
 float strich(float d, float an) {          // Abstand, nur wo an > 0
@@ -72,6 +73,29 @@ float fugen(vec3 p, out float g) {
 		g = max(g, step(a, 0.052) * step(0.70, p.y) * step(p.y, 0.95));
 	}
 	g = min(g, 1.0);
+	return d;
+}
+
+// Helm des Riesen: Fugen und g (dunkel), auge = Schlitz. Ort in Ruhehaltung, Gesicht bei z > 0
+float helm(vec3 p, out float g, out float auge) {
+	float a = abs(p.x);
+	float vorn = step(0.0, p.z);
+	// Augen: schmal, aussen hoeher
+	float mitte = 1.697 + (a - 0.02) * 0.22;
+	float hoehe = 0.0125 * smoothstep(0.016, 0.050, a) * smoothstep(0.122, 0.098, a) + 0.0015;
+	float rand = (hoehe - abs(p.y - mitte)) * step(0.018, a) * step(a, 0.120);
+	auge = vorn * smoothstep(0.0, 0.0022, rand);
+	// Mund: senkrechte Schlitze
+	float im = step(a, 0.052 + (1.600 - p.y) * -0.25) * step(1.566, p.y) * step(p.y, 1.606);
+	g = vorn * im * step(0.45, fract(a / 0.0155 + 0.25));
+	float d = 1.0;
+	// Gesichtsplatte
+	float seite = 0.126 - (1.74 - p.y) * 0.22;
+	d = min(d, strich(a - seite, vorn * step(p.y, 1.760)));
+	d = min(d, strich(p.y - 1.760 + a * 0.10, vorn * step(a, 0.126)));
+	d = min(d, strich(p.y - 1.632 - a * 0.35, vorn * step(a, seite)));
+	d = min(d, strich(p.y - 1.610, 1.0 - vorn));
+	d = min(d, strich(p.z + 0.030, step(1.765, p.y)));
 	return d;
 }
 
@@ -143,6 +167,7 @@ float blutig(vec3 p) {
 void vertex() {
 	ort = CUSTOM0.xyz;
 	teil = COLOR.g;
+	art = COLOR.r;
 	VERTEX += NORMAL * (1.0 - teil) * 0.011;
 }
 
@@ -151,6 +176,9 @@ void fragment() {
 	float weg = distance(ort, vec3(0.0, 1.32, -0.18)) * 0.62;
 	vec2 schuppe = floor(ort.xy * 42.0 + ort.z * 20.0);
 	weg += fract(sin(dot(schuppe, vec2(12.99, 78.23))) * 43758.5) * 0.055;
+	if (teil > 0.5 && abs(art - 0.25) < 0.05) {
+		weg += 0.60;             // der Helm schliesst sich zuletzt
+	}
 	float rand = offen * 1.02 - weg;
 	if (rand < 0.0) {
 		discard;
@@ -159,7 +187,8 @@ void fragment() {
 		discard;             // Stiefel und Kopf haben eigene Netze
 	}
 	float g = 0.0;
-	float d = teil > 0.5 ? COLOR.b * 0.1 : fugen(ort, g);
+	float auge = 0.0;
+	float d = teil > 0.5 ? (abs(art - 0.25) < 0.05 && abs(COLOR.b - 0.5) < 0.01 ? helm(ort, g, auge) : COLOR.b * 0.1) : fugen(ort, g);
 	float breit = max(0.0018, fwidth(d) * 0.75);
 	float fein = 1.0 - smoothstep(0.004, 0.012, fwidth(d));       // weit weg keine Fugen: sonst flimmert es
 	float fuge = (1.0 - smoothstep(breit * 0.5, breit * 1.5, d)) * mix(0.35, 1.0, fein);
@@ -171,10 +200,12 @@ void fragment() {
 	vec3 n = normalize(NORMAL - clamp(hin, vec3(-1.0), vec3(1.0)) * kante * 0.55);
 	NORMAL = n;
 	float riffel = 0.5 + 0.5 * sin((abs(ort.x) > 0.225 && ort.y > 1.2 ? ort.x : ort.y) * 620.0);
-	vec3 farbe = (ort.x < -0.225 && ort.y > 1.2) ? arm : silber;
+	vec3 farbe = (art > 0.9 || art > 0.4 && ort.x < -0.225 && ort.y > 1.2) ? arm : silber;
+	g = max(g, max(auge, step(art, 0.1)));
 	float korn = texture(rauschen, ort.xy * vec2(3.0, 9.0) + ort.z * 2.0).r;
 	farbe *= 0.93 + 0.12 * korn;
 	farbe = mix(farbe, vec3(0.17, 0.18, 0.20) * mix(0.9, 0.55 + 0.75 * riffel, fein), g);
+	farbe *= 1.0 - 0.72 * step(art, 0.1);          // unter den Platten des Riesen: fast schwarz
 	farbe = mix(farbe, vec3(0.035, 0.037, 0.042), fuge * 0.92);
 	// Spiegelbild wie bei blankem Stahl: heller Himmel, dunkler Streifen am Horizont, Boden. Ohne Textur, auch im Bunker
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, n), 0.0)).xyz;
@@ -188,6 +219,8 @@ void fragment() {
 	ROUGHNESS = mix(0.55, 0.27 + 0.10 * korn, blank);
 	SPECULAR = 0.5;
 	EMISSION = farbe * bild * blank * 0.13;
+	ALBEDO = mix(ALBEDO, vec3(0.01), auge);
+	EMISSION += vec3(0.85, 0.035, 0.02) * auge;
 	if (offen < 1.0) {
 		EMISSION += vec3(0.9, 0.95, 1.0) * (1.0 - smoothstep(0.0, 0.03, rand)) * 0.8;
 	}

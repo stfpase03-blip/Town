@@ -313,7 +313,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	elif hoch > 0.3:
 		figur.zustand("x/getragen", 0.6 + v * 0.07)
 	else:
-		figur.laufe(v)
+		figur.laufe(v / arme.welt.geraet.gross() if arme != null else v)
 
 
 ## Metallanzug: bei vollem Stick in gut einer Sekunde auf volles Tempo, im Kampf schneller (wer im Weg steht, fliegt:
