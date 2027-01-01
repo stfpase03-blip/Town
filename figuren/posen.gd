@@ -752,6 +752,15 @@ static func _schlaege(b: _Bauer, lib: AnimationLibrary) -> void:
 	var zappelt := b.animation([[0.0, z1], [0.24, z2], [0.48, z1]])
 	zappelt.loop_mode = Animation.LOOP_LINEAR
 	lib.add_animation("zappelt", zappelt)
+	# am Hals gepackt (figuren/wucht.gd): Kopf im Nacken, beide Haende an meinem Unterarm, die Beine strampeln
+	var g1 := {"neig": -0.10, "kopf": -0.32, "al": [Vector3(0.50, -0.62, 0.58), Vector3(-0.62, 0.76, 0.20)], "ar": [Vector3(-0.50, -0.52, 0.66), Vector3(0.58, 0.74, 0.28)],
+		"bl": [Vector3(0.14, -0.90, 0.38), Vector3(0.05, -0.85, -0.50)], "br": [Vector3(-0.12, -1, -0.22), Vector3(-0.02, -0.80, -0.60)]}
+	var g2 := g1.duplicate()
+	g2.merge({"neig": -0.06, "kopf": -0.26, "dreh": 0.08, "al": [Vector3(0.58, -0.56, 0.58), Vector3(-0.66, 0.72, 0.18)],
+		"bl": [Vector3(0.12, -1, -0.22), Vector3(0.02, -0.80, -0.60)], "br": [Vector3(-0.14, -0.90, 0.38), Vector3(-0.05, -0.85, -0.50)]}, true)
+	var am_hals := b.animation([[0.0, g1], [0.27, g2], [0.54, g1]])
+	am_hals.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("am_hals", am_hals)
 	# Kopf einziehen, wenn die Greifarme mich ueber ihn heben
 	var duck := {"tief": 0.42, "neig": 0.75, "kopf": 0.3, "al": [Vector3(0.45, 0.2, 0.8), Vector3(-0.5, 0.8, -0.1)], "ar": [Vector3(-0.45, 0.2, 0.8), Vector3(0.5, 0.8, -0.1)],
 		"bl": [Vector3(0.12, -0.35, 0.95), Vector3(0.0, -0.85, -0.6)], "br": [Vector3(-0.12, -0.55, 0.8), Vector3(0.0, -0.7, -0.75)]}

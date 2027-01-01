@@ -158,7 +158,7 @@ func _ruhig() -> void:
 ## Jeder Druck packt oder wirft sofort, auch beim Rennen
 func _packen_(b: int) -> void:
 	if b == 0:
-		merk = {"n": 0, "pack": 0, "wurf": 0, "um": 0, "steht": 0, "hoch": 0.0, "nah": 9.0, "text": {}}
+		merk = {"n": 0, "pack": 0, "wurf": 0, "um": 0, "steht": 0, "hoch": 0.0, "nah": 9.0, "hals": 0.0, "weg": 9.0, "text": {}}
 	var k := b % 90
 	if k == 2:
 		_fuenf(2.4)
@@ -177,6 +177,13 @@ func _packen_(b: int) -> void:
 		var m: Node3D = spiel.arme.traegt
 		merk.hoch = maxf(merk.hoch, m.position.y - spiel.spieler.position.y)
 		merk.nah = minf(merk.nah, Vector2(m.position.x - spiel.spieler.position.x, m.position.z - spiel.spieler.position.z).length())
+		# sein Hals muss in meiner Hand liegen, nicht an meinem Gesicht
+		var sk: Skeleton3D = m.skelett()
+		var ich: Skeleton3D = spiel.geraet._sk
+		var hals: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("neck_01")).origin
+		if m.was != "tot":
+			merk.hals = maxf(merk.hals, hals.distance_to(ich.global_transform * spiel.geraet.wucht._hals))
+			merk.weg = minf(merk.weg, Vector2(hals.x - spiel.spieler.position.x, hals.z - spiel.spieler.position.z).length())
 		merk.steht += 1 if rennt and spiel.spieler.tempo_jetzt < 1.0 else 0
 	if k == 46:
 		_knopf("schlagen")
@@ -188,7 +195,8 @@ func _packen_(b: int) -> void:
 		_pruef("jeder Druck packt", merk.pack == merk.n, merk)
 		_pruef("der naechste wirft", merk.wurf == merk.n, merk)
 		_pruef("Knopf heisst Werfen, dann Greifen", merk.text.keys() == ["Werfen"] and spiel.steuerung._schlag == "Greifen", [merk.text, spiel.steuerung._schlag])
-		_pruef("er haengt an der Hand in der Luft", merk.hoch > 0.25 and merk.nah > 0.35 and merk.nah < 1.3, [merk.hoch, merk.nah])
+		_pruef("er haengt an der Hand in der Luft", merk.hoch > 0.1 and merk.nah > 0.45 and merk.nah < 1.3, [merk.hoch, merk.nah])
+		_pruef("mein Griff sitzt am Hals", merk.hals < 0.2 and merk.weg > 0.5, [merk.hals, merk.weg])
 		_pruef("er reisst andere um", merk.um >= merk.n, merk.um)
 		_pruef("ich bleibe dabei nicht stehen", merk.steht == 0, merk.steht)
 

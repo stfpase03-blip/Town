@@ -14,7 +14,12 @@ const WELLE := 17.0              # so schnell laeuft der Stoss nach aussen (m/s)
 const SPERRE := 0.07             # s zwischen zwei Griffen, damit ein Wackler nicht beides ausloest
 
 # Arme in Richtungen der Figur: +z nach vorn, -x ist rechts. [Oberarm, Unterarm]
-const HALT := [Vector3(-0.50, 0.42, 0.76), Vector3(-0.16, 0.66, 0.74)]
+const HALT := [Vector3(-0.10, 0.32, 0.94), Vector3(0.10, 0.50, 0.86)]          # am langen Arm vor mir, die Fuesse in der Luft
+const HALT_ENG := [Vector3(-0.88, 0.08, 0.36), Vector3(-0.22, 0.60, 0.74)]      # dicht vor einer Wand
+# Hand am Hals: wohin die Finger zeigen, wohin die Handflaeche (ich packe von rechts, der Daumen greift links herum)
+const GRIFF_HAND := Vector3(0.12, 0.10, 1.0)
+const GRIFF_FLAECHE := Vector3(0.88, -0.45, 0.0)
+const HALS := Vector2(0.108, 0.058)          # so weit ist die Mitte des Halses vom Handgelenk: laengs, quer
 const LANGT := [Vector3(-0.20, -0.02, 1.0), Vector3(0.05, 0.05, 1.0)]
 const HOLT := [Vector3(-0.62, 0.70, -0.35), Vector3(-0.25, 0.85, -0.45)]
 const SCHLEUDERT := [Vector3(0.02, 0.05, 1.0), Vector3(0.22, -0.12, 0.97)]
@@ -38,8 +43,12 @@ var _opfer: Node3D               # auf den springe ich gerade
 var _welle := {}                 # laufender Stoss: ort, t, r, s, da
 var _versatz := Vector3.ZERO     # so weit ist der Gepackte noch von meiner Hand weg
 var _wer: Node3D
-var _hand := Vector3(-0.45, 2.0, 0.45)       # rechte Hand im Skelett
 var _zu := Basis()               # Richtung der Figur -> Skelett
+var _hals := Vector3(-0.1, 1.9, 0.8)         # dort sitzt der Hals, im Skelett
+var _eng := 0.0                  # 1 = eine Wand vor mir, der Arm muss sich beugen
+var _fasst := 0.0                # so weit ist die Hand zugegriffen
+var _finger := {}                # Knochen -> Drehung beim Zugreifen
+var _hand_zu := Basis()          # Hand: laengs, Flaeche, quer -> Knochen
 var _knochen := {}
 var _r := [Vector3.DOWN, Vector3.DOWN]
 var _l := [Vector3.DOWN, Vector3.DOWN]
@@ -57,6 +66,7 @@ func beginne(w: Node3D, sk: Skeleton3D) -> void:
 	_zu = (figur.global_basis.inverse() * sk.global_basis).orthonormalized().inverse()
 	for k in ["upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "spine_02"]:
 		_knochen[k] = sk.find_bone(k)
+	_lerne_hand(sk)
 	name = "Wucht"
 	process_priority = 11        # nach meiner Figur
 	sk.add_child(self)
@@ -112,6 +122,8 @@ func _packe() -> void:
 			spieler._ran = w.normalized() * clampf(w.length() - 1.0, 0.0, 1.3)
 	_wer = wen
 	wen.gepackt()
+	if wen.was != "tot":
+		wen.figur.spiele("x/am_hals", 0.5 + 0.7 * wen.leben)
 	welt.arme.traegt = wen
 	_versatz = wen.global_position - _platz_in_der_hand(wen)
 	welt.klang.kurz("griff", -3.0, randf_range(0.95, 1.06))
@@ -167,17 +179,29 @@ func _wurfziel(m: Node3D, vor: Vector3) -> Node3D:
 	return null
 
 
-## Wo der Gepackte stehen muss, damit meine Hand an seinem Hals liegt
+## Wo der Gepackte stehen muss, damit sein Hals in meiner Hand liegt. Gemessen an seinem eigenen Hals:
+## jeder ist anders gross, und beim Strampeln bleibt der Hals fest, nur der Koerper pendelt darunter.
 func _platz_in_der_hand(m: Node3D) -> Vector3:
-	var sk := get_skeleton()
-	var h: Vector3 = sk.get_global_transform_interpolated() * _hand
-	var ziel := h - Vector3.UP * (1.02 if m.was == "tot" else 1.42)
+	var h: Vector3 = get_skeleton().get_global_transform_interpolated() * _hals
+	var ziel := h - Vector3.UP * 1.04
+	if m.was != "tot":
+		var sk: Skeleton3D = m.skelett()
+		var hals := sk.get_bone_global_pose(sk.find_bone("neck_01")).origin.lerp(sk.get_bone_global_pose(sk.find_bone("Head")).origin, 0.55)
+		ziel = h - (sk.global_transform * hals - m.global_position)
 	var brust: Vector3 = spieler.get_global_transform_interpolated().origin + Vector3.UP * 1.2
 	var mitte := ziel + Vector3.UP * 1.0
 	var s: Dictionary = welt.menschen.strahl(brust, mitte + (mitte - brust).normalized() * 0.35, 1)
 	if not s.is_empty():
 		ziel += s.position - (mitte - brust).normalized() * 0.35 - mitte
 	return ziel
+
+
+## Wie viel Platz ist vor mir fuer den langen Arm und den Mann daran?
+func _wie_eng() -> float:
+	var p: Vector3 = spieler.global_position + Vector3.UP * 1.3
+	var a: float = spieler.blick
+	var s: Dictionary = welt.menschen.strahl(p, p + Vector3(sin(a), 0, cos(a)) * 1.25, 1)
+	return 0.0 if s.is_empty() else clampf((1.25 - p.distance_to(s.position)) / 0.45, 0.0, 1.0)
 
 
 func _process(dt: float) -> void:
@@ -194,8 +218,9 @@ func _process(dt: float) -> void:
 			_wer = m
 			_versatz = Vector3.ZERO
 		_versatz *= exp(-dt * 20.0)
+		_eng = move_toward(_eng, _wie_eng(), dt * 6.0)
+		m.rotation.y = lerp_angle(m.rotation.y, spieler.blick + PI, minf(1.0, dt * 14.0))
 		m.global_position = _platz_in_der_hand(m) + _versatz
-		m.rotation.y = lerp_angle(m.rotation.y, spieler.blick + PI - 0.3, minf(1.0, dt * 14.0))
 	_waehle(dt)
 
 
@@ -370,8 +395,8 @@ func _waehle(dt: float) -> void:
 		ruecken = Vector2(0.30 * u, lerpf(-0.5, 0.65, u))
 		rasch = 50.0
 	elif haelt():
-		r = HALT if _griff_t > 0.09 else LANGT
-		ruecken = Vector2(-0.05, 0.12)
+		r = [HALT[0].lerp(HALT_ENG[0], _eng), HALT[1].lerp(HALT_ENG[1], _eng)]
+		ruecken = Vector2(-0.05, 0.22 * (1.0 - _eng))
 		rasch = 30.0
 	elif _griff_t < 0.22:
 		r = LANGT
@@ -396,6 +421,7 @@ func _waehle(dt: float) -> void:
 	if not l.is_empty():
 		_l = [l[0], l[1]] if _stark.y < 0.02 else [_hin(_l[0], l[0], u), _hin(_l[1], l[1], u)]
 	_ruecken = _ruecken.lerp(ruecken, u)
+	_fasst = move_toward(_fasst, 1.0 if haelt() else 0.0, dt * (14.0 if haelt() else 9.0))
 	_stark.x = move_toward(_stark.x, 0.0 if r.is_empty() else 1.0, dt * (4.5 if r.is_empty() else rasch * 0.7))
 	_stark.y = move_toward(_stark.y, 0.0 if l.is_empty() else 1.0, dt * (4.5 if l.is_empty() else rasch * 0.7))
 
@@ -414,7 +440,46 @@ func _process_modification_with_delta(_dt: float) -> void:
 	if _stark.y > 0.0:
 		_arm(sk, "l", _l, smoothstep(0.0, 1.0, _stark.y))
 	if _stark.x > 0.0:
-		_hand = sk.get_bone_global_pose(_knochen.hand_r).origin
+		if _fasst > 0.0:
+			_greife(sk)
+		var h := sk.get_bone_global_pose(_knochen.hand_r)
+		var g := h.basis.orthonormalized() * _hand_zu
+		_hals = h.origin + g.x * HALS.x + g.y * HALS.y
+
+
+## Die Hand aus der Ruhestellung lernen: wo ist laengs, wo die Flaeche, und wie drehen sich die Finger zum Zugreifen?
+func _lerne_hand(sk: Skeleton3D) -> void:
+	var t := func(n: String) -> Transform3D: return sk.get_bone_global_rest(sk.find_bone(n + "_r"))
+	var h: Transform3D = t.call("hand")
+	var lang: Vector3 = (t.call("middle_01").origin - h.origin).normalized()
+	var flaeche: Vector3 = (t.call("middle_01").origin - h.origin).cross(t.call("pinky_01").origin - t.call("index_01").origin).normalized()
+	flaeche *= signf(flaeche.dot(t.call("thumb_03").origin - t.call("index_01").origin))
+	flaeche = flaeche.slide(lang).normalized()
+	_hand_zu = h.basis.orthonormalized().inverse() * Basis(lang, flaeche, lang.cross(flaeche))
+	for f: String in ["index", "middle", "ring", "pinky"]:
+		for i in 3:
+			var b := sk.find_bone("%s_0%d_r" % [f, i + 1])
+			var achse: Vector3 = sk.get_bone_global_rest(b).basis.orthonormalized().inverse() * lang.cross(flaeche)
+			_finger[b] = sk.get_bone_rest(b).basis.get_rotation_quaternion() * Quaternion(achse.normalized(), [0.22, 0.72, 0.62][i])
+	# der Daumen greift auf der anderen Seite herum
+	var auf: Vector3 = (t.call("index_01").origin - t.call("pinky_01").origin).slide(lang).slide(flaeche).normalized()
+	var eltern: Basis = h.basis.orthonormalized()
+	var ziele := [flaeche * 0.85 + lang * 0.45 + auf * 0.35, flaeche * 0.70 + lang * 0.75, lang * 0.95 + flaeche * 0.15]
+	for i in 3:
+		var b := sk.find_bone("thumb_0%d_r" % (i + 1))
+		var global_ := eltern * Basis(sk.get_bone_rest(b).basis.get_rotation_quaternion())
+		var ist: Vector3 = global_ * (sk.get_bone_rest(sk.find_bone("thumb_0%d_r" % (i + 2))).origin if i < 2 else sk.get_bone_rest(b).origin)
+		global_ = Basis(Quaternion(ist.normalized(), (ziele[i] as Vector3).normalized())) * global_
+		_finger[b] = (eltern.inverse() * global_).get_rotation_quaternion()
+		eltern = global_
+
+
+func _greife(sk: Skeleton3D) -> void:
+	var lang := (_zu * GRIFF_HAND).normalized()
+	var flaeche := (_zu * GRIFF_FLAECHE).slide(lang).normalized()
+	_setze(sk, _knochen.hand_r, Basis(lang, flaeche, lang.cross(flaeche)) * _hand_zu.inverse(), _fasst)
+	for b: int in _finger:
+		sk.set_bone_pose_rotation(b, sk.get_bone_pose_rotation(b).slerp(_finger[b], _fasst))
 
 
 func _arm(sk: Skeleton3D, s: String, soll: Array, wie: float) -> void:
