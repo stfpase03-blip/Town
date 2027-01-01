@@ -9,7 +9,7 @@ const ORANGE := Color(1.0, 0.86, 0.6)
 var welt: Node3D
 var wert := 1.0
 var ko := 0.0                   # > 0: liege am Boden, so lange noch
-var schutz := 0.0               # > 0: beim Kontern trifft mich keiner
+var schutz := 0.0               # > 0: so lange trifft mich keiner (hinter dem Ladebild)
 var _ruhe := 0.0
 var _rot := 0.0
 var _blende := 0.0

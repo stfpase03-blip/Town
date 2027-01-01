@@ -30,8 +30,8 @@ const HIEBE := {
 }
 const GRIFF := ["packen", 1.0, 0.16, 0.6, 1.35, 0.0, "packen"]      # Gruen mit leeren Haenden oder Schlagring: haelt mich fest
 const AUSHOLEN := 0.36          # Faust und Messer: so lange sieht man es vorher, dann erst kommt der Schlag
-const REIF := 0.4                # ab hier kann man kontern, und leichte Schlaege halten ihn nicht mehr auf
-const NOCHMAL := {"": 0.55, "messer": 0.4, "metallarm": 0.25, "links": 0.5, "spinne": 0.45, "klingen": 0.85, "klinge_l": 0.6, "klinge_r": 0.6, "tritt": 0.3, "sprung": 0.35, "ring": 0.65, "kette": 0.3, "halb": 0.35}      # so oft setzt er gleich nach (ohne Warnung: darum den ersten kontern)
+const REIF := 0.4                # so weit ausgeholt halten ihn leichte Schlaege nicht mehr auf
+const NOCHMAL := {"": 0.55, "messer": 0.4, "metallarm": 0.25, "links": 0.5, "spinne": 0.45, "klingen": 0.85, "klinge_l": 0.6, "klinge_r": 0.6, "tritt": 0.3, "sprung": 0.35, "ring": 0.65, "kette": 0.3, "halb": 0.35}      # so oft setzt er gleich nach (ohne Warnung)
 const AM_KOERPER := ["metallarm", "links", "spinne", "klingen", "klinge_l", "klinge_r", "tritt", "sprung", "kette", "halb"]      # nichts in der Hand
 const HEIL := {"arm": "metallarm", "beine": "spinne", "klingen": "klingen", "sprung": "sprung", "kette": "kette", "halb": "halb"}
 const ARME := {"arm": "metallarm", "kette": "kettenhand", "halb": "metallarm"}      # rechter Arm aus Metall -> was abreisst
@@ -136,7 +136,7 @@ func wehrt_sich() -> bool:
 	return was in ["kampf", "taumelt", "duckt", "steht_auf"] and leben > 0.0 and not gibt_auf
 
 
-## 0 = nein, sonst 0..1: gleich trifft er (ab REIF kann ich kontern)
+## 0 = nein, sonst 0..1: gleich trifft er
 func holt_aus() -> float:
 	if _satz_t >= 0.0 and was == "kampf":
 		# im Anflug: kurz bevor er da ist
@@ -145,46 +145,6 @@ func holt_aus() -> float:
 		return 0.0
 	var ganz: float = _hieb[2] + (AUSHOLEN if NOCHMAL.has(waffe) or _hieb[0] == "packen" else 0.0)
 	return clampf(1.0 - (_hieb[2] - _hieb_los + _ansage) / ganz, 0.01, 1.0)
-
-
-## Ich fange seinen Schlag ab: er haengt fest, bis es knackt (gekontert).
-func abgefangen() -> void:
-	_satz_t = -1.0
-	_kette_aus()
-	_hieb = []
-	was = "taumelt"
-	_t = -0.25
-	v = Vector3.ZERO
-	starr = 0.034
-
-
-func gekontert(vor: Vector3, arme: bool) -> void:
-	_gewehrt = 0
-	if metall and waffe == HEIL[metall.art] or metall and metall.art == "klingen" and waffe != "tritt":
-		# mit den Greifarmen reisst das Metall beim zweiten Mal ab, mit der Faust beim dritten (ein Spinnenbein immer)
-		leben -= 0.1
-		metall.heil -= 2 if arme else 1
-		if metall.art == "beine":
-			_bein_ab(vor)
-		elif metall.art == "klingen":
-			reiss_ab("unterarm_l" if ab.has("unterarm_r") else "unterarm_r", vor * 5.0)
-		elif metall.heil <= 0:
-			reiss_ab("unterarm_r" if ARME.has(metall.art) else "unterbein_r", vor * 5.0)
-		else:
-			leute.ton("metall_block", mitte(), 0.0)
-		super.schlag(vor * (10.0 if arme else 6.0) + Vector3.UP * (4.0 if arme else 2.0), true, 0.45)
-		return
-	var w := waffe
-	waffe = ""
-	nimm("")
-	if w != "":
-		bande.fallen(w, mitte() + Vector3.UP * 0.4, vor)
-	if arme and not ab.has("unterarm_r") and randf() < 0.55:
-		reiss_ab("unterarm_r", vor * 5.0 + Vector3.UP * 3.0)
-	else:
-		brich("arm_r")
-	leben -= 0.22            # der Konter lohnt sich
-	super.schlag(vor * (11.0 if arme else 6.5) + Vector3.UP * (4.5 if arme else 2.5), true, 0.72)
 
 
 # ---------------------------------------------------------------- Metall
@@ -352,6 +312,11 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 		bande.geblockt = true
 		return
 	_gewehrt = 0
+	if wunde >= 0.55 and not bande.matt and bande.womit in ["klinge", "arm", "haken"]:
+		if metall and waffe != "links" and waffe != "tritt":
+			_metall_ab(stoss.normalized(), wunde)
+		elif metall == null and waffe != "" and randf() < 0.3:
+			_entwaffne(stoss.normalized())
 	if bande.womit == "faust" and holt_aus() > REIF:
 		# er zieht durch: wer nur drueckt, kassiert
 		leben -= wunde * 0.1 * zaeh
@@ -369,8 +334,34 @@ func schlag(stoss: Vector3, stark := false, wunde := 0.0) -> void:
 	_will_weg()
 
 
+## Die Waffe fliegt ihm aus der Hand.
+func _entwaffne(vor: Vector3) -> void:
+	bande.fallen(waffe, mitte() + Vector3.UP * 0.4, vor)
+	waffe = ""
+	nimm("")
+
+
+## Jeder schwere Treffer lockert sein Metall, irgendwann reisst es ab (mit dem Katana und den Greifarmen schneller).
+func _metall_ab(vor: Vector3, wunde: float) -> void:
+	metall.heil -= 2 if bande.womit != "haken" or wunde > 1.0 else 1
+	if metall.art == "beine":
+		_bein_ab(vor)
+	elif metall.heil > 0:
+		leute.ton("metall_block", mitte(), 0.0)
+	else:
+		metall.heil = 3
+		if metall.art == "klingen":
+			reiss_ab("unterarm_l" if ab.has("unterarm_r") else "unterarm_r", vor * 5.0)
+		elif ARME.has(metall.art):
+			reiss_ab("unterarm_r", vor * 5.0)
+		elif not ab.has("unterbein_r"):
+			reiss_ab("unterbein_r", vor * 5.0)
+		if was != "tot":
+			_block_t = 0.0
+
+
 ## Der Halbe: von vorn und rechts prallen Faeuste am Metall ab. Von seiner linken Seite und von hinten trifft man Fleisch.
-## Mit Kontern, Greifarmen oder Zutreten geht es immer, und ist der Metallarm ab, ist es vorbei.
+## Mit Greifarmen, Katana oder Zutreten geht es immer, und ist der Metallarm ab, ist es vorbei.
 func _prallt() -> bool:
 	if metall == null or metall.art != "halb" or waffe != "halb" or was != "kampf" or not bande.womit in ["faust", "haken"]:
 		return false
@@ -378,7 +369,7 @@ func _prallt() -> bool:
 	var a := angle_difference(rotation.y, atan2(w.x, w.z))      # > 0: ich stehe links von ihm
 	if a > 0.55 or absf(a) > 2.3:
 		return false
-	return not (bande.womit == "haken" and welt.geraet.traegt() and randf() < 0.6)      # die schweren Schlaege des Anzugs gehen oft durch
+	return true
 
 
 ## Er ist schwer und dreht sich langsam: so kommt man um ihn herum.
@@ -422,6 +413,24 @@ func _wehrt_ab(stoss: Vector3) -> bool:
 		if metall and metall.art in ["arm", "klingen", "kette", "halb"] and not waffe in ["links", "tritt"]:
 			leute.ton("metall_block", mitte(), -2.0)
 		return true
+	if bande.womit == "klinge" and _gewehrt < 1 and waffe != "" and randf() < (0.4 if metall else 0.3):
+		# haelt seine Waffe dagegen: Holz und Eisen fliegen ihm aus der Hand, Metall am Koerper haelt
+		_gewehrt += 1
+		_pause = minf(_pause, 0.2)
+		_block_t = 0.3
+		_schiebe(Vector3(stoss.x, 0, stoss.z).normalized() * 0.35)
+		figur.einmal("block", 1.0)
+		if metall == null:
+			_entwaffne(stoss.normalized())
+		return true
+	if bande.womit == "klinge" and metall == null and _gewehrt < 1 and randf() < bande.stil("weicht", 0.0) * 0.5:
+		_gewehrt += 1
+		was = "duckt"
+		_t = 0.3
+		_weich = -Vector3(sin(rotation.y), 0, cos(rotation.y)) * 4.0
+		_pause = 0.0
+		figur.spiele("x/ducken", 1.4)
+		return true
 	if bande.womit == "arm" and _gewehrt < 2 and randf() < (0.62 if metall else 0.5):
 		_gewehrt += 1
 		was = "duckt"
@@ -447,9 +456,9 @@ func sterben(stoss: Vector3) -> void:
 		bande.gefallen(self)
 
 
-func zertreten(stoss: Vector3) -> void:
+func zertreten(stoss: Vector3, klinge := false) -> void:
 	bande.alarm(self)
-	super(stoss)
+	super(stoss, klinge)
 
 
 func umwerfen(wucht := 5.0) -> void:
@@ -683,7 +692,7 @@ func _kette_laeuft(dt: float) -> void:
 		_kette_fertig(randf_range(4.0, 7.0))
 		if l < 2.0 and welt.leben.ko <= 0.0:
 			_folge = 0
-			_hol_aus(HIEBE[waffe][0])      # jetzt der Schlag: kontern geht
+			_hol_aus(HIEBE[waffe][0])      # jetzt der Schlag
 		return
 	welt.spieler.gezogen = w / l * 12.0
 	welt.spieler.zug_t = 0.06
@@ -697,7 +706,7 @@ func _kette_fertig(pause: float) -> void:
 	leute.ton("kette_zieh", mitte(), -5.0)
 
 
-## Sprungbeine: in die Knie, dann in hohem Bogen mit dem Fuss voran auf mich. Wer weggeht oder kontert, kommt davon.
+## Sprungbeine: in die Knie, dann in hohem Bogen mit dem Fuss voran auf mich. Wer weggeht, kommt davon.
 func _spring_los(ich: Vector3, r: Vector3) -> bool:
 	_satz_in = 0.4
 	var o := position + Vector3.UP * 2.6

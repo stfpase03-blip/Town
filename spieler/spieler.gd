@@ -28,6 +28,9 @@ var _blut_da := -1.0
 var gezogen := Vector3.ZERO     # an der Kette (figuren/schlaeger.gd): so schnell und dorthin
 var zug_t := 0.0               # ... und so lange noch (wird dauernd erneuert)
 var _ran := Vector3.ZERO    # Schritt nach vorn beim Zuschlagen
+var _satz := Vector3.ZERO   # Katana: soll ab diesem Zeitpunkt des Hiebs noch so weit vor
+var _satz_ab := 0.0
+var _satz_v := 10.0
 var getragen := 0.0         # > 0: die Arme tragen mich in diesem Tempo
 var decke := INF            # Hoehe der Decke ueber mir (Bruecke), sonst INF
 var hoch := 0.0             # so hoch heben sie mich
@@ -125,7 +128,7 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 	if position.y + hoch < Plan.WASSER_Y - 0.4 and Plan.im_nassen(position.x, 0.0, position.z):
 		tempo *= 0.45       # durchs Wasser waten
 	if arme != null and arme.welt.banden.gefesselt():
-		tempo *= 0.12        # einer haelt mich fest (kern/banden.gd): zuschlagen oder kontern
+		tempo *= 0.12        # einer haelt mich fest (kern/banden.gd): zuschlagen hilft
 		springen = false
 		anlauf = 0.0
 	# Das Tempo wirkt immer dorthin, wohin die Figur schaut - so gleitet sie nie seitwaerts.
@@ -230,6 +233,16 @@ func schritt(delta: float, richtung: Vector3, springen: bool) -> void:
 		else:
 			collision_mask |= 16
 			_raus = Vector3.INF
+	if _satz != Vector3.ZERO:
+		var t := hieb_t()
+		if t < 0.0:
+			_satz = Vector3.ZERO
+		elif t >= _satz_ab:
+			var stueck := _satz.limit_length(_satz_v * delta)
+			_satz -= stueck
+			move_and_collide(stueck)
+			if _satz.length_squared() < 0.0001:
+				_satz = Vector3.ZERO
 	if _ran != Vector3.ZERO:
 		var teil := _ran.limit_length(10.0 * delta)
 		_ran -= teil
@@ -362,7 +375,7 @@ func weggehauen(vor: Vector3) -> void:
 
 
 ## Faustschlag (Arme eingefahren). Zurueck: welcher (0 = geht gerade nicht)
-## art: "" = links, rechts, Haken, Tritt der Reihe nach; "stampf" = auf einen Liegenden, "konter" = Arm abfangen
+## art: "" = links, rechts, Haken oder Tritt, wie es der Zufall will (nie zweimal dasselbe); "stampf" = auf einen Liegenden
 func faust(richtung: Vector3, naeher := 0.0, art := "") -> int:
 	if _schlag_t > 0.12 or not am_boden:
 		return 0
@@ -372,8 +385,8 @@ func faust(richtung: Vector3, naeher := 0.0, art := "") -> int:
 		blick = atan2(richtung.x, richtung.z)
 		_ran = richtung * clampf(naeher, -0.5, 1.3)
 		figur.einmal("schlag_" + art, 1.1)
-		return 5 if art == "stampf" else 6
-	_schlag_nr = _schlag_nr % 4 + 1 if _schlag_t > -0.6 else 1
+		return 5
+	_schlag_nr = (_schlag_nr + randi() % 3) % 4 + 1
 	_schlag_t = [0.40, 0.44, 0.56, 0.62][_schlag_nr - 1] / 1.15
 	blick = atan2(richtung.x, richtung.z)
 	_ran = richtung * clampf(naeher, 0.0, 1.3)
@@ -381,16 +394,25 @@ func faust(richtung: Vector3, naeher := 0.0, art := "") -> int:
 	return _schlag_nr
 
 
-## Schlag oder Tritt im Metallanzug (Aufnahme und Tempo aus kern/geraet.gd). false = geht gerade nicht
-func anzug_schlag(richtung: Vector3, naeher: float, name: String, tempo: float) -> bool:
-	if _schlag_t > 0.1 or not am_boden:
+## Hieb mit dem Katana (tools/figur/katana.gd): weg = so weit geht oder schiesst er dabei vor. false = geht gerade nicht
+func katana_hieb(richtung: Vector3, weg: float, name: String) -> bool:
+	if _schlag_t > 0.06 or not am_boden:
 		return false
 	_schlag_nr = 1
-	_schlag_t = figur.anim.get_animation("x/schlag_a_" + name).length / tempo * 0.86
+	_schlag_t = figur.anim.get_animation("x/schlag_k_" + name).length * 0.87
 	blick = atan2(richtung.x, richtung.z)
-	_ran = richtung * clampf(naeher, -0.3, 1.7)
-	figur.einmal("schlag_a_" + name, tempo)
+	anlauf = 0.0
+	_ran = Vector3.ZERO
+	_satz = richtung * weg
+	_satz_ab = {"breit": 0.10, "oben": 0.22, "sturm": 0.20}[name]
+	_satz_v = 15.0 if name == "sturm" else 9.0
+	figur.einmal("schlag_k_" + name, 1.0)
 	return true
+
+
+## Wie weit ist der Hieb? -1 = keiner (mehr)
+func hieb_t() -> float:
+	return figur.anim.current_animation_position if figur.jetzt.begins_with("x/schlag_k_") and not liegt else -1.0
 
 
 ## Der Schlag sitzt: kurz stecken bleiben. Nur meine Figur, nie das ganze Bild.

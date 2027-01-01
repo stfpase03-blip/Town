@@ -667,6 +667,23 @@ for i in range(2):
         schreibe("spinne_%d" % (k + 1), mix(0.16, (band(tempo(lies("%sMetal_light_00%d.mp3" % (I, k)), 0.6), 320, 1500), 1.0, 0.0), (band(tempo(lies("%s/impact-sounds/footstep_concrete_00%d.mp3" % (G, k)), 0.9), 400, 2000), 0.6, 0.0)), 0.6, 0.5)
     schreibe("messer_%d" % (i + 1), mix(0.4, (band(luft(0.14, 1500, 700, 0.4, zb), 400, 1900), 0.5, 0.0), (band(tempo(lies(RP + "knifeSlice%s.mp3" % ("" if i == 0 else "2")), 0.62), 300, 1700), 0.7, 0.03), (punch, 0.35, 0.08)), 0.65, 0.35)
     schreibe("flasche_%d" % (i + 1), mix(0.8, (band(tempo(lies("%sGlass_heavy_00%d.mp3" % (I, i + 1)), 0.9), 350, 3000), 1.0, 0.0), (band(tempo(lies("%sGlass_medium_00%d.mp3" % (I, i)), 1.1), 500, 3200), 0.4, 0.07), (band(tempo(lies("%sGlass_light_00%d.mp3" % (I, i)), 1.0), 500, 3000), 0.3, 0.17)), 0.65, 0.35)
+# Katana (kern/geraet.gd): dumpf wie der Anzug. Jeder Hieb zieht anders durch die Luft: breit = langer Zug, von oben = tief und
+# schwer, Sturm = Satz nach vorn und dann der Zug. Schnitt = Stoff, Fleisch, nass; klirr = Klinge auf Holz oder Eisen, ohne Nachklang
+zk = np.random.default_rng(410)
+OG = G + "/opengameart/"
+for i in range(2):
+    wh = lies(OG + "whoosh-%d.mp3" % (1 + 2 * i))
+    schwer_ = lies(OG + "whoosh-%d.mp3" % (2 + 2 * i))
+    satz_ = gedaempft(rau(tempo(lies(I + "Soft_heavy_00%d.mp3" % (i + 1)), 0.7), 5), 480)
+    schreibe("katana_zug_%d" % (i + 1), mix(0.62, (gedaempft(tempo(wh, 0.72), 950), 1.0, 0.12), (gedaempft(luft(0.34, 420, 900, 0.55, zk), 1000), 0.6, 0.17)), 0.6, 0.35)
+    schreibe("katana_wucht_%d" % (i + 1), mix(0.75, (gedaempft(tempo(schwer_, 0.5), 680), 1.0, 0.2), (gedaempft(luft(0.36, 700, 300, 0.6, zk), 760), 0.7, 0.24)), 0.68, 0.35)
+    schreibe("katana_sturm_%d" % (i + 1), mix(0.7, (satz_, 0.8, 0.16), (gedaempft(luft(0.3, 300, 560, 0.4, zk), 640), 0.6, 0.18), (gedaempft(tempo(wh, 0.95), 980), 1.0, 0.27)), 0.66, 0.35)
+    klirr_ = nur_anschlag(gedaempft(tempo(lies("%sMetal_medium_00%d.mp3" % (I, i + 1)), 0.55), 1000), 0.05)
+    schreibe("katana_klirr_%d" % (i + 1), mix(0.34, (klirr_, 1.0, 0.0), (gedaempft(rau(tempo(lies("%sWood_medium_00%d.mp3" % (I, i + 1)), 0.9), 3), 900), 0.9, 0.0), (gedaempft(tempo(lies(RP + "drawKnife%d.mp3" % (i + 1)), 0.5), 900), 0.35, 0.03)), 0.72, 0.5)
+for i in range(3):
+    sch_ = gedaempft(tempo(lies(RP + "knifeSlice%s.mp3" % ("" if i % 2 == 0 else "2")), 0.42 + 0.05 * i), 1150)
+    nass_ = gedaempft(rau(tempo(lies("%sPunch_medium_00%d.mp3" % (I, i)), 0.55), 4), 780)
+    schreibe("katana_schnitt_%d" % (i + 1), mix(0.5, (sch_, 1.0, 0.0), (nass_, 0.9, 0.015), (gedaempft(tempo(lies("%sSoft_medium_00%d.mp3" % (I, i)), 0.7), 620), 0.6, 0.0), (gedaempft(tempo(lies("%s/cloth%d.mp3" % (G + "/rpg-audio", i + 1)), 0.7), 1000), 0.35, 0.05), (gedaempft(tempo(lies("%sWood_light_00%d.mp3" % (I, i)), 0.5), 800), 0.3, 0.05)), 0.86, 0.45)
 # der Anzug faltet sich Platte fuer Platte aus dem Geraet, am Ende sitzt er satt; zurueck andersherum.
 # Jede Platte ist ein dumpfes Klacken von Holz und Sack, kein Blech
 for name_, um_ in (("anzug_an_1", False), ("anzug_aus_1", True)):

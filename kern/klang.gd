@@ -25,9 +25,10 @@ extends Node
 ## Gang Weiss: stock, saebel, klinge (Klingenarm), metalltritt (Sprungbeine) = trifft mich, federbein = spannt zum Sprung, wurfmesser = steckt.
 ## Gang Gruen: beil, hammer, ring = trifft mich, stein = Pflasterstein schlaegt auf, packen = einer haelt mich fest, kette_los, kette_zieh, kettengriff = Kettenhand, metallfaust = Schlag des Halben, abprall = meine Faust an seiner Metallseite.
 ## Anfuehrer: spinne = Metallbein setzt auf, stachel = sticht mich, metallarm = trifft mich, metall_block = Faust auf Metall, metall_ab = Metall reisst ab.
-## Kampf: block = Gegner faengt den Schlag ab, tritt = mein Fuss im Bauch, stampf = auf einen Liegenden, konter = Arm gefangen und gebrochen, schmettern = Koerper in den Boden.
+## Kampf: block = Gegner faengt den Schlag ab, tritt = mein Fuss im Bauch, stampf = auf einen Liegenden, schmettern = Koerper in den Boden.
 ## Metallanzug (kern/geraet.gd): anzug_an/_aus = faltet sich aus dem Geraet, einrasten = Werkbank, panzer = Treffer auf dem Anzug,
-## eisenfaust, eisentritt = meine Schlaege, eisensprung, eisenlandung, eisenschritt.
+## eisensprung, eisenlandung, eisenschritt. Katana: katana_zug, katana_wucht, katana_sturm = die drei Hiebe ziehen durch die Luft,
+## katana_schnitt = trifft, katana_klirr = er haelt seine Waffe dagegen.
 ## Stimmen: stimme_<Sprecher>_<schrei/au>, jeder Mensch behaelt Sprecher und Tonhoehe.
 
 const FERTIG := "res://gebacken/toene.bin"      # alle kurzen Toene ausgepackt (tools/toene.gd)
@@ -40,7 +41,7 @@ const KURZ := {"arm": 2, "greif": 2, "aufsetzen": 2, "blech_mittel": 3, "blech_s
 	"knochen": 3, "platzen": 3, "fetzen": 3, "abriss": 2, "zuendet": 1, "explosion": 3,
 	"haustuer_auf": 1, "haustuer_zu": 1, "tuer_auf": 2, "tuer_zu": 2, "tuer_tritt": 2, "ladenglocke": 1,
 	"schiebetuer_auf": 1, "schiebetuer_zu": 1, "villentuer_auf": 1, "villentuer_zu": 1, "ladentuer_auf": 1, "ladentuer_zu": 1,
-	"block": 2, "tritt": 2, "stampf": 2, "konter": 2, "schmettern": 2, "spinne": 3, "stachel": 2, "metallarm": 2, "metall_block": 2, "metall_ab": 2, "stock": 2, "saebel": 2, "klinge": 2, "metalltritt": 2, "federbein": 2, "wurfmesser": 2, "beil": 2, "hammer": 2, "ring": 2, "stein": 2, "packen": 2, "kette_los": 2, "kette_zieh": 2, "kettengriff": 2, "metallfaust": 2, "abprall": 2, "anzug_an": 1, "anzug_aus": 1, "einrasten": 1, "panzer": 2, "eisenfaust": 3, "eisentritt": 2, "eisensprung": 2, "eisenlandung": 2, "eisenschritt": 3, "faust_ich": 3, "keule": 2, "rohr": 2, "messer": 2, "flasche": 2, "umgehauen": 1}
+	"block": 2, "tritt": 2, "stampf": 2, "schmettern": 2, "spinne": 3, "stachel": 2, "metallarm": 2, "metall_block": 2, "metall_ab": 2, "stock": 2, "saebel": 2, "klinge": 2, "metalltritt": 2, "federbein": 2, "wurfmesser": 2, "beil": 2, "hammer": 2, "ring": 2, "stein": 2, "packen": 2, "kette_los": 2, "kette_zieh": 2, "kettengriff": 2, "metallfaust": 2, "abprall": 2, "anzug_an": 1, "anzug_aus": 1, "einrasten": 1, "panzer": 2, "katana_zug": 2, "katana_wucht": 2, "katana_sturm": 2, "katana_schnitt": 3, "katana_klirr": 2, "eisensprung": 2, "eisenlandung": 2, "eisenschritt": 3, "faust_ich": 3, "keule": 2, "rohr": 2, "messer": 2, "flasche": 2, "umgehauen": 1}
 
 # Sprecher -> [Schreie, kurze Laute]
 const SPRECHER := {

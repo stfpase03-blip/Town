@@ -13,7 +13,7 @@ const Zubehoer := preload("res://figuren/zubehoer.gd")
 const DA := 90.0                # ab hier stellen sie sich auf
 const WEG := 105.0              # ab hier sind sie weg
 const NEU := 90.0
-const ZUGLEICH := 5             # so viele schlagen zugleich
+const ZUGLEICH := 6             # so viele schlagen zugleich
 # Viertel -> wie sie dort kaempfen (ART). Die Anfuehrer bleiben in ihren Gebieten, dazwischen gibt es nur einfache Leute.
 const GANG := {"hafen": "hafen", "kai": "hafen", "schrott": "hafen",
 	"villen": "villen", "kaskade": "villen", "strand": "villen",
@@ -31,9 +31,9 @@ const ART := {
 	"villen": {"hose": ["#15161a", "#1c1d20", "#2b2a2c"], "kurz": 0.0, "schmuck": true,
 		"waffen": ["stock", "saebel", "", "stock", "messer", "saebel", ""], "wurf": "wurfmesser", "trupp": 5, "tempo": 1.14, "weicht": 0.6, "chefs": ["klingen", "sprung"]},
 	"mitte": {"hose": ["#2c2d27", "#4a4630", "#17181b"], "kurz": 0.35, "schmuck": false,
-		"waffen": ["", "beil", "ring", "hammer", "", "beil", "ring"], "wurf": "stein", "trupp": 3, "pause": 2.2, "tempo": 1.0, "weicht": 0.0, "packt": 0.38, "zaeh": 1.6, "chefs": ["kette", "halb"]},
+		"waffen": ["", "beil", "ring", "hammer", "", "beil", "ring"], "wurf": "stein", "trupp": 3, "pause": 2.2, "tempo": 1.0, "weicht": 0.0, "packt": 0.38, "zaeh": 1.35, "chefs": ["kette", "halb"]},
 	"strasse": {"hose": ["#26324a", "#17181b", "#4a4630"], "kurz": 0.5, "schmuck": false,
-		"waffen": ["", "keule", "ring", "", "messer", "stock", ""], "wurf": "flasche", "trupp": 2, "pause": 1.5, "tempo": 1.0, "weicht": 0.15, "packt": 0.15, "zaeh": 1.6, "chefs": []},
+		"waffen": ["", "keule", "ring", "", "messer", "stock", ""], "wurf": "flasche", "trupp": 2, "pause": 1.5, "tempo": 1.0, "weicht": 0.15, "packt": 0.15, "zaeh": 1.35, "chefs": []},
 }
 const ANFUEHRER := ["beine", "arm", "klingen", "sprung", "kette", "halb"]
 const GANG_LEUTE := 9           # so viele stehen an einem Treffpunkt ...
@@ -62,7 +62,7 @@ var _flaschen: Array = []
 var _waffen: Array = []         # aus der Hand geschlagen: {k, v, t, n}
 var matt := false               # dieser Schlag kommt nur vom Gedrueckthalten (spiel.gd)
 var spruenge := 0              # ueber Zaeune (nur fuer die Pruefung)
-var womit := ""                 # so schlage ich gerade: faust, haken, arm ("" = etwas anderes)
+var womit := ""                 # so schlage ich gerade: faust, haken, arm, klinge ("" = etwas anderes)
 var geblockt := false           # der letzte Schlag ging ins Leere
 var _gefeiert := false
 var _nach_t := 0.0
@@ -438,7 +438,7 @@ func _ruest_aus(m: Node3D, o: Dictionary, nr: int, i: int) -> void:
 	m.schmuecke(g.schmuck)
 	m.figur.kleide(HEMD[0 if m.metall else (i + nr) % 3], g.hose[(i + nr) % 3], 1.0 if m.metall == null and (i * 7 + nr) % 10 < g.kurz * 10.0 else 0.0)
 	if m.metall == null:
-		m.zaeh = g.get("zaeh", 1.5)      # viele, dafuer fallen sie schneller
+		m.zaeh = g.get("zaeh", 1.25)      # viele, dafuer fallen sie schneller
 	leute.append(m)
 	welt.menschen.liste.append(m)
 
@@ -762,18 +762,9 @@ func darf_werfen() -> bool:
 	return true
 
 
-## Wer holt in meiner Naehe gerade aus? Der, der zuerst trifft.
-func konter_ziel(weit: float) -> Node3D:
-	if not wuetend:
-		return null
-	var best: Node3D = null
-	var wert := 0.0
-	for m in leute:
-		var u: float = m.holt_aus()
-		if u >= Schlaeger.REIF and u > wert and m.position.distance_squared_to(ich) < weit * weit:
-			wert = u
-			best = m
-	return best
+## Steht einer von ihnen dicht bei mir?
+func nah(weit: float) -> bool:
+	return leute.any(func(m): return m.steht() and m.position.distance_squared_to(ich) < weit * weit)
 
 
 ## Wie viele noch kaempfen koennen
@@ -829,6 +820,9 @@ func _waffen_fallen(dt: float) -> void:
 			w.k.visible = false
 
 
+const HART := 1.18             # so viel fester schlagen sie, seit es kein Kontern mehr gibt (sein Wunsch)
+
+
 ## Je mehr es sind, desto weniger tut der einzelne Schlag weh: sonst ist nach fuenf Sekunden Schluss.
 func _halb() -> float:
 	return 1.0 / (1.0 + 0.17 * maxi(0, lebende() - 4)) if gebiet() else 1.0
@@ -838,7 +832,7 @@ func triff(s: float, vor: Vector3, ton: String, _ort: Vector3) -> void:
 	if welt.leben.schutz > 0.0:
 		return
 	welt.klang.kurz(ton, -4.0, randf_range(0.94, 1.06))
-	welt.leben.treffer(s * _halb(), vor)
+	welt.leben.treffer(s * HART * _halb(), vor)
 	if ton == "metallarm" and not welt.leben.liegt():
 		welt.spieler.weggehauen(vor)
 	elif ton == "metalltritt" and not welt.leben.liegt():

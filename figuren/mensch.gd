@@ -1127,23 +1127,23 @@ func ort_von(knochen: String) -> Vector3:
 	return sk.global_transform * t.origin
 
 
-## Ich trete auf ihn, wenn er liegt. Wer fast tot ist, dem zerplatzt der Kopf.
-func zertreten(stoss: Vector3) -> void:
+## Ich trete auf ihn, wenn er liegt. Wer fast tot ist, dem zerplatzt der Kopf (klinge: ich schlage ihn mit dem Katana ab).
+func zertreten(stoss: Vector3, klinge := false) -> void:
 	if not unten():
 		return
 	var kopf: bool = not ab.has("kopf") and (leben < 0.36 or was == "tot" and _leiche > 0.5)
 	if was == "tot":
 		_hieb_t = 0.0
 		if kopf:
-			reiss_ab("kopf", stoss, true)
+			reiss_ab("kopf", stoss, not klinge)
 		_leiche_trifft(stoss + Vector3.DOWN * 2.0, 0.7)
 		return
 	_blute(0.6)
 	welt.blut.treffer(ort_von("spine_03"), stoss, 0.8)
-	leben -= 0.3 * zaeh + 0.06 * haerte
+	leben -= (0.5 if klinge else 0.3) * zaeh + 0.06 * haerte
 	if kopf:
 		leben = 0.0
-		reiss_ab("kopf", stoss, true)
+		reiss_ab("kopf", stoss, not klinge)
 	elif randf() < 0.6:
 		brich(["arm_l", "arm_r", "bein_l", "bein_r"].pick_random())
 	angst = maxf(angst, 14.0)

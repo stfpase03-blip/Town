@@ -1,7 +1,7 @@
 extends "res://tools/kampf.gd"
 ## Pruefung der Anfuehrer mit Metall (figuren/metall.gd). CHEF=beine/arm (Orange), klingen/sprung (Weiss), kette/halb (Gruen), NR=Ort (sonst der erste seiner Gang)
 ## TEIL=gruen NR=52 (festhalten, Hammer, Stein, befreien)
-## TEIL=zuege (Treffer, Konter, abreissen, tot, wieder heil) schwer (WIE=wild/kontern/arme, mit der ganzen Gruppe) lauf (kommt er ueberall zu mir?) bild (WAS=steht/stich/ab/tot/gehalten, OUT)
+## TEIL=zuege (Treffer, abreissen, tot, wieder heil) schwer (WIE=wild/arme, mit der ganzen Gruppe) lauf (kommt er ueberall zu mir?) bild (WAS=steht/stich/ab/tot/gehalten, OUT)
 
 var chef_ := ""
 
@@ -85,30 +85,22 @@ func _einzeln(b: int) -> void:
 		_pruef("trifft mich", merk.treffer < 0.95, merk)
 		if chef_ == "arm":
 			_pruef("wirft mich zurueck", merk.weit > 0.8, merk.weit)
-	if b in [250, 400] :
+	if b == 250:
 		spiel.leben.wert = 1.0
 		_nur_chef(1.7)
-		_arme(b == 400)
 		m_._pause = 9.0
 	if b in [290, 440]:
 		_hinstellen()
-		m_._folge = 0
-		m_._hol_aus(m_.HIEBE[m_.waffe][0])
-		merk.text = ""
-	if b > 290 and b < 325 or b > 440 and b < 475:
-		if spiel.steuerung._schlag == "Kontern" and merk.text == "":
-			merk.text = "Kontern"
-			_knopf("schlagen")
-	if b in [345, 495]:
-		_pruef("Knopf heisst Kontern", merk.text == "Kontern", merk.text)
-		var ab_: int = m_.metall.fehlt.size() if chef_ == "beine" else m_.ab.size() if chef_ == "klingen" else 3 - m_.metall.heil
-		_pruef("Konter trifft das Metall", ab_ == (1 if b == 345 or chef_ in ["beine", "klingen"] else 2) and m_.leben > 0.3, [ab_, m_.leben, m_.was, m_.ab])
+		_hart("klinge" if b == 290 else "arm")
+	if b == 345:
+		var ab_: int = m_.metall.fehlt.size() if chef_ == "beine" else 3 - m_.metall.heil
+		_pruef("der erste schwere Hieb lockert das Metall", ab_ == (1 if chef_ == "beine" else 2) and m_.leben > 0.3, [ab_, m_.leben, m_.was, m_.ab])
+	if b == 495:
+		_pruef("der zweite reisst es ab", m_.metall.fehlt.size() == 2 if chef_ == "beine" else m_.ab.size() == 1 and m_.metall.heil == 3, [m_.metall.fehlt, m_.ab, m_.leben, m_.was])
 	if b == 520:
 		if chef_ in ["arm", "kette", "halb"]:
-			m_.gekontert(Vector3.FORWARD, true)
 			_pruef("Arm ab, kaempft mit links", m_.ab.has("unterarm_r") and m_.waffe == "links" and m_.leben > 0.3, [m_.ab, m_.waffe, m_.leben])
 		if chef_ == "sprung":
-			m_.gekontert(Vector3.FORWARD, true)
 			_pruef("Sprungbein ab, kriecht oder faellt", m_.ab.has("unterbein_r") and m_.leben > 0.0, [m_.ab, m_.was, m_.leben])
 		_pruef("Metall liegt da", b_._waffen.any(func(w): return w.k.visible), 0)
 	if b == 535 and chef_ in ["halb", "kette"]:
@@ -149,7 +141,6 @@ func _einzeln(b: int) -> void:
 			if b == 640:
 				m_.rotation.y -= 1.5       # ich stehe links von ihm
 		if b in [564, 644]:
-			spiel.arme._druck_t = 9.0
 			_knopf("schlagen")
 		if b == 590:
 			_pruef("von vorn prallt sie ab", m_.leben == 1.0 and b_.geblockt, [m_.leben, b_.geblockt])
@@ -189,12 +180,20 @@ func _einzeln(b: int) -> void:
 			_pruef("Fuesse stehen", schief <= 1, [schief, m_.metall._fuss, m_.position])
 
 
+## Ein schwerer Treffer mit dem Katana oder dem Greifarm, den er nicht abwehrt
+func _hart(womit: String) -> void:
+	m_._gewehrt = 9
+	b_.womit = womit
+	m_.schlag(Vector3.FORWARD * 8.0, false, 0.8)
+	b_.womit = ""
+
+
 ## Die normalen Leute der Gang Gruen: packen, festhalten, befreien, Hammer, Stein
 func _gruen(b: int) -> void:
 	spiel.leben.ko = 0.0
 	if b == 0:
 		_arme(false)
-	if b in [2, 120, 240]:
+	if b in [2, 120]:
 		_allein(1.2, "")
 		var o: Node3D = b_.leute[1]       # ein zweiter in der Naehe, sonst packt keiner
 		o.was = "kampf"
@@ -220,11 +219,6 @@ func _gruen(b: int) -> void:
 		_knopf("schlagen")
 	if b == 190:
 		_pruef("ein Schlag macht mich frei", b_.halter == null and m_.leben < 1.0, [m_.was, m_.leben])
-	if b > 240 and b < 290 and spiel.steuerung._schlag == "Kontern" and merk.text == "":
-		merk.text = "ja"
-		_knopf("schlagen")
-	if b == 300:
-		_pruef("den Griff kann man kontern", merk.text == "ja" and b_.halter == null and m_.leben < 0.9, [merk, m_.leben, m_.was])
 	for k in 3:
 		var w: String = ["hammer", "beil", "ring"][k]
 		if b == 320 + k * 90:

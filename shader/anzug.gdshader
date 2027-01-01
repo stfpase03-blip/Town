@@ -8,6 +8,7 @@ uniform vec3 silber : source_color = vec3(0.74, 0.77, 0.81);
 uniform vec3 arm : source_color = vec3(0.62, 0.035, 0.085);
 uniform float offen = 1.0;      // 0 = steckt im Geraet am Ruecken, 1 = ganz angezogen
 uniform float blut = 0.0;
+uniform vec4 bogen[4];          // Spritzer vom Katana: Hoehe, Steigung, Breite, Staerke (kern/geraet.gd beflecke())
 
 varying vec3 ort;
 varying float teil;             // 1 = feste Platte (Schulter, Knie, Stiefel ...), 0 = liegt am Koerper
@@ -122,7 +123,21 @@ float blutig(vec3 p) {
 	float spur = step(zufall(vec2(nr, 9.0)), blut * 0.75) * smoothstep(ende, ende - 0.02, weg) * smoothstep(breit, breit * 0.6, abs(fract(bahn) - 0.5));
 	float nah = 1.0 - smoothstep(0.010, 0.030, length(fwidth(p)));      // weit weg keine Troepfchen: sonst flimmert es
 	float tropfen = max(spritzer(h * 22.0, blut * 0.8), spritzer(h * 47.0 + 0.37, blut * 0.7)) * nah;
-	return max(flaeche, max(spur * 0.22, tropfen * 0.16));
+	float quer = 0.0;
+	if (p.z > -0.05) {
+		for (int i = 0; i < 4; i++) {
+			if (bogen[i].w > 0.0) {
+				// eine gerade Bahn quer ueber den Koerper, innen nass, am Rand zerrissen in Tropfen
+				float d = abs(p.y - bogen[i].x - p.x * bogen[i].y) / sqrt(1.0 + bogen[i].y * bogen[i].y);
+				float laengs = p.x + (p.y - bogen[i].x) * bogen[i].y;
+				float riss = textureLod(rauschen, vec2(laengs * 2.3 + float(i) * 0.37, d * 5.0 + float(i) * 0.21), max(stufe + 1.5, 0.0)).r;
+				float breit_ = bogen[i].z * (0.15 + 1.5 * smoothstep(0.34, 0.66, riss));
+				quer = max(quer, 0.20 * smoothstep(breit_, breit_ * 0.55, d));
+				quer = max(quer, 0.16 * nah * spritzer(vec2(laengs * 20.0, d * 34.0) + float(i) * 3.1, 0.62 * smoothstep(0.17, 0.05, d)));
+			}
+		}
+	}
+	return max(max(flaeche, quer), max(spur * 0.22, tropfen * 0.16));
 }
 
 void vertex() {

@@ -72,14 +72,13 @@ var _schlag_ort := Vector3.ZERO
 var zieht := Vector3.ZERO        # wohin er den Stick gerade zieht, 0 = gar nicht (kern/spiel.gd)
 var matt := false               # "Schlagen" wird nur gehalten (kern/spiel.gd): schwache Schlaege
 var _matt := false              # ... und der laufende Schlag ist so einer
-var _druck_t := 9.0              # seit dem letzten Druck auf Schlagen: wer nur haemmert, kontert nicht
-var _konter_wen: Node3D         # dessen Schlag fange ich gerade ab
 var _schmetter_t := 9.0         # Zeit, seit ich den am Arm in den Boden schlage
 var _schmetter_ort := Vector3.ZERO
 var _schmetter_n := Vector3.UP
 var _schlag_text := "Schlagen"
 var _faust := 0                 # Faustschlag, der gleich trifft
-var _hieb: Array = []          # im Metallanzug: Eintrag aus geraet.FOLGEN
+var _hieb := ""                 # im Metallanzug: dieser Hieb laeuft (geraet.HIEBE)
+var _schon: Array = []         # ... und die hat er schon getroffen
 var _punkt := {}                # wohin ich mich ziehen wuerde
 var _zieh_v := 0.0            # hoechstes Tempo im Zug
 var _zieh_t := 0.0
@@ -438,8 +437,6 @@ func _gegner(p: Vector3, weit: float, winkel: float, steht := 0) -> Node3D:
 
 ## Steht dort noch ein Gegner oder ein Auto? Dann geht eine Schlagfolge von allein weiter (kern/spiel.gd).
 func noch_dran() -> bool:
-	if welt.banden.konter_ziel(_konter_weit()):      # holt einer aus: Haende frei zum Kontern
-		return false
 	var p: Vector3 = welt.spieler.global_position + Vector3.UP * (0.9 + welt.spieler.hoch)
 	var wen := _gegner(p, SCHLAG_WEIT if draussen() else 2.4, 1.3, 1)
 	if wen:
@@ -448,13 +445,7 @@ func noch_dran() -> bool:
 
 
 func schlag_text() -> String:
-	if welt.banden.konter_ziel(_konter_weit()):
-		return "Kontern"
 	return _schlag_text
-
-
-func _konter_weit() -> float:
-	return 3.6 if draussen() else 2.3
 
 
 func _was_schlagen() -> String:
@@ -462,40 +453,11 @@ func _was_schlagen() -> String:
 		return "Schlagen"
 	if traegt is Mensch:
 		return "Rammen"
-	if not draussen():
+	if not draussen() and not welt.geraet.traegt():
 		var p: Vector3 = welt.spieler.global_position + Vector3.UP * 0.5
 		if _gegner(p, 1.7, 1.3, -1) and _gegner(p + Vector3.UP * 0.4, 2.4, 1.3, 1) == null:
 			return "Zutreten"
 	return "Schlagen"
-
-
-## Jemand holt gerade aus: abfangen. Mit den Faeusten bricht der Arm, mit den Greifarmen reisst er ab.
-func _kontere(wer: Node3D) -> bool:
-	var sp: CharacterBody3D = welt.spieler
-	var r: Vector3 = wer.global_position - sp.global_position
-	r.y = 0.0
-	var l := r.length()
-	r = r / l if l > 0.05 else Vector3(sin(sp.blick), 0, cos(sp.blick))
-	if draussen():
-		if _schlag_t < 0.5 or traegt != null:
-			return false
-		_schlag_t = 0.0
-		_schlag_arm = 1
-		_schlag_wen = wer
-		_schlag_ort = wer.mitte()
-		if sp.tempo_jetzt < 2.0:
-			sp.blick = atan2(r.x, r.z)
-		welt.klang.kurz("arm", -9.0, 1.25)
-	else:
-		_faust = sp.faust(r, l - 0.85, "konter")
-		if _faust == 0:
-			return false
-		_schlag_t = 0.0
-		welt.klang.kurz("wusch", -11.0, 1.2)
-	_konter_wen = wer
-	welt.leben.schutz = 0.6
-	wer.abgefangen()
-	return true
 
 
 ## Der am Greifarm wird in den Boden geschlagen, am liebsten auf einen anderen drauf.
@@ -541,18 +503,13 @@ func _schmetter_knall() -> void:
 
 
 ## Knopf "Schlagen": mit den Armen weit und kraeftig, sonst mit den Faeusten.
-## halten = der Knopf bleibt gedrueckt: normal weiterschlagen. Kontern geht nur mit einem neuen Druck.
-func schlag(halten := false) -> void:
+## Im Metallanzug ein Hieb mit dem Katana.
+func schlag() -> void:
 	if kann_schlagen():
 		_matt = matt
 	var sp: CharacterBody3D = welt.spieler
 	var p: Vector3 = sp.global_position + Vector3.UP * (0.9 + sp.hoch)
 	var vor := schlag_vor()
-	var holt_aus: Node3D = welt.banden.konter_ziel(_konter_weit()) if modus == "frei" and _faust == 0 and not halten else null
-	var ruhig := _druck_t > (0.6 if draussen() else 0.27)
-	_druck_t = 9.0 if halten else 0.0
-	if holt_aus and ruhig and _kontere(holt_aus):
-		return
 	if draussen() and modus == "frei" and traegt is Mensch:
 		_schmettere()
 		return
@@ -576,6 +533,9 @@ func schlag(halten := false) -> void:
 		return
 	if modus != "frei" or _faust > 0:
 		return
+	if welt.geraet.traegt():
+		_ziehe_durch(p, vor)
+		return
 	var wen: Node3D = _gegner(p, 2.4, 1.3, 1)
 	var tritt := false
 	if wen == null:
@@ -588,13 +548,7 @@ func schlag(halten := false) -> void:
 		r.y = 0.0
 		fehlt = r.length() - (0.55 if tritt else 0.95)
 		r = r.normalized() if r.length() > 0.05 else vor
-	if welt.geraet.traegt() and not tritt:
-		var h: Array = welt.geraet.naechster()
-		if sp.anzug_schlag(r, fehlt + 0.95 - h[3] if wen else 0.25, h[0], h[2]):
-			_faust = 7
-			_hieb = h
-	else:
-		_faust = sp.faust(r, fehlt, "stampf" if tritt else "")
+	_faust = sp.faust(r, fehlt, "stampf" if tritt else "")
 	if _faust > 0:
 		welt.klang.kurz("wusch", -9.0, randf_range(1.05, 1.2))
 		_schlag_t = 0.0
@@ -604,16 +558,12 @@ func schlag(halten := false) -> void:
 func _schlag_takt(vorher: float) -> void:
 	var sp: CharacterBody3D = welt.spieler
 	if _faust > 0:
-		if _schlag_t >= ([0.15, 0.15, 0.15, 0.17, 0.18, 0.27, 0.2][_faust] if _faust < 7 else _hieb[1] / _hieb[2]):
+		if _faust == 7:
+			_hieb_laeuft()
+		elif _schlag_t >= [0.15, 0.15, 0.15, 0.17, 0.18, 0.27][_faust]:
 			var nr := _faust
 			_faust = 0
 			var vor := Vector3(sin(sp.blick), 0, cos(sp.blick))
-			if nr == 6:
-				_konter_trifft(vor)
-				return
-			if nr == 7:
-				_anzug_trifft(vor)
-				return
 			if nr == 5:
 				var liegt: Node3D = welt.menschen.ziel(sp.global_position + Vector3.UP * 0.4, vor, 1.5, 1.5, -1)
 				if liegt:
@@ -653,9 +603,6 @@ func _schlag_takt(vorher: float) -> void:
 		var w: Vector3 = _schlag_ort - p
 		w.y = 0.0
 		w = w.normalized() if w.length() > 0.05 else Vector3(sin(sp.blick), 0, cos(sp.blick))
-		if _schlag_wen == _konter_wen:
-			_konter_trifft(w)
-			return
 		welt.banden.womit = "arm"
 		welt.banden.matt = _matt
 		welt.banden.geblockt = false
@@ -676,34 +623,122 @@ func _schlag_takt(vorher: float) -> void:
 		_treffe_auto(Vector3(vor.x, 0, vor.z).normalized(), SCHLAG_WEIT, 0.6, true)
 
 
-## Ein Schlag oder Tritt im Metallanzug: haerter als mit der Faust, der letzte einer Folge wirft um und reisst Nachbarn mit.
-func _anzug_trifft(vor: Vector3) -> void:
+## Katana: welcher Hieb, sagt der Zufall. Er geht auf den los, der dort steht (oder liegt).
+func _ziehe_durch(p: Vector3, vor: Vector3) -> void:
 	var sp: CharacterBody3D = welt.spieler
-	var wen: Node3D = welt.menschen.ziel(sp.global_position + Vector3.UP * 0.9, vor, 2.0, 1.0, 1)
+	var wen: Node3D = _gegner(p, 3.6, 1.3, 1)
+	var unten := false
 	if wen == null:
-		_treffe_auto(vor, 1.9, 0.38 if _hieb[6] else 0.24, _hieb[6])
+		wen = _gegner(p - Vector3.UP * 0.4, 2.0, 1.3, -1)
+		unten = wen != null
+	var name: String = welt.geraet.naechster() if not unten else "oben"      # nur von oben trifft man einen Liegenden
+	var h: Dictionary = welt.geraet.HIEBE[name]
+	var r := vor
+	var weg: float = 2.6 if name == "sturm" else 0.35
+	if wen:
+		r = wen.global_position - sp.global_position
+		r.y = 0.0
+		weg = clampf(r.length() - (0.9 if unten else h.abstand), -0.3, h.weg)
+		r = r.normalized() if r.length() > 0.05 else vor
+	if not sp.katana_hieb(r, weg, name):
 		return
-	welt.banden.womit = _hieb[7]
-	welt.banden.matt = _matt
-	welt.banden.geblockt = false
+	_faust = 7
+	_hieb = name
+	_schon.clear()
+	_schlag_t = 0.0
+	_schlag_wen = wen
+	welt.klang.kurz({"breit": "katana_zug", "oben": "katana_wucht", "sturm": "katana_sturm"}[name], -5.0, randf_range(0.95, 1.05))
+
+
+## Was die Klinge gerade erwischt. Je Schritt hoechstens zwei, das verteilt die Arbeit und sieht nach Durchziehen aus.
+func _hieb_laeuft() -> void:
+	var sp: CharacterBody3D = welt.spieler
+	var t: float = sp.hieb_t()
+	if t < 0.0:
+		_faust = 0
+		return
+	var p: Vector3 = sp.global_position + Vector3.UP * 0.9
+	var vor := Vector3(sin(sp.blick), 0, cos(sp.blick))
+	var spur: Dictionary = welt.geraet.katana._spuren[_hieb]
+	if t < spur.trifft - (0.06 if _hieb == "breit" else 0.0):
+		return
+	var da: Array = []
+	match _hieb:
+		"breit":
+			var bis := lerpf(-1.3, 1.35, clampf((t - 0.29) / 0.13, 0.0, 1.0))      # so weit ist die Klinge herum, rechts nach links
+			for m in _um_mich(2.55):
+				var w: Vector3 = m.mitte() - p
+				var a := angle_difference(sp.blick, atan2(w.x, w.z)) if Vector2(w.x, w.z).length() > 0.4 else 0.0
+				if a <= bis and a > -1.4:
+					da.append(m)
+		"oben":
+			var wen: Node3D = _schlag_wen if _schlag_wen and is_instance_valid(_schlag_wen) and not _schlag_wen.gehalten and _schlag_wen.mitte().distance_to(p) < 2.5 else null
+			if wen == null:
+				wen = welt.menschen.ziel(p, vor, 2.3, 0.8)
+			if wen and _schon.is_empty():
+				da.append(wen)
+		"sturm":
+			for m in _um_mich(1.75):
+				var w: Vector3 = m.mitte() - p
+				if w.dot(vor) > -0.5:
+					da.append(m)
+	var noch := 2
+	for m in da:
+		if noch > 0 and not m in _schon and erreichbar(m.mitte(), 0.8):
+			noch -= 1
+			_schneide(m, vor)
+	if t > spur.bis + 0.02 or _hieb == "oben":
+		_faust = 0
+		if _schon.is_empty():
+			_treffe_auto(vor, 2.2, 0.5 if _hieb == "oben" else 0.34, false)
+
+
+## Alle von der Gang, die stehen, und der, auf den ich gezielt habe (Unbeteiligte trifft es nicht nebenbei)
+func _um_mich(weit: float) -> Array:
+	var p: Vector3 = welt.spieler.global_position
+	var aus: Array = []
+	for m in welt.banden.leute:
+		if m.visible and m.steht() and not m.gehalten and not m.was in ["tot", "weg"] and m.global_position.distance_squared_to(p) < weit * weit:
+			aus.append(m)
+	if _schlag_wen and is_instance_valid(_schlag_wen) and not _schlag_wen in aus and not _schlag_wen.gehalten and _schlag_wen.was != "weg" and _schlag_wen.global_position.distance_to(p) < weit:
+		aus.append(_schlag_wen)
+	return aus
+
+
+func _schneide(wen: Node3D, vor: Vector3) -> void:
+	var h: Dictionary = welt.geraet.HIEBE[_hieb]
+	var erster := _schon.is_empty()
+	_schon.append(wen)
 	_schlag_ort = wen.mitte()
-	wen.schlag(vor * _hieb[4] + Vector3.UP * (3.4 if _hieb[6] else 0.0), _hieb[6], _hieb[5] * welt.geraet.WUNDE)
-	welt.banden.matt = false
-	var geblockt: bool = welt.banden.geblockt
-	if _hieb[6] and not geblockt and not _matt:      # das Ende einer Folge raeumt auf: grosse Tritte drei, der Haken einen
-		_reisse_mit(wen, vor, 3 if _hieb[4] >= 11.0 else 1)
-	welt.banden.womit = ""
-	if geblockt:
-		welt.klang.kurz("block", -3.0, randf_range(0.94, 1.08))
-		_wucht(0.03, 0.03, 0.0, 0.0)
+	# dorthin fliegt er und spritzt es: wohin die Klinge zieht
+	var w: Vector3 = wen.global_position - welt.spieler.global_position
+	w.y = 0.0
+	w = w.normalized() if w.length() > 0.1 else vor
+	var links := Vector3(vor.z, 0, -vor.x)
+	var zug: Vector3 = {"breit": w * 0.8 + links * 0.7, "oben": w, "sturm": w * 0.5 + links * 0.5 + vor * 0.4}[_hieb].normalized()
+	if wen.unten() and not wen.was == "tot":
+		wen.zertreten(vor * 2.0, true)
 	else:
-		welt.klang.kurz("eisentritt" if _hieb[7] == "tritt" or _hieb[0] == "lowk" else "eisenfaust", -1.0 if _hieb[6] else -3.0, randf_range(0.94, 1.06))
-		if _hieb[6]:
-			welt.fetzen.splitter(wen.mitte() + Vector3.UP * (0.5 if _hieb[7] != "tritt" else 0.1), vor * 3.5, 4)
-		if wen.was not in ["tot", "weg"]:
-			wen.starr = 0.034
-		_wucht(0.09 if _hieb[6] else 0.06, 0.13 if _hieb[6] else 0.06, 6.0 if _hieb[6] else 2.0, 0.055 if _hieb[6] else 0.03)
-	welt.menschen.schreck(wen.global_position, 10.0)
+		var um: bool = randf() < h.um
+		welt.banden.womit = "klinge"
+		welt.banden.geblockt = false
+		wen.schlag(zug * h.wucht + Vector3.UP * (2.6 if um and _hieb != "oben" else 0.0), um, h.wunde)
+		welt.banden.womit = ""
+		if welt.banden.geblockt:
+			welt.klang.kurz("katana_klirr", -2.0, randf_range(0.94, 1.06))
+			_wucht(0.034, 0.05, 1.0, 0.0)
+			return
+	welt.klang.kurz("katana_schnitt", -1.0 if erster else -5.0, randf_range(0.93, 1.07))
+	if erster or _schon.size() == 3:
+		welt.blut.treffer(wen.mitte() + Vector3.UP * 0.3, zug, 0.8)
+	welt.geraet.beflecke(_hieb, 0.10)
+	if wen.was not in ["tot", "weg"]:
+		wen.starr = 0.034
+	if erster:
+		_wucht(0.07 if _hieb == "oben" else 0.05, 0.14 if _hieb == "oben" else 0.09, 7.0 if _hieb == "oben" else 3.0, 0.07)
+		welt.menschen.schreck(wen.global_position, 11.0)
+	else:
+		welt.spieler.beschmiere(0.035)
 
 
 ## Der Arm fegt weiter: wer dicht daneben steht (nur Schlaeger), fliegt mit.
@@ -722,19 +757,6 @@ func _wucht(steckt: float, ruck: float, ran: float, blut: float) -> void:
 	welt.kamera.stoss(ruck)
 	welt.kamera.ran(ran)
 	welt.spieler.beschmiere(blut)
-
-
-func _konter_trifft(vor: Vector3) -> void:
-	var wen := _konter_wen
-	_konter_wen = null
-	if wen == null or wen.gehalten or wen.was in ["tot", "weg"] or wen.global_position.distance_to(welt.spieler.global_position) > SCHLAG_WEIT + 1.0:
-		return
-	wen.gekontert(vor, draussen())
-	welt.klang.kurz("konter", 0.0, randf_range(0.95, 1.05))
-	if draussen():
-		welt.klang.kurz("pranke", -5.0, 1.0)
-	_wucht(0.11, 0.13, 7.0, 0.12)
-	welt.menschen.schreck(wen.global_position, 12.0)
 
 
 func _auto_vor(p: Vector3, vor: Vector3, weit: float) -> Dictionary:
@@ -1159,7 +1181,6 @@ func takt(delta: float, stick: float) -> void:
 	_schlag_takt(schlag_alt)
 	var schmetter_alt := _schmetter_t
 	_schmetter_t += delta
-	_druck_t += delta
 	if schmetter_alt < 0.3 and _schmetter_t >= 0.3 and traegt is Mensch:
 		_schmetter_knall()
 	_pack_t += delta

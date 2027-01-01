@@ -1,10 +1,9 @@
 extends "res://tools/banden.gd"
 ## Pruefung der Kampfregeln (kern/kampf.gd, greifarme.gd, schlaeger.gd).
-## TEIL=zuege (jede Aktion einzeln) schwer (WIE=wild/halten/kontern/arme, NR=Ort, SAAT: wer gewinnt wie schnell?) bild (WAS=..., OUT)
+## TEIL=zuege (jede Aktion einzeln) schwer (WIE=wild/halten/arme, NR=Ort, SAAT: wer gewinnt wie schnell?) bild (WAS=..., OUT)
 
 var m_: Node3D
 var b0 := 0
-var zuletzt_ := 0
 
 
 func _initialize() -> void:
@@ -13,7 +12,7 @@ func _initialize() -> void:
 	match OS.get_environment("TEIL"):
 		"schwer": schritte = [[_da, 200], [_schwer_, 7000]]
 		"bild": schritte = [[_da, 200], [_aufnahme, 400]]
-		_: schritte = [[_da, 200], [_block, 400], [_konter.bind(false), 150], [_konter.bind(true), 150], [_stampf, 300], [_schmetter, 400], [_zeit, 200], [_reihe, 500]]
+		_: schritte = [[_da, 200], [_block, 800], [_stampf, 300], [_schmetter, 400], [_zeit, 200], [_reihe, 500]]
 
 
 ## Nur einer steht vor mir, die anderen sind weg.
@@ -66,27 +65,8 @@ func _block(b: int) -> void:
 				merk.falsch = true
 		elif m_.leben < 1.0:
 			merk.treffer += 1
-	if b == 399:
+	if b == 799:
 		_pruef("manche Faustschlaege werden geblockt, die meisten treffen", merk.block >= 1 and merk.treffer >= 3 and not merk.has("falsch"), merk)
-
-
-func _konter(b: int, arme: bool) -> void:
-	if b == 0:
-		_arme(arme)
-		merk = {"text": "", "wert": 1.0}
-	if b == 40:
-		_allein(1.2, "keule")
-		m_._folge = 0
-		m_._hol_aus(m_.HIEBE["keule"][0])
-	if b > 40 and b < 68 and merk.text != "Kontern":
-		merk.text = spiel.steuerung._schlag
-	if b == 66:
-		_knopf("schlagen")
-	if b == 100:
-		_pruef("Knopf heisst Kontern", merk.text == "Kontern", merk.text)
-		_pruef("gekontert mit %s" % ("Greifarmen" if arme else "Faeusten"), m_.waffe == "" and (m_.brueche.has("arm_r") or m_.ab.has("unterarm_r")) and m_.leben < 1.0 and spiel.leben.wert == 1.0, [m_.was, m_.brueche, m_.ab, m_.leben, spiel.leben.wert])
-	if b == 149:
-		_pruef("Keule liegt am Boden", b_._waffen.any(func(w): return w.k.visible and absf(w.k.global_position.y - spiel.spieler.position.y) < 0.6), b_._waffen.map(func(w): return w.k.global_position.y - spiel.spieler.position.y if w.k.visible else 99))
 
 
 func _stampf(b: int) -> void:
@@ -167,6 +147,8 @@ func _reihe(b: int) -> void:
 	if b > 24:
 		m_._pause = 2.0
 		m_._gewehrt = 9
+		if m_.was != "tot":
+			m_.leben = 1.0
 		if m_.was == "kampf" or m_.was == "taumelt":
 			_knopf("schlagen")
 		merk.art[spiel.spieler.figur.jetzt] = true
@@ -177,12 +159,12 @@ func _reihe(b: int) -> void:
 		seit = 499
 
 
-## Ein Spieler mit etwa 0,25 s Reaktion. wild = nur druecken, kontern = wartet auf das Zeichen, arme = Greifarme
+## Ein Spieler mit etwa 0,25 s Reaktion. wild = nur druecken, halten = Finger bleibt liegen, arme = Greifarme
 func _schwer_(b: int) -> void:
 	var wie := OS.get_environment("WIE")
 	if b == 0:
 		_arme(wie == "arme")
-		merk = {"fl": 0, "min": 1.0, "konter": 0, "warnt": 0, "ende": ""}
+		merk = {"fl": 0, "min": 1.0, "ende": ""}
 	if b == 30:
 		_wecke()
 	if b < 30 or merk.ende != "":
@@ -198,7 +180,7 @@ func _schwer_(b: int) -> void:
 		for m in lebt:
 			if not OS.get_environment("LAUT").is_empty():
 				print("    uebrig: ", m.was, " bei ", m.position, " von mir ", m.position - spiel.spieler.position, " stockt ", m._stockt, " gibt auf ", m.gibt_auf, " leben ", m.leben, " ueber ", m.ueber, " nachschub ", m.nachschub, " ab ", m.ab)
-		print("  SCHWER ", wie, " Saat ", OS.get_environment("SAAT"), ": ", merk.ende, " nach %.0f s, Leben mindestens %.2f, Gegner uebrig %d, Konter %d, Flaschen %d" % [(b - 30) / 60.0, merk.min, lebt.size(), merk.konter, merk.fl], ", Nachschub uebrig ", rest_, ", hoechstens da ", merk.da, ", um mich ", merk.nah)
+		print("  SCHWER ", wie, " Saat ", OS.get_environment("SAAT"), ": ", merk.ende, " nach %.0f s, Leben mindestens %.2f, Gegner uebrig %d, Flaschen %d" % [(b - 30) / 60.0, merk.min, lebt.size(), merk.fl], ", Nachschub uebrig ", rest_, ", hoechstens da ", merk.da, ", um mich ", merk.nah)
 		seit = 6999
 		return
 	if lebt.is_empty():
@@ -209,36 +191,26 @@ func _schwer_(b: int) -> void:
 	spiel.kamera.gier = lerp_angle(spiel.kamera.gier, atan2(d.x, d.z), 0.15)
 	d.y = 0
 	spiel.steuerung.stick = Vector2(0, -0.6) if d.length() > (3.0 if wie == "arme" else 1.7) else Vector2.ZERO
-	merk.warnt = merk.warnt + 1 if spiel.steuerung._schlag == "Kontern" else 0
 	if wie == "halten":
 		spiel.steuerung.gehalten["schlagen"] = true
-	elif wie == "kontern":
-		if merk.warnt == 8:
-			_knopf("schlagen")
-			merk.konter += 1
-		elif merk.warnt == 0 and b % 20 == 0 and b - zuletzt_ > 24 and not b_.leute.any(func(m): return m.holt_aus() > 0.0 and m.position.distance_to(spiel.spieler.position) < 2.5):
-			_knopf("schlagen")
-			zuletzt_ = b
-	elif b % (26 if wie == "arme" else 30 if wie == "lahm" else 12) == 0:
+	elif b % (26 if wie == "arme" else 78 if wie == "lahm" else 12) == 0:
 		_knopf("schlagen")
 
 
 func _aufnahme(b: int) -> void:
 	var was_ := OS.get_environment("WAS")
 	var ab_ := 60
-	var fotos_: Array = {"konter": [68, 76, 82, 88, 96, 120], "stampf": [70, 78, 82, 100, 145, 160], "schmetter": [66, 72, 76, 80, 90, 130],
+	var fotos_: Array = {"stampf": [70, 78, 82, 100, 145, 160], "schmetter": [66, 72, 76, 80, 90, 130],
 		"reihe": [66, 92, 122, 150, 156, 175], "warnung": [44, 50, 56, 62, 70, 80]}[was_]
 	RenderingServer.render_loop_enabled = b < 3 or fotos_.any(func(f): return b >= f - 4 and b <= f)
 	if b == 2:
 		_arme(was_ == "schmetter")
 	if b == 30:
-		_allein(1.2 if was_ != "schmetter" else 1.6, "keule" if was_ in ["konter", "warnung"] else "")
+		_allein(1.2 if was_ != "schmetter" else 1.6, "keule" if was_ == "warnung" else "")
 		m_._pause = 9.0
 		m_._gewehrt = 9
-	if was_ in ["konter", "warnung"] and b == 40:
+	if was_ == "warnung" and b == 40:
 		m_._hol_aus(m_.HIEBE["keule"][0])
-	if was_ == "konter" and b == 62:
-		_knopf("schlagen")
 	if was_ == "stampf":
 		if b == 34:
 			m_._lege(m_.position)
