@@ -148,6 +148,7 @@ func _ready() -> void:
 func _los() -> void:
 	steuerung.leeren()
 	anzeige.messung = preload("res://kern/messung.gd").new()
+	anzeige.vorher = preload("res://kern/vorwaermen.gd").zahl()
 	regler.anfang()
 
 

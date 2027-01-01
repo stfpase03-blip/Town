@@ -5,11 +5,11 @@ extends CanvasLayer
 
 signal fertig
 
-const MITLAUFEN := 45          # so viele Bilder verdeckt mitspielen
+const Vorwaermen := preload("res://kern/vorwaermen.gd")
 
 var welt: Node3D
 var _balken: ColorRect
-var _bilder := 0
+var _warm: RefCounted           # kern/vorwaermen.gd
 var _breit := 420.0
 
 
@@ -50,8 +50,11 @@ func _process(_delta: float) -> void:
 		if teil >= 1.0:
 			get_viewport().disable_3d = false
 			get_tree().paused = false
+			_warm = Vorwaermen.new()
+			_warm.beginne(welt)
 		return
-	_bilder += 1
-	if _bilder >= MITLAUFEN:
+	_balken.size.x = minf(_breit, _balken.size.x + 0.3)
+	if _warm.bild():
+		_warm.ende()
 		fertig.emit()
 		queue_free()

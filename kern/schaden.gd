@@ -87,6 +87,13 @@ func _probe(unten: Vector3) -> void:
 	stellen.append(st)
 
 
+## Ein Krater vor der Kamera (kern/vorwaermen.gd)
+func _male_probe(ort: Vector3, n: Vector3) -> void:
+	var st := {"ort": ort, "n": n, "s": 0.6, "r": 0.4, "seed": 0.5, "flaeche": [], "scheiben": [], "mauer": true, "mi": null}
+	_male(st, true)
+	stellen.append(st)
+
+
 func _physics_process(delta: float) -> void:
 	_pause -= delta
 	_wurf_pause -= delta

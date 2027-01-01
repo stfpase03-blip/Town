@@ -3,6 +3,9 @@ extends Label
 
 const Messung := preload("res://kern/messung.gd")
 
+const Vorwaermen := preload("res://kern/vorwaermen.gd")
+
+var vorher := 0           # so viel war nach dem Laden schon uebersetzt
 var messung := Messung.new()
 var _takt := 0.0
 var regler: Node
@@ -28,9 +31,11 @@ func _process(delta: float) -> void:
 	_takt -= delta
 	if _takt <= 0.0:
 		_takt = 0.5
-		# Rechnen = Zeit des Prozessors je Bild; ist die klein und es ruckelt trotzdem, liegt es an der Grafik
-		var rechnen := (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
-		# Zeichnen = Prozessor fuer die Grafik, Grafik = der Grafikchip selbst
+		# Rechnen = Prozessor je Bild: Spiel + ein Physikschritt (bei unter 60 Bildern laufen zwei je Bild)
+		var spiel := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		var physik := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		# Zeichnen = Prozessor fuer die Grafik. Neu = was der Grafikchip seit dem Laden noch uebersetzen musste (soll 0
+		# sein, sonst fehlt etwas in kern/vorwaermen.gd). Die Zeit des Grafikchips selbst misst das iPhone nicht.
 		var bild := get_viewport().get_viewport_rid()
-		text = "%d Bilder/s\nHänger %.0f ms (seit Start %.0f)\nRechnen %.0f, Zeichnen %.0f, Grafik %.0f ms, Stufe %d" % [Engine.get_frames_per_second(), messung.jetzt, messung.schlimmst, rechnen,
-			RenderingServer.viewport_get_measured_render_time_cpu(bild), RenderingServer.viewport_get_measured_render_time_gpu(bild), regler.stufe if regler else 0]
+		text = "%d Bilder/s\nHänger %.0f ms (seit Start %.0f)\nRechnen %.0f + %.0f, Zeichnen %.0f ms, Neu %d, Stufe %d" % [Engine.get_frames_per_second(), messung.jetzt, messung.schlimmst, spiel, physik,
+			RenderingServer.viewport_get_measured_render_time_cpu(bild), Vorwaermen.zahl() - vorher, regler.stufe if regler else 0]
