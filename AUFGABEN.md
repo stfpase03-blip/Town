@@ -56,7 +56,9 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
   - Die Leute kämpfen verschieden (jeder mit etwas anderem).
   - Jedes Oberhaupt hat etwas Besonderes, auch Robotertechnik, aber realistisch und überschaubar, nie unbesiegbar.
   - Jede Gang kämpft gegen jede. Besiegte tauchen irgendwo wieder auf und wachsen neu. Es gibt nie einen endgültigen Gewinner.
-- Seine Überlegung: begehbare Häuser wieder herausnehmen, weil man drinnen nichts tun kann. Gemessen (hier, nicht iPhone): laufend etwa 2 % der Rechenzeit, Aufstellen kurz bis 2 ms. Empfohlen: zumachen, Bunker behalten. Wartet auf sein Wort.
+- Plan (von ihm mit „weiter“ bestätigt): 1. Häuser zumachen, 2. Kämpfe besser und brutaler, 3. drei Gangs mit Gebieten und Oberhaupt, 4. alle 15 Gangs, die sich gegenseitig bekämpfen.
+  - [x] 1. Häuser, Villen und Läden sind zu, nur der Bunker bleibt offen (wartet auf seinen Test). Kampf hier gemessen: 2,6 → 2,1 ms je Bild. Stand davor: `48ab8d6`.
+  - [ ] 2. Kämpfe besser und brutaler
 - Vorschlag zum Anfangen: nur EIN Viertel mit drei Wellen, gemischten Gegnern und einem Boss.
 
 ## ERST SPÄTER, nur wenn er es sagt

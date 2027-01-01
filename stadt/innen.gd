@@ -18,6 +18,9 @@ const Z1 := -9.2
 const HINTEN := -6.75           # Rueckwand des Treppenhauses
 const A := -4.7                 # Treppenlaeufe zwischen A (innen, Stockwerk) und B (vorn, halbe Hoehe)
 const B := -2.0
+## Haeuser, Villen und Laeden zum Hineingehen? Aus (sein Wunsch: drinnen kann man nichts tun, Kampf ist wichtiger).
+## Aus = ueberall feste Koerper und geschlossene Tueren, kern/haeuser.gd tut nichts. Nach dem Umschalten neu backen, tools/wege.gd.
+const BEGEHBAR := false
 const SPALT := 0.25             # halbes Treppenauge
 const TIEF := -9.25             # so tief ist das Haus hohl
 const DECKE := 2.78
@@ -105,6 +108,14 @@ static func dachflaeche(n: RefCounted, L: float, D: float, top: float, eing: Arr
 		platte.call(ab, e[0] - X, A, F)
 		ab = e[0] + X
 	platte.call(ab, L, A, F)
+
+
+## Geschlossene Tuer im Stadtnetz an der Stelle p (Angel links unten); baue = Funktion, die das Blatt in n setzt
+static func zu(n: RefCounted, p: Transform3D, baue: Callable) -> void:
+	var alt: Transform3D = n.basis
+	n.basis = alt * p
+	baue.call()
+	n.basis = alt
 
 
 ## Das Haeuschen auf dem Dach, von aussen
@@ -442,8 +453,11 @@ static func nummer(k: int) -> Dictionary:
 
 
 ## Tuerblatt: Angel bei x = 0, geschlossen in Richtung +x, y ab Boden, Dicke um z = 0
-static func blatt(art: String, nr := 0) -> Dictionary:
+## ziel: gleich in dieses Netz bauen (geschlossene Tuer im Stadtnetz)
+static func blatt(art: String, nr := 0, ziel: RefCounted = null) -> Dictionary:
 	var m := _neu(400 + nr)
+	if ziel:
+		m.n = ziel
 	var n: RefCounted = m.n
 	match art:
 		"haus":

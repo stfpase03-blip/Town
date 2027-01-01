@@ -21,6 +21,7 @@ var _kugel := PhysicsShapeQueryParameters3D.new()
 var _mitte := PhysicsShapeQueryParameters3D.new()
 var _gemerkt := {}           # Koerper einer Zelle -> {Form: Ergebnis von _kasten}
 var _auto_shader: Shader
+var _stoff_auto: ShaderMaterial      # wie stoff, fuer Autos im Verkehr
 var _autos := {}             # GeometryInstance3D oder WagenBild -> Sekunden
 var _takt := 0
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 	s.code = (Material_.welt.shader as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define DURCHBLICK")
 	stoff.shader = s
 	stoff.set_shader_parameter("tex", Material_.welt.get_shader_parameter("tex"))
+	_stoff_auto = stoff.duplicate()
 	_auto_shader = Shader.new()
 	_auto_shader.code = (preload("res://shader/auto.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define DURCHBLICK")
 	_kugel.shape = SphereShape3D.new()
@@ -133,7 +135,12 @@ func _kasten(k: CollisionObject3D, nr: int) -> Dictionary:
 	var form := k.shape_owner_get_shape(o, nr - k.shape_owner_get_shape_index(o, 0)) as BoxShape3D
 	if form:
 		var lang := maxf(form.size.x, form.size.z)
-		if lang <= 7.0 and lang >= 1.2 and form.size.y <= 3.0 and form.size.y >= 0.5:
+		# Festes in der Stadt nur, wenn es genau die Masse eines Autos hat (Kram.auto, Auto.parke: Unterteil, Kabine),
+		# sonst loest sich eine Mauer auf und man schaut ins Haus
+		var b := form.size.x
+		var auto := not fest or form.size.z > 4.0 and (absf(b - 1.8) < 0.01 or absf(b - 1.85) < 0.01) \
+			or absf(form.size.z - 1.9) < 0.01 and (absf(b - 1.55) < 0.01 or absf(b - 1.5) < 0.01)
+		if auto and lang <= 7.0 and lang >= 1.2 and form.size.y <= 3.0 and form.size.y >= 0.3:
 			e = {"halb": form.size * 0.5, "lage": k.shape_owner_get_transform(o)}
 	if fest:
 		if not _gemerkt.has(id):
@@ -148,7 +155,8 @@ func _zeige_plaetze(delta: float) -> void:
 	if _plaetze.is_empty() and _autos.is_empty():
 		return
 	var lage: Array[Projection] = []
-	var halb := PackedVector4Array()
+	var halb := PackedVector4Array()          # nur Schrottautos der Stadt
+	var halb_auto := PackedVector4Array()     # nur fahrende und lose Autos: sonst loest sich die Wand daneben mit auf
 	for i in range(_plaetze.size() - 1, -1, -1):
 		var p: Dictionary = _plaetze[i]
 		p.da -= delta
@@ -161,16 +169,22 @@ func _zeige_plaetze(delta: float) -> void:
 			continue
 		var t: Transform3D = p.k.global_transform * p.lage
 		lage.append(Projection(t.affine_inverse()))
-		halb.append(Vector4(p.halb.x, p.halb.y, p.halb.z, p.w))
-		if p.k.is_in_group("auto"):
+		var ist_auto: bool = p.k.is_in_group("auto")
+		var mass := Vector4(p.halb.x, p.halb.y, p.halb.z, p.w)
+		halb.append(Vector4.ZERO if ist_auto else mass)
+		halb_auto.append(mass if ist_auto else Vector4.ZERO)
+		if ist_auto:
 			_auto(p.k)
 		elif _takt % 10 == 0 or p.w < 0.2:
 			_merke(_zelle(p.k), t * AABB(-p.halb, p.halb * 2.0))
 	while lage.size() < 4:
 		lage.append(Projection.IDENTITY)
 		halb.append(Vector4.ZERO)
+		halb_auto.append(Vector4.ZERO)
 	stoff.set_shader_parameter("sicht_kasten", lage)
 	stoff.set_shader_parameter("sicht_halb", halb)
+	_stoff_auto.set_shader_parameter("sicht_kasten", lage)
+	_stoff_auto.set_shader_parameter("sicht_halb", halb_auto)
 	for a in _autos.keys():
 		if not is_instance_valid(a):
 			_autos.erase(a)
@@ -178,11 +192,11 @@ func _zeige_plaetze(delta: float) -> void:
 		_autos[a] -= delta
 		var aus: bool = _autos[a] <= 0.0
 		if a is GeometryInstance3D:
-			a.material_override = null if aus else stoff
+			a.material_override = null if aus else _stoff_auto
 		else:
 			a.mat.shader = preload("res://shader/auto.gdshader") if aus else _auto_shader
 			a.mat.set_shader_parameter("sicht_kasten", lage)
-			a.mat.set_shader_parameter("sicht_halb", halb)
+			a.mat.set_shader_parameter("sicht_halb", halb_auto)
 		if aus:
 			_autos.erase(a)
 

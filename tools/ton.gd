@@ -10,6 +10,8 @@ func _initialize() -> void:
 	spiel = load("res://start.tscn").instantiate()
 	root.add_child(spiel)
 	schritte = [[_sprung.bind(false), 110], [_sprung.bind(true), 160], [_faust, 90], [_pranke, 120], [_packen, 460], [_dinge, 430], [_unfall, 90], [_krach, 130], [_stimmen, 5], [_villen, 200], [_meer, 100], [_koloss, 200], [_insel, 350], [_horn, 60], [_verletzt, 90], [_knall, 420], [_haeuser, 620], [_stadtlaeden, 460], [_schlaeger, 200]]
+	if not load("res://stadt/innen.gd").BEGEHBAR:      # Haeuser sind zu: keine Tueren zu hoeren
+		schritte = schritte.filter(func(p): return not p[0].get_method() in [&"_haeuser", &"_stadtlaeden"])
 
 
 func _process(d: float) -> bool:

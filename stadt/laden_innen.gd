@@ -475,8 +475,10 @@ const NUSS := Color(0.3, 0.19, 0.12)
 
 
 ## Ladentuer: Metallrahmen mit Glas (Angel links unten, z nach aussen), Rahmen in der Farbe des Ladens
-static func blatt(name: String, breit: float, hoch: float) -> Dictionary:
+static func blatt(name: String, breit: float, hoch: float, ziel: RefCounted = null) -> Dictionary:
 	var m := Innen._neu(970)
+	if ziel:
+		m.n = ziel
 	var n: RefCounted = m.n
 	var f: Color = {"stadt_baeckerei": Color(0.5, 0.3, 0.16), "stadt_cafe": Color(0.16, 0.3, 0.26), "stadt_pizza": Color(0.6, 0.12, 0.1),
 		"stadt_buecher": Color(0.34, 0.2, 0.12), "stadt_schuhe": Color(0.14, 0.22, 0.42), "stadt_frisoer": Color(0.16, 0.34, 0.36)}[name]
@@ -485,8 +487,9 @@ static func blatt(name: String, breit: float, hoch: float) -> Dictionary:
 	var glas := Color(0.13, 0.2, 0.26)
 	n.platte(Vector3(0.13, 0.3, -0.07), Vector3(breit - 0.13, 0.3, -0.07), Vector3(breit - 0.13, hoch - 0.14, -0.07), Vector3(0.13, hoch - 0.14, -0.07), glas, Netz.GLATT, Netz.METALL)
 	# Schild "offen" an der Scheibe, von aussen
-	_k(m, breit * 0.5 - 0.26, breit * 0.5 + 0.26, 1.5, 1.74, -0.066, -0.05, Color(0.1, 0.1, 0.1))
-	Schrift.schreibe(n, Vector3(breit * 0.5, 1.62, -0.04), "OFFEN", 0.12, Color(0.5, 1.0, 0.6), Netz.NEON, 0.008)
+	if ziel == null:
+		_k(m, breit * 0.5 - 0.26, breit * 0.5 + 0.26, 1.5, 1.74, -0.066, -0.05, Color(0.1, 0.1, 0.1))
+		Schrift.schreibe(n, Vector3(breit * 0.5, 1.62, -0.04), "OFFEN", 0.12, Color(0.5, 1.0, 0.6), Netz.NEON, 0.008)
 	for z: float in [0.02, -0.16]:
 		n.schlauch([Vector3(breit - 0.17, 0.95, z), Vector3(breit - 0.17, 1.45, z)], 0.018, STAHL, Netz.METALL, 6)
 		for y: float in [1.0, 1.4]:

@@ -155,7 +155,7 @@ static func _haus(n: RefCounted, T: Transform3D, x0: float, x1: float, z0: float
 	var top := erd + stock * STOCK + 0.5
 	for i in 4:
 		var L := _wand(n, T, x0, z0, x1, z1, i)
-		_front(n, L, g, erd, top, farbe, _offen(L) if i == tuer else [])
+		_front(n, L, g, erd, top, farbe, _offen(L) if i == tuer and Innen.BEGEHBAR else [])
 		if L < 15.0:
 			n.flaechen.pop_back()          # Giebel ohne Fenster
 			_k(n, L * 0.5 - 1.1, L * 0.5 + 1.1, erd, top, 0.0, 0.07, akzent, Netz.BETON)
@@ -167,6 +167,11 @@ static func _haus(n: RefCounted, T: Transform3D, x0: float, x1: float, z0: float
 		elif g < erd:
 			Kram.beschmiere(n, L, g, schmier, rng)
 	Kram.setze(n, T)
+	if not Innen.BEGEHBAR:
+		n.platte(Vector3(x0, top, z1), Vector3(x1, top, z1), Vector3(x1, top, z0), Vector3(x0, top, z0), Color(0.3, 0.3, 0.31), Netz.DACH)
+		n.fest_kiste(Vector3((x0 + x1) * 0.5, (top + g - 1.5) * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, top - g + 1.5, z1 - z0))
+		_dach(n, x0, x1, z0, z1, top, rng)
+		return top
 	var L := _wand(n, T, x0, z0, x1, z1, tuer)
 	_koerper(n, L, (z1 - z0) if tuer % 2 == 0 else (x1 - x0), g, erd, stock, top, _offen(L), rng)
 	Kram.setze(n, T)
@@ -403,11 +408,13 @@ static func _balkon(n: RefCounted, x: float, y: float, farbe: Color, akzent: Col
 			_k(o, a + 0.2 + i * 0.75, a + 0.75 + i * 0.75, y + 0.08, y + ho, 0.15, 0.8, [Color(0.55, 0.42, 0.26), Color(0.5, 0.5, 0.5), Color(0.3, 0.22, 0.2)][i], Netz.GLATT)
 
 
-## offen: dahinter ist ein Treppenhaus (die Tuer selbst haengt kern/haeuser.gd ein), sonst zugenagelt
+## offen: richtige Haustuer (begehbar: dahinter ein Treppenhaus, die Tuer haengt kern/haeuser.gd ein), sonst zugenagelt
 static func _eingang(n: RefCounted, x: float, g: float, erd: float, akzent: Color, rng: RandomNumberGenerator, name: String, offen := true) -> void:
 	var o := maxf(erd, g + 2.7) + 0.05
 	for t: Array in Innen.stuecke(x - 1.7, x + 1.7, g, o, [[x - Innen.TUER_B, x + Innen.TUER_B, g, g + Innen.TUER_H]] if offen else []):
 		_k(n, t[0], t[1], t[2], t[3], 0.0, 0.12, akzent.darkened(0.2), Netz.BETON)
+	if offen and not Innen.BEGEHBAR:
+		Innen.zu(n, Transform3D(Basis(), Vector3(x - Innen.TUER_B + 0.01, g, 0.05)), func(): Innen.blatt("haus", 0, n))
 	# Vordach auf zwei Scheiben
 	_k(n, x - 1.8, x + 1.8, g + 2.5, g + 2.68, 0.1, 1.9, BETON, Netz.BETON)
 	n.fest_huelle(Vector3(x, g + 2.6, 1.0), Vector3(3.6, 0.2, 1.8))
@@ -690,12 +697,17 @@ static func _zentrum(n: RefCounted, T: Transform3D, rng: RandomNumberGenerator) 
 	var grau := Color(0.55, 0.54, 0.5)
 	var loch := []
 	for i in laeden.size():
-		if i != 2:
+		if i != 2 and Innen.BEGEHBAR:
 			loch.append([i * b + Innen.LT0, i * b + Innen.LT0 + Innen.LT_B, y, y + Innen.LT_H])
 			Innen.laden_hohl(n, i * b, y, 4.4)
 			n.tueren.append([n.basis * Transform3D(Basis(), Vector3(i * b, y, 0)), Innen.LAEDEN[[0, 1, 0, 2, 3][i]]])
-	n.fest_kiste(Vector3(L * 0.5, y + 2.2, (-13.0 + Innen.LADEN_T) * 0.5), Vector3(L, 4.4, 13.0 + Innen.LADEN_T))
-	n.fest_kiste(Vector3(2.5 * b, y + 2.2, Innen.LADEN_T * 0.5), Vector3(b, 4.4, -Innen.LADEN_T))
+		elif i != 2:
+			Innen.zu(n, Transform3D(Basis(), Vector3(i * b + Innen.LT0, y, 0.045)), func(): Innen.blatt("laden", 0, n))
+	if Innen.BEGEHBAR:
+		n.fest_kiste(Vector3(L * 0.5, y + 2.2, (-13.0 + Innen.LADEN_T) * 0.5), Vector3(L, 4.4, 13.0 + Innen.LADEN_T))
+		n.fest_kiste(Vector3(2.5 * b, y + 2.2, Innen.LADEN_T * 0.5), Vector3(b, 4.4, -Innen.LADEN_T))
+	else:
+		n.fest_kiste(Vector3(L * 0.5, y + 2.2, -6.5), Vector3(L, 4.4, 13.0))
 	for t: Array in Innen.stuecke(0.0, L, y, y + 4.4, loch):
 		n.platte(Vector3(t[0], t[2], 0), Vector3(t[1], t[2], 0), Vector3(t[1], t[3], 0), Vector3(t[0], t[3], 0), grau, Netz.BETON)
 	n.platte(Vector3(0, y, -13), Vector3(0, y, 0), Vector3(0, y + 4.4, 0), Vector3(0, y + 4.4, -13), grau, Netz.BETON)

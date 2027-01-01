@@ -501,7 +501,7 @@ static func _riegel(n: RefCounted, T: Transform3D, L: float, D: float, stock: in
 			if i == 0:
 				Schrift.schreibe(n, Vector3(l * 0.5, th + 1.25, 0.12), name, 0.9, Color(0.9, 0.88, 0.8), Netz.MATT, 0.05)
 		else:
-			S._front(n, l, 0.0, erd, top, farbe, _offen(l) if i == 0 else [])
+			S._front(n, l, 0.0, erd, top, farbe, _offen(l) if i == 0 and S.Innen.BEGEHBAR else [])
 		_k(n, -0.05, l + 0.05, top - 0.35, top + 0.6, -0.3, 0.12, farbe.darkened(0.25), Netz.BETON)
 		n.fest_kiste(Vector3(l * 0.5, top + 0.25, -0.09), Vector3(l, 0.75, 0.42))
 		var ab := 3 if tor else 0             # ueber dem Durchgang faengt es hoeher an
@@ -538,6 +538,10 @@ static func _riegel(n: RefCounted, T: Transform3D, L: float, D: float, stock: in
 			n.platz("rauchen", Vector3(s * (halb - 0.5), 0, 1.5), -s * PI * 0.5)
 		_fest(n, x0, -x0, th, top, z0, -z0)
 		S._q(n, -halb, halb, th, th + 0.2, z0, -z0, farbe.darkened(0.45), Netz.BETON, "u")
+		S._dach(n, x0, -x0, z0, -z0, top, rng)
+	elif not S.Innen.BEGEHBAR:
+		_flach(n, x0, -x0, z0, -z0, top, Color(0.3, 0.3, 0.31), Netz.DACH)
+		_fest(n, x0, -x0, -1.5, top, z0, -z0)
 		S._dach(n, x0, -x0, z0, -z0, top, rng)
 	else:
 		S._koerper(n, S._wand(n, T, x0, z0, -x0, -z0, 0), D, 0.0, erd, stock, top, _offen(L), rng)

@@ -1234,8 +1234,10 @@ static func _spanisch(m: Dictionary, wand: Color, fliese: Color, akzent: Color) 
 
 # ---------------------------------------------------------------- Tuerblaetter: Angel links unten bei 0, z nach aussen
 
-static func blatt(name: String, breit: float, hoch: float, art: int) -> Dictionary:
+static func blatt(name: String, breit: float, hoch: float, art: int, ziel: RefCounted = null) -> Dictionary:
 	var m := Innen._neu(950)
+	if ziel:
+		m.n = ziel
 	var n: RefCounted = m.n
 	if art == TUER:
 		var f: Color = {"villa_kubus": Color(0.46, 0.31, 0.19), "villa_block": Color(0.2, 0.2, 0.21), "villa_glas": Color(0.62, 0.2, 0.12), "villa_party": Color(0.62, 0.2, 0.12), "villa_club": Color(0.62, 0.2, 0.12)}.get(name, Color(0.36, 0.2, 0.11))

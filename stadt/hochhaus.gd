@@ -7,6 +7,7 @@ extends RefCounted
 const Netz := preload("res://bau/netz.gd")
 const Schrift := preload("res://bau/schrift.gd")
 const LI := preload("res://stadt/laden_innen.gd")
+const Innen := preload("res://stadt/innen.gd")
 
 const LAEDEN := ["BÄCKEREI", "CAFE", "BÜCHER", "APOTHEKE", "BLUMEN", "PIZZA", "KIOSK", "FRISÖR", "SCHUHE", "MUSIK", "OBST", "FAHRRAD", "KINO", "EIS", "UHREN", "METZGEREI"]
 
@@ -104,7 +105,7 @@ static func baue(n: RefCounted, x0: float, z0: float, x1: float, z1: float, rng:
 		_dachflaeche(n, a0, c0, a1, c1, oben, farbe)
 		n.fest_kiste(Vector3((a0 + a1) * 0.5, (unten + oben) * 0.5, (c0 + c1) * 0.5), Vector3(a1 - a0, oben - unten, c1 - c0))
 		unten = oben
-	if offen[0] < 0:
+	if offen[0] < 0 or not Innen.BEGEHBAR:
 		n.fest_kiste(Vector3((x0 + x1) * 0.5, SOCKEL * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, SOCKEL, z1 - z0))
 	else:
 		var breit := _wand_setzen(n, x0, z0, x1, z1, offen[0])
@@ -164,14 +165,19 @@ static func _laden_front(n: RefCounted, a: float, b: float, m: float, stein: Col
 	_k(n, t0, t1, 0.0, LI.BODEN - 0.005, z - 0.01, 0.03, stein.lightened(0.25))
 	for q: Array in [[t0, t0 + 0.04, LI.BODEN, oben], [t1 - 0.04, t1, LI.BODEN, oben], [t0 + 0.04, t1 - 0.04, oben - 0.04, oben]]:
 		_k(n, q[0], q[1], q[2], q[3], z - 0.034, z - 0.024, METALL)
-	# dunkle Rueckwand ganz hinten: von weitem, wenn der Laden noch nicht steht
-	_f(n, m - LI.HALB, m + LI.HALB, 0.0, 4.2, z - LI.TIEFE - 0.06, Color(0.16, 0.14, 0.12))
+	if not Innen.BEGEHBAR:
+		_f(n, t0, t1, 0.0, oben, z - 0.13, Color(0.16, 0.14, 0.12))
+		Innen.zu(n, Transform3D(Basis(), Vector3(t0, LI.BODEN + 0.01, z)), func(): LI.blatt(art, LI.TUER[1] - LI.TUER[0], LI.TUER[2] - 0.01, n))
+	else:
+		# dunkle Rueckwand ganz hinten: von weitem, wenn der Laden noch nicht steht
+		_f(n, m - LI.HALB, m + LI.HALB, 0.0, 4.2, z - LI.TIEFE - 0.06, Color(0.16, 0.14, 0.12))
 	for x: float in [a, (a + t0) * 0.5 - 0.09, t0 - 0.2]:
 		_f(klein, x, x + 0.08, 0.55, 3.75, z + 0.06, METALL, Netz.GLATT, Netz.METALL)
 	Schrift.schreibe(n, Vector3(m, 4.23, z + 0.25), LI.HAEUSER[art][0], 0.52, Color(1.0, 0.9, 0.66), Netz.NEON)
 	# Lichtleiste unter dem Schild
 	_k(n, a + 0.1, b - 0.1, 3.7, 3.75, z + 0.13, z + 0.2, Color(1.0, 0.86, 0.6), Netz.GLATT, Netz.LEUCHT)
-	n.tueren.append([n.basis * Transform3D(Basis(), Vector3(m, LI.BODEN, z)), art, 1.0])
+	if Innen.BEGEHBAR:
+		n.tueren.append([n.basis * Transform3D(Basis(), Vector3(m, LI.BODEN, z)), art, 1.0])
 
 
 static func _setze_basis(n: RefCounted, t: Transform3D) -> void:

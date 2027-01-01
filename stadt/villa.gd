@@ -66,6 +66,9 @@ static func hohl(n: RefCounted, plan: String, e: int, s: float, farbe: Color, rn
 	var x0: float = g.x0 if s > 0.0 else -g.x1
 	var x1: float = g.x1 if s > 0.0 else -g.x0
 	var hoch: float = g.hoch
+	if not Innen.BEGEHBAR:
+		_geschlossen(n, plan, e, s, farbe, rng, schicht, rahmen)
+		return
 	for i in 4:
 		var L := _wand(n, T, x0, g.z0, x1, g.z1, g.y, i)
 		var liste := VI.loecher(plan, e, i, s)
@@ -89,6 +92,42 @@ static func hohl(n: RefCounted, plan: String, e: int, s: float, farbe: Color, rn
 		n.fest_kiste(Vector3(r.get_center().x, g.y + (boden - 0.3) * 0.5, r.get_center().y), Vector3(r.size.x, boden + 0.3, r.size.y))
 		if e > 0:
 			n.platte(Vector3(r.position.x, g.y, r.position.y), Vector3(r.end.x, g.y, r.position.y), Vector3(r.end.x, g.y, r.end.y), Vector3(r.position.x, g.y, r.end.y), farbe, Netz.PUTZ)
+
+
+## Dasselbe Geschoss von aussen gleich, aber fest: alle Glasfronten und Schiebetueren zeigen gerechnete Raeume
+static func _geschlossen(n: RefCounted, plan: String, e: int, s: float, farbe: Color, rng: RandomNumberGenerator, schicht: int, rahmen: Color) -> void:
+	var T: Transform3D = n.basis
+	var g: Dictionary = VI.PLAN[plan].etagen[e]
+	var bogen: bool = VI.PLAN[plan].has("bogen")
+	var x0: float = g.x0 if s > 0.0 else -g.x1
+	var x1: float = g.x1 if s > 0.0 else -g.x0
+	var hoch: float = g.hoch
+	var y: float = g.y
+	for i in 4:
+		var L := _wand(n, T, x0, g.z0, x1, g.z1, y, i)
+		# die Haustuer sitzt vor der Wand (_tueren), Bogenfenster malt spanisch() darauf
+		var liste := VI.loecher(plan, e, i, s).filter(func(l): return l[2] == VI.SCHIEBE or l[2] != VI.TUER and not bogen)
+		for t: Array in Innen.stuecke(0.0, L, 0.0, hoch, liste.map(func(l): return [l[0], l[1], l[3], l[4]])):
+			_platte(n, t[0], t[1], t[2], t[3], 0.0, farbe, schicht)
+		for l: Array in liste:
+			var stand := rng.state
+			_front(n, l[0], l[1], l[3], l[4], rahmen, rng)
+			if l[2] == VI.SCHIEBE:
+				rng.state = stand           # der Rest der Stadt bleibt gleich
+	Kram.setze(n, T)
+	n.fest_kiste(Vector3((x0 + x1) * 0.5, y + hoch * 0.5, (g.z0 + g.z1) * 0.5), Vector3(x1 - x0, hoch, g.z1 - g.z0))
+	if e > 0:
+		n.platte(Vector3(x0, y, g.z0), Vector3(x1, y, g.z0), Vector3(x1, y, g.z1), Vector3(x0, y, g.z1), farbe, Netz.PUTZ)
+
+
+## Was hinter die Tueren gehoert: begehbar fuer kern/haeuser.gd merken, sonst die Haustuer geschlossen davor
+static func _tueren(n: RefCounted, innen: String, s: float) -> void:
+	if Innen.BEGEHBAR:
+		n.tueren.append([n.basis, innen, s])
+		return
+	for t: Array in VI.tueren(innen, s):
+		if t[3] == VI.TUER:
+			Innen.zu(n, t[0] * Transform3D(Basis(), Vector3(0, 0, 0.13)), func(): VI.blatt(innen, t[1], t[2], VI.TUER, n))
 
 
 ## Seiten einer Oeffnung von der Tiefe t bis zur Innenwand
@@ -130,6 +169,8 @@ static func _front(n: RefCounted, a: float, b: float, y0: float, y1: float, rahm
 
 ## Flachdach mit Ueberstand; ueber = [vorn, rechts, hinten, links]
 static func dach(n: RefCounted, x0: float, x1: float, z0: float, z1: float, y: float, farbe: Color, ueber: Array, dick := 0.36, loch := []) -> void:
+	if not Innen.BEGEHBAR:
+		loch = []
 	var a := x0 - float(ueber[3])
 	var b := x1 + float(ueber[1])
 	var c := z0 - float(ueber[2])
@@ -229,7 +270,7 @@ static func kubus(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, unten := 
 	var l: Array = f.call(-12.0, -6.0)
 	lamellen(n, l[0], l[1], 0.0, 3.5, -5.6)
 	eingang(n, 0.0, -5.5)
-	n.tueren.append([n.basis, innen, s])
+	_tueren(n, innen, s)
 	Kram.setze(n, T)
 
 
@@ -253,7 +294,7 @@ static func pavillon(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, innen 
 	dach(n, a, a + 10.0, -4.2, 3.4, 7.0, DUNKEL, [1.4, 0.5, 0.4, 0.5], 0.3)
 	gelaender(n, Vector3(a - 0.4, 3.98, 6.6), Vector3(a + 10.4, 3.98, 6.6))
 	eingang(n, -1.6 * s, -5.0)
-	n.tueren.append([n.basis, innen, s])
+	_tueren(n, innen, s)
 	Kram.setze(n, T)
 
 
@@ -424,7 +465,7 @@ static func spanisch(n: RefCounted, rng: RandomNumberGenerator, s := 1.0, farbe 
 			bogenfenster(n, L * (0.27 + 0.46 * k), 0.9, 1.3, 1.2, rng)
 	Kram.setze(n, T)
 	eingang(n, 0.0, -5.5)
-	n.tueren.append([n.basis, innen, s])
+	_tueren(n, innen, s)
 	Kram.setze(n, T)
 
 

@@ -33,6 +33,8 @@ var _t_delta := 0.0
 
 
 func _ready() -> void:
+	if not Innen.BEGEHBAR:
+		return
 	preload("res://bau/material.gd").laden()
 	_teile = Gebacken.innen()
 	for art: String in ["haus", "dach"]:
@@ -470,6 +472,8 @@ func _bewege(d: Dictionary, auf: bool) -> void:
 
 ## Faust oder Greifarm: der Schlag kommt gleich an
 func schlag() -> void:
+	if not Innen.BEGEHBAR:
+		return
 	if _schlag_t < 0.0:
 		_schlag_t = 0.16
 
@@ -513,6 +517,8 @@ func _tritt() -> void:
 # ---------------------------------------------------------------- Takt (kern/spiel.gd, vor meiner Bewegung)
 
 func schritt(delta: float) -> void:
+	if not Innen.BEGEHBAR:
+		return
 	_t += 1
 	if _t % 20 == 1:
 		_sammle()

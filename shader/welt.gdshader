@@ -94,7 +94,7 @@ void fragment() {
 			if (sicht_halb[i].w > 0.0 && punkt < sicht_halb[i].w * 0.85) {
 				vec3 k = (sicht_kasten[i] * vec4(da, 1.0)).xyz;
 				// unten nicht: der Boden bleibt ganz
-				if (abs(k.x) < sicht_halb[i].x + 0.3 && abs(k.z) < sicht_halb[i].z + 0.3 && k.y < sicht_halb[i].y + 0.3 && k.y > 0.12 - sicht_halb[i].y) discard;
+				if (abs(k.x) < sicht_halb[i].x + 0.15 && abs(k.z) < sicht_halb[i].z + 0.15 && k.y < sicht_halb[i].y + 0.3 && k.y > 0.12 - sicht_halb[i].y) discard;
 			}
 		}
 	}
