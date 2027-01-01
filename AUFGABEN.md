@@ -58,8 +58,16 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
   - Jede Gang kämpft gegen jede. Besiegte tauchen irgendwo wieder auf und wachsen neu. Es gibt nie einen endgültigen Gewinner.
 - Plan (von ihm mit „weiter“ bestätigt): 1. Häuser zumachen, 2. Kämpfe besser und brutaler, 3. drei Gangs mit Gebieten und Oberhaupt, 4. alle 15 Gangs, die sich gegenseitig bekämpfen.
   - [x] 1. Häuser, Villen und Läden sind zu, nur der Bunker bleibt offen (wartet auf seinen Test). Kampf hier gemessen: 2,6 → 2,1 ms je Bild. Stand davor: `48ab8d6`.
-  - [x] 2. Kämpfe besser und brutaler: Kontern (Zeichen über dem Kopf auf seinen Wunsch wieder weg, nur der Knopf zeigt es), Tritt, Zutreten, Rammen, Blocken, Blut an ihm, Zeitlupe beim Letzten (wartet auf seinen Test). Stand davor: `fafb0df`.
-  - [ ] 3. Drei Gangs mit Gebieten und Oberhaupt
+  - [x] 2. Kämpfe besser und brutaler: Kontern (Zeichen über dem Kopf auf seinen Wunsch wieder weg, nur der Knopf zeigt es), Tritt, Zutreten, Rammen, Blocken, Blut an ihm, Zeitlupe beim Letzten („Perfekt für den Anfang“, guter Stand `b567b85`). Stand davor: `fafb0df`.
+  - [ ] 3. Drei Gangs mit Gebieten und Bossen (erst Konzept besprechen, noch NICHT bauen)
+- **Neu von ihm: 3 Gangs könnten reichen statt 15, dafür vielleicht 2 Bosse je Gang. Das Spiel soll ein krank, gestört brutales Kampfspiel werden.**
+- Boss-Konzept (Vorschlag, wartet auf sein Ja; Technik echt wie Prothese und Werkzeug, niemand unbesiegbar, keine Kopfbedeckungen):
+  - Orange (Hafen, Schrottstrand): „Der Kran“ (Hydraulik-Greifer statt Arm; Schwachstelle Schlauch am Ellbogen), „Die Harpune“ (Harpune mit Seilwinde, zieht mich heran; Seil packen und sie heranreißen).
+  - Weiß (Reichenviertel, Kaskade): „Der Chirurg“ (Skalpelle, trennt Sehnen, spritzt seine Leute wieder hoch; Hände brechen), „Die Klinge“ (geschliffene Lauf-Prothesen, schnelle Tritte; kontern, Klinge bricht).
+  - Grün (Altstadt, Innenstadt): „Der Metzger“ (Fleischerhaken an Kette, Beil, spürt keinen Schmerz, kämpft ohne Arm weiter), „Der Schweißer“ (Schneidbrenner, Gasflasche auf dem Rücken, die explodieren kann).
+  - Meine Gang Rot: Armenviertel und Koloss, Bunker = Zuhause.
+  - Bosse kommen wieder: was ich abreiße, ersetzen sie durch Metall; Narben bleiben, sie kennen meinen letzten Trick.
+  - Brutalität: eigenes Ende je Boss, abgerissene Teile als Waffe, Gegner bekommen Angst und kriechen weg, Gebiete mit eigenen Spuren (Ketten, Blut, Zeichen an der Wand).
 - Vorschlag zum Anfangen: nur EIN Viertel mit drei Wellen, gemischten Gegnern und einem Boss.
 
 ## ERST SPÄTER, nur wenn er es sagt
@@ -146,6 +154,7 @@ Sein Wunsch: soll lange Spaß machen, kein Superhelden- oder Science-Fiction-Spi
 - `97caa11`: muskulöse Figur („Perfekt“), Stand vor dem Schaden an Boden und Wand
 - `2919f3b`: Schaden an Boden und Hauswand („Es ist perfekt“), Stand vor den Glasscheiben
 - `7a70705`: Verletzungen, Explosionen, Blut ohne Flimmern (danach „weiter mit den Gebäuden im Armenviertel“)
+- `b567b85`: Häuser zu, Kämpfe mit Kontern, Tritt, Rammen („Perfekt für den Anfang“), Stand vor den Gangs
 - `798bbfc`: Sofas, Flackern und Schatten in den Häusern behoben (danach „Weiter“, keine Kritik)
 - `10e20a6`: Häuser im Armenviertel und Koloss begehbar („An sich ist es top“)
 - `c60b551`: Villen begehbar (keine Kritik), Stand vor den Läden in den Hochhäusern
