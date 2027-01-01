@@ -154,7 +154,7 @@ func _ready() -> void:
 	_ton.stream = laut
 	add_child(_ton)
 	# einmal unter der Strasse zeichnen: beim ersten Knall hakt dann nichts
-	var unten: Vector3 = welt.spieler.position - Vector3.UP * 5.0
+	var unten: Vector3 = welt.spieler.position - Vector3.UP * 40.0
 	for t in _ball + _funken:
 		t.global_position = unten
 		t.restart()
